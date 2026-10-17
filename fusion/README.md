@@ -219,3 +219,45 @@ Native mask AP50 rises from 16.8 to 48.6 (yolo11) and from 19.4 to 46.2 (yolo26)
 - The first yolo26 1024/mr2 attempts OOMed next to a 640 job and were rerun alone. The failed trees are in `fusion/logs/failed/`.
 - `mask_ratio 1` at 1024 px was about 2.5 s/iteration (about 4 h per run) and was dropped.
 - The yolo11 640-px baseline was retrained on this machine: 10.03 coarse, vs 10.21 on the RTX 4500 Ada.
+
+## Round 2 at 1024 px / mask_ratio 2: Dice mask loss, and fusion re-measured
+
+All runs are at native width (`imgsz=1024`) with `mask_ratio=2`, 3 seeds. Masks are scored at native resolution. Δ values are paired, with 95% bootstrap intervals over the test frames.
+
+### Dice term in the mask loss (`train_fused.py --dice 1`, [mask_loss.py](mask_loss.py))
+
+The Dice term is computed inside the same box crop as the BCE term and added to it at weight 1. Results are in [results/dice_yolo11m-seg.md](results/dice_yolo11m-seg.md) and [results/dice_yolo26m-seg.md](results/dice_yolo26m-seg.md).
+
+| Range only | Native mask, BCE | Native mask, BCE + Dice | Δ [95% CI] | Box Δ [95% CI] |
+|---|---:|---:|---|---|
+| yolo11m-seg | 14.73 ± 0.71 | 15.38 ± 0.40 | +0.65 [+0.07, +1.31] | +0.56 [−0.19, +1.58] |
+| yolo26m-seg | 14.61 ± 2.35 | 15.78 ± 0.24 | +1.17 [+0.48, +1.85] | +1.20 [+0.25, +2.06] |
+
+Dice is a small but consistent gain, and it makes YOLO26 much more stable across seeds (std 2.35 → 0.24). Coarse scoring again ranks it the wrong way (yolo26 11.97 → 11.39).
+
+### Fusion ladder at 1024 / mr2, yolo11m-seg ([results/results_yolo11m-seg-mr2_1024_native.md](results/results_yolo11m-seg-mr2_1024_native.md))
+
+Run as `analyze.py --imgsz 1024 --variant=-mr2 --native --layouts III RRR IRI`.
+
+| Arm | Native mask | Δ vs RRR [95% CI] | Box |
+|---|---:|---|---:|
+| III | 13.32 ± 0.63 | −1.41 | 27.61 ± 1.88 |
+| RRR | 14.73 ± 0.71 | — | 31.29 ± 0.47 |
+| **IRI (early fusion)** | **16.62 ± 0.26** | **+1.89 [+0.47, +3.45]** | 32.71 ± 0.16 |
+| late-wbf I+R | 16.53 ± 0.44 | +1.80 [+0.80, +2.95] | 33.00 ± 1.31 |
+| late-wbf R+R (control) | 15.78 ± 0.32 | +1.05 [+0.73, +1.39] | 33.03 ± 0.95 |
+| MIDIR (unstable, see below) | 15.32 ± 2.01 | +0.59 [−0.22, +1.50] | 31.65 ± 1.79 |
+| MIDRR | 15.16 ± 0.58 | +0.43 [−0.21, +1.11] | 30.75 ± 0.60 |
+
+1. **The fusion ranking flips at native resolution.** Plain early fusion `IRI` is now the best arm and the cleanest result. It is one model with the same budget as `RRR`, and it gains +1.89 mask points. At 640 px on the coarse grid it gained only +0.20.
+2. **The intensity channel carries `fence_pole`.** Native per-class mask scores for `fence_pole` are III 7.12, RRR 3.26 and IRI 8.13. `light_pole` (+2.2) and the other classes also gain or hold.
+3. **Late WBF is mostly an ensembling effect.** Its I+R gain (+1.80) is largely matched by the R+R control (+1.05). The part attributable to the modality is +0.74 [−0.18, +1.79].
+4. **Mid fusion is not reliable at this setting yet.** `MIDIR` seeds 1 and 2 and `MIDRR` seed 1 hit NaN epochs under AMP during the 50-epoch fine-tune. MIDIR seed 1's best checkpoint is from epoch 1, giving 13.01. Read `MIDIR`/`MIDRR` as unresolved, not as negative. The fine-tune needs fp32 or bf16, or a lower LR, before it can be judged.
+
+### Next
+
+- Combine the two wins: `IRI` + Dice at 1024 / mr2, for both families.
+- Rerun mid fusion with AMP off.
+- Continue down the research plan: stride-2 prototypes, a box-prompted SAM refiner, and pole copy-paste.
+
+The GT-mask oracle is still about 57, so most of the headroom remains in the mask head.

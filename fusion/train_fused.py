@@ -11,7 +11,8 @@ deterministic) with exactly the changes the research notes call for:
                       controls included, so augmentation is not a confound.
     * imgsz           640 (as published) or 1024 (native width, fusion_sota.md 1.1)
     * mask_ratio      prototype-mask target downsampling (Ultralytics default 4); a value other
-                      than 4 is a separate arm, named ``<layout>-mr<k>`` (e.g. ``RRR-mr1``)
+                      than 4 is a separate arm, named ``<layout>-mr<k>`` (e.g. ``RRR-mr2``)
+    * dice            optional Dice term in the mask loss (mask_loss.py), arm suffix ``-dice<w>``
 
 After training, the best checkpoint is scored on the test split with Ultralytics'
 own validator and the result is written to <run>/eval.json.
@@ -25,6 +26,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 import time
 from pathlib import Path
 
@@ -32,17 +34,20 @@ os.environ.setdefault("WANDB_MODE", "disabled")
 
 from ultralytics import YOLO, settings  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mask_loss  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "fusion" / "data"
 RUNS = ROOT / "fusion" / "runs"
 
 
-def arm_name(layout: str, mask_ratio: int = 4) -> str:
-    return layout if mask_ratio == 4 else f"{layout}-mr{mask_ratio}"
+def arm_name(layout: str, mask_ratio: int = 4, dice: float = 0.0) -> str:
+    return layout + ("" if mask_ratio == 4 else f"-mr{mask_ratio}") + (f"-dice{dice:g}" if dice else "")
 
 
-def run_name(model: str, layout: str, imgsz: int, seed: int, mask_ratio: int = 4) -> str:
-    return f"{model}_{arm_name(layout, mask_ratio)}_{imgsz}_s{seed}"
+def run_name(model: str, layout: str, imgsz: int, seed: int, mask_ratio: int = 4, dice: float = 0.0) -> str:
+    return f"{model}_{arm_name(layout, mask_ratio, dice)}_{imgsz}_s{seed}"
 
 
 def no_batch_shrink(trainer) -> None:
@@ -62,8 +67,8 @@ def metrics_block(m) -> dict:
 
 
 def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch: int, device: str,
-              mask_ratio: int = 4) -> None:
-    name = run_name(model, layout, imgsz, seed, mask_ratio)
+              mask_ratio: int = 4, dice: float = 0.0) -> None:
+    name = run_name(model, layout, imgsz, seed, mask_ratio, dice)
     out = RUNS / name
     best = out / "train" / "weights" / "best.pt"
     if (out / "eval.json").exists():
@@ -71,6 +76,8 @@ def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch
         return
     start = time.time()
     if not best.exists():
+        if dice:
+            mask_loss.enable(dice)
         yolo = YOLO(str(ROOT / f"{model}.pt"))
         yolo.add_callback("on_train_epoch_start", no_batch_shrink)
         yolo.train(
@@ -113,8 +120,9 @@ def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch
         "run": name,
         "model": model,
         "layout": layout,
-        "arm": arm_name(layout, mask_ratio),
+        "arm": arm_name(layout, mask_ratio, dice),
         "mask_ratio": mask_ratio,
+        "dice_weight": dice,
         "imgsz": imgsz,
         "seed": seed,
         "epochs": epochs,
@@ -140,11 +148,12 @@ def main() -> None:
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--device", default="0")
     ap.add_argument("--mask-ratio", type=int, default=4)
+    ap.add_argument("--dice", type=float, default=0.0, help="weight of the Dice term in the mask loss (0 = stock BCE)")
     a = ap.parse_args()
     settings.update({"wandb": False})
     for seed in a.seeds:
         for layout in a.layouts:
-            train_one(a.model, layout, a.imgsz, seed, a.epochs, a.batch, a.device, a.mask_ratio)
+            train_one(a.model, layout, a.imgsz, seed, a.epochs, a.batch, a.device, a.mask_ratio, a.dice)
 
 
 if __name__ == "__main__":

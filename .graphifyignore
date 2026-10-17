@@ -1,0 +1,2 @@
+# Keep the dataset (images + label files) out of the knowledge graph
+/data/

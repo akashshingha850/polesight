@@ -50,8 +50,19 @@ CLASSES = list(NAMES.values())
 # ------------------------------------------------------------------------- scoring
 
 
+# Set from the CLI. VARIANT is the arm suffix of every run read (e.g. "-mr2" for the
+# mask_ratio-2 runs), so the arms keep their plain names (III, RRR, MIDIR ...) in the tables.
+# NATIVE scores masks at the original 1024x128 frame (fuse_eval.py) instead of the imgsz/4 grid.
+VARIANT = ""
+NATIVE = False
+
+
+def run_dir(model: str, layout: str, imgsz: int, seed: int) -> Path:
+    return RUNS / f"{model}_{layout}{VARIANT}_{imgsz}_s{seed}"
+
+
 def best_pt(model: str, layout: str, imgsz: int, seed: int) -> Path:
-    return RUNS / f"{model}_{layout}_{imgsz}_s{seed}" / "train" / "weights" / "best.pt"
+    return run_dir(model, layout, imgsz, seed) / "train" / "weights" / "best.pt"
 
 
 def cached(key: str, fn):
@@ -71,7 +82,8 @@ DATASET_OF = {"MIDIR": "IRI", "MIDRR": "RRR"}  # two-stream runs read the packed
 def single(model, layout, imgsz, seed):
     w = best_pt(model, layout, imgsz, seed)
     data = DATA / DATASET_OF.get(layout, layout) / "data.yaml"
-    return cached(f"{model}_{layout}_{imgsz}_s{seed}", lambda: fe.evaluate([(w, None)], data, imgsz))
+    key = f"{model}_{layout}{VARIANT}_{imgsz}_s{seed}" + ("_native" if NATIVE else "")
+    return cached(key, lambda: fe.evaluate([(w, None)], data, imgsz, native=NATIVE))
 
 
 def pair(model, imgsz, a, b, fuse, tag, class_w=None, split="test"):
@@ -80,8 +92,9 @@ def pair(model, imgsz, a, b, fuse, tag, class_w=None, split="test"):
     a, b are (layout, seed, channel). Layout III reads channel 0 (I), RRR channel 1 (R).
     """
     members = [(best_pt(model, la, imgsz, sa), ch) for la, sa, ch in (a, b)]
-    return cached(f"{model}_{imgsz}_{tag}_{fuse}_{split}", lambda: fe.evaluate(
-        members, DATA / "IRI" / "data.yaml", imgsz, split, fuse=fuse, class_w=class_w))
+    key = f"{model}{VARIANT}_{imgsz}_{tag}_{fuse}_{split}" + ("_native" if NATIVE else "")
+    return cached(key, lambda: fe.evaluate(
+        members, DATA / "IRI" / "data.yaml", imgsz, split, fuse=fuse, class_w=class_w, native=NATIVE))
 
 
 def tune_class_weights(model, imgsz, a, b, tag):
@@ -146,10 +159,14 @@ def main() -> None:
     ap.add_argument("--layouts", nargs="+", default=["III", "RRR", "IRI", "IRG"])
     ap.add_argument("--draws", type=int, default=300)
     ap.add_argument("--no-late", action="store_true", help="skip decision-level fusion")
+    ap.add_argument("--variant", default="", help='arm suffix of the runs to read, e.g. "-mr2"')
+    ap.add_argument("--native", action="store_true", help="score masks at the native frame size")
     a = ap.parse_args()
+    global VARIANT, NATIVE
+    VARIANT, NATIVE = a.variant, a.native
     m, sz, seeds = a.model, a.imgsz, a.seeds
     seeds = [s for s in seeds if all(best_pt(m, lay, sz, s).exists() and
-                                     (RUNS / f"{m}_{lay}_{sz}_s{s}" / "eval.json").exists() for lay in a.layouts)]
+                                     (run_dir(m, lay, sz, s) / "eval.json").exists() for lay in a.layouts)]
     print(f"complete seeds: {seeds}")
     if not seeds:
         raise SystemExit("no seed has every layout finished")
@@ -163,7 +180,7 @@ def main() -> None:
             assert r[1]["files"] == files, "frame order differs between runs"
 
     for mid in ("MIDIR", "MIDRR"):
-        if all((RUNS / f"{m}_{mid}_{sz}_s{s}" / "eval.json").exists() for s in seeds):
+        if all((run_dir(m, mid, sz, s) / "eval.json").exists() for s in seeds):
             arms[mid] = [single(m, mid, sz, s) for s in seeds]
             assert all(r[1]["files"] == files for r in arms[mid]), "frame order differs"
     if not a.no_late and "III" in arms and "RRR" in arms and len(seeds) >= 2:
@@ -219,19 +236,20 @@ def main() -> None:
             for ci, c in enumerate(CLASSES):
                 perclass.append({"a": x, "b": y, "class": c, **delta_ci(boot[x], boot[y], ci + 1, point[x], point[y])})
 
-    result = {"model": m, "imgsz": sz, "seeds": seeds, "n_test_images": n_img, "arms": rows,
+    result = {"model": m, "variant": VARIANT, "native_scoring": NATIVE, "imgsz": sz, "seeds": seeds, "n_test_images": n_img, "arms": rows,
               "comparisons": comparisons, "per_class_comparisons": perclass,
               "class_alphas_I_weight_per_seed": alphas if not a.no_late and "III" in arms else None,
               "bootstrap_draws": a.draws}
     OUT.mkdir(parents=True, exist_ok=True)
-    tag = f"{m}_{sz}"
+    tag = f"{m}{VARIANT}_{sz}" + ("_native" if NATIVE else "")
     (OUT / f"results_{tag}.json").write_text(json.dumps(result, indent=2) + "\n")
     write_md(result, OUT / f"results_{tag}.md")
     print(f"wrote {OUT}/results_{tag}.{{json,md}}")
 
 
 def write_md(r: dict, path: Path) -> None:
-    L = [f"# Fusion results: {r['model']} @ {r['imgsz']} px",
+    L = [f"# Fusion results: {r['model']}{r.get('variant', '')} @ {r['imgsz']} px"
+         + (", native-resolution mask scoring" if r.get("native_scoring") else ""),
          "",
          f"Test split, {r['n_test_images']} frames, seeds {r['seeds']}. Mask and box mAP50-95 in points "
          "(mean ± std over seeds). Every row is scored through one evaluator, `fusion/fuse_eval.py`.",

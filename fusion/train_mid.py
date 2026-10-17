@@ -30,6 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ultralytics import YOLO, settings  # noqa: E402
 
 import dual_stream  # noqa: E402  (must be imported as `dual_stream`: checkpoints pickle it by name)
+from train_fused import no_batch_shrink  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "fusion" / "data"
@@ -41,17 +42,19 @@ def best(model: str, layout: str, imgsz: int, seed: int) -> Path:
     return RUNS / f"{model}_{layout}_{imgsz}_s{seed}" / "train" / "weights" / "best.pt"
 
 
-def run_one(mode: str, seed: int, model: str, imgsz: int, epochs: int, lr0: float, device: str, pool: list[int]) -> None:
-    name = f"{model}_MID{mode}_{imgsz}_s{seed}"
+def run_one(mode: str, seed: int, model: str, imgsz: int, epochs: int, lr0: float, device: str, pool: list[int],
+            mask_ratio: int = 4) -> None:
+    sfx = "" if mask_ratio == 4 else f"-mr{mask_ratio}"  # same arm suffix as train_fused.py
+    name = f"{model}_MID{mode}{sfx}_{imgsz}_s{seed}"
     out = RUNS / name
     if (out / "eval.json").exists():
         print(f"[skip] {name}")
         return
-    main_ckpt = best(model, "RRR", imgsz, seed)
+    main_ckpt = best(model, "RRR" + sfx, imgsz, seed)
     if mode == "IR":
-        aux_ckpt, layout, chans = best(model, "III", imgsz, seed), "IRI", (1, 0)
+        aux_ckpt, layout, chans = best(model, "III" + sfx, imgsz, seed), "IRI", (1, 0)
     else:
-        aux_ckpt, layout, chans = best(model, "RRR", imgsz, pool[(pool.index(seed) + 1) % len(pool)]), "RRR", (0, 1)
+        aux_ckpt, layout, chans = best(model, "RRR" + sfx, imgsz, pool[(pool.index(seed) + 1) % len(pool)]), "RRR", (0, 1)
     for p in (main_ckpt, aux_ckpt):
         if not p.exists():
             print(f"[wait] {name}: missing {p}")
@@ -66,13 +69,14 @@ def run_one(mode: str, seed: int, model: str, imgsz: int, epochs: int, lr0: floa
             model=f"{model}.yaml", data=data, task="segment", epochs=epochs, patience=epochs, batch=16,
             imgsz=imgsz, seed=seed, deterministic=True, workers=6, cache=True, plots=False, val=True,
             device=device, optimizer="AdamW", lr0=lr0, warmup_epochs=1, hsv_h=0.0, hsv_s=0.0, hsv_v=0.0,
-            project=str(out), name="train", exist_ok=True))
+            mask_ratio=mask_ratio, project=str(out), name="train", exist_ok=True))
+        trainer.add_callback("on_train_epoch_start", no_batch_shrink)
         trainer.train()
     train_h = (time.time() - start) / 3600
     w = out / "train" / "weights" / "best.pt"
     val = YOLO(str(w)).val(data=data, split="test", imgsz=imgsz, batch=16, half=False, plots=False,
                            verbose=False, device=device, project=str(out), name="test", exist_ok=True)
-    rec = {"run": name, "model": model, "layout": layout, "arm": f"MID{mode}", "imgsz": imgsz, "seed": seed,
+    rec = {"run": name, "model": model, "layout": layout, "arm": f"MID{mode}{sfx}", "mask_ratio": mask_ratio, "imgsz": imgsz, "seed": seed,
            "epochs": epochs, "lr0": lr0, "main_ckpt": str(main_ckpt), "aux_ckpt": str(aux_ckpt),
            "train_hours": round(train_h, 3),
            "box": {"mAP50-95": float(val.box.map), "mAP50": float(val.box.map50)},
@@ -95,11 +99,12 @@ def main() -> None:
     ap.add_argument("--epochs", type=int, default=50)
     ap.add_argument("--lr0", type=float, default=0.0005)
     ap.add_argument("--device", default="0")
+    ap.add_argument("--mask-ratio", type=int, default=4)
     a = ap.parse_args()
     settings.update({"wandb": False})
     for seed in a.seeds:
         for mode in a.modes:
-            run_one(mode, seed, a.model, a.imgsz, a.epochs, a.lr0, a.device, a.pool)
+            run_one(mode, seed, a.model, a.imgsz, a.epochs, a.lr0, a.device, a.pool, a.mask_ratio)
 
 
 if __name__ == "__main__":
