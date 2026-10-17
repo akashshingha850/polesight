@@ -32,8 +32,8 @@ from ultralytics.nn.tasks import SegmentationModel, load_checkpoint
 from ultralytics.models.yolo.segment import SegmentationTrainer
 from ultralytics.utils import RANK
 
-TAPS = (4, 6, 10)  # P3, P4, P5 outputs of the YOLO11 backbone
-N_BACKBONE = 11  # layers 0-10 are the backbone in yolo11-seg.yaml
+TAPS = (4, 6, 10)  # P3, P4, P5 outputs of the backbone; same indices in yolo11-seg.yaml and yolo26-seg.yaml
+N_BACKBONE = 11  # layers 0-10 are the backbone in yolo11-seg.yaml and yolo26-seg.yaml
 
 
 class DualStreamSegModel(SegmentationModel):

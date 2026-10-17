@@ -24,6 +24,21 @@ Fusion methods for ``--members`` with two or more checkpoints:
            score-weighted mean, fused mask = score-weighted mean of mask probabilities
     nms    pool all detections and run class-wise NMS (IoU 0.7): the plain ensemble
 
+Scoring grid. Ultralytics scores masks on a grid of imgsz/4 (160x20 for a 1024x128 frame at
+640 px), with the ground-truth polygons rasterised onto that grid, so a 2-px pole is sub-pixel
+there and runs at different imgsz are scored on different grids. ``native=True`` scores
+instead at the original 1024x128: predicted masks are upsampled from the prototypes to the
+network input, cropped to the box, and rescaled to the original frame (Ultralytics'
+``scale_masks``), and ground truth is the label polygons rasterised at the original size.
+Box metrics are unchanged.
+
+Oracles (``native=True`` only), for asking how much of the mask error is the mask head's:
+
+    box    every predicted mask is replaced by its filled predicted box
+    gt     every prediction whose box matches a ground-truth box of the same class
+           (IoU >= 0.5) gets that ground truth's mask; others keep their own. The ceiling
+           for a perfect mask head on the current detections
+
 Usage (as a library, see ``analyze.py``; as a script for a quick look):
 
     python fusion/fuse_eval.py --check fusion/runs/yolo11m-seg_RRR_640_s0
@@ -42,12 +57,14 @@ os.environ.setdefault("WANDB_MODE", "disabled")
 import numpy as np
 import torch
 import torch.nn.functional as F
+import cv2
 import torchvision
 from ultralytics.models.yolo.detect import DetectionValidator
 from ultralytics.models.yolo.segment import SegmentationValidator
 from ultralytics.nn.autobackend import AutoBackend
 from ultralytics.data.utils import check_det_dataset
 from ultralytics.utils import ops
+from ultralytics.utils.metrics import box_iou, mask_iou
 from ultralytics.utils.metrics import SegmentMetrics
 from ultralytics.utils.torch_utils import select_device
 
@@ -166,13 +183,18 @@ def nms_fuse(members: list[dict], masks: list[torch.Tensor], iou: float = 0.7, m
 
 
 class FusedValidator(SegmentationValidator):
-    """SegmentationValidator whose ``postprocess`` takes one raw output per member model."""
+    """SegmentationValidator whose ``postprocess`` takes one raw output per member model.
+
+    With ``native`` set, masks are scored at the original frame size (module docstring).
+    """
 
     fuse = "wbf"
     class_w: np.ndarray | None = None
+    native = False
+    oracle: str | None = None
 
     def postprocess(self, preds):  # preds: list of AutoBackend outputs, one per member
-        if len(preds) == 1:
+        if len(preds) == 1 and not self.native:
             return SegmentationValidator.postprocess(self, preds[0])
         per_model = []
         for out in preds:
@@ -181,22 +203,142 @@ class FusedValidator(SegmentationValidator):
             dets = DetectionValidator.postprocess(self, out[0])
             imgsz = [4 * x for x in proto.shape[2:]]
             per_model.append((dets, proto, imgsz))
+        if len(preds) == 1:  # native scoring of a single model: binary masks at input resolution
+            dets, proto, imgsz = per_model[0]
+            for i, d in enumerate(dets):
+                d["masks"] = (_native_logits(proto[i], d.pop("extra"), d["bboxes"], imgsz) > 0).to(torch.uint8)
+            return dets
         results = []
         for i in range(len(per_model[0][0])):
             members = [pm[0][i] for pm in per_model]
-            probs = [_mask_probs(pm[1][i], pm[0][i], pm[2]) for pm in per_model]
+            if self.native:  # upsample, then crop, as the single-model path
+                probs = [_native_probs(pm[1][i], pm[0][i], pm[2]) for pm in per_model]
+            else:
+                probs = [_mask_probs(pm[1][i], pm[0][i], pm[2]) for pm in per_model]
             if self.fuse == "wbf":
-                results.append(wbf_fuse(members, probs, class_w=self.class_w))
+                r = wbf_fuse(members, probs, class_w=self.class_w)
             elif self.fuse == "nms":
-                results.append(nms_fuse(members, [(p > 0.5).to(torch.uint8) for p in probs]))
+                r = nms_fuse(members, [(p > 0.5).to(torch.uint8) for p in probs])
             else:
                 raise ValueError(self.fuse)
+            results.append(r)
         return results
+
+    def _prepare_batch(self, si, batch):
+        pb = super()._prepare_batch(si, batch)
+        if self.native:
+            pb["native_masks"] = _gt_native(pb, self.device)
+        return pb
+
+    def _process_batch(self, preds, batch):
+        if not self.native:
+            return super()._process_batch(preds, batch)
+        tp = DetectionValidator._process_batch(self, preds, batch)
+        gt_cls, gt_m = batch["cls"], batch["native_masks"]
+        n = preds["cls"].shape[0]
+        if gt_cls.shape[0] == 0 or n == 0:
+            tp["tp_m"] = np.zeros((n, self.niou), dtype=bool)
+            return tp
+        h0, w0 = (int(x) for x in batch["ori_shape"])
+        if self.oracle == "box":
+            boxes = ops.scale_boxes(batch["imgsz"], preds["bboxes"].clone(), (h0, w0), ratio_pad=batch["ratio_pad"])
+            pm = _box_masks(boxes, h0, w0)
+        else:
+            # Binary at input resolution, then to the original frame (as Ultralytics' native path)
+            pm = ops.scale_masks(preds["masks"][None].float(), (h0, w0), ratio_pad=batch["ratio_pad"])[0] > 0.5
+            if self.oracle == "gt":
+                biou = box_iou(preds["bboxes"], batch["bboxes"])
+                biou[preds["cls"][:, None] != gt_cls[None, :]] = 0
+                best, j = biou.max(1)
+                hit = best >= 0.5
+                pm[hit] = gt_m[j[hit]] > 0
+        iou = mask_iou(gt_m.flatten(1).float(), pm.flatten(1).float())
+        tp["tp_m"] = self.match_predictions(preds["cls"], gt_cls, iou).cpu().numpy()
+        return tp
+
+
+def _native_logits(proto, coef, bboxes, imgsz):
+    """Mask logits at network-input resolution, zero outside the box (as ``process_mask_native``)."""
+    c, mh, mw = proto.shape
+    if coef.shape[0] == 0:
+        return torch.zeros((0, *imgsz), device=proto.device)
+    logits = (coef @ proto.float().view(c, -1)).view(-1, mh, mw)
+    return ops.crop_mask(_upsample(logits, imgsz), bboxes)
+
+
+def _native_probs(proto, det, imgsz):
+    """Mask probabilities at network-input resolution, 0 outside the box."""
+    c, mh, mw = proto.shape
+    if det["bboxes"].shape[0] == 0:
+        return torch.zeros((0, *imgsz), device=proto.device)
+    logits = (det["extra"] @ proto.float().view(c, -1)).view(-1, mh, mw)
+    return ops.crop_mask(torch.sigmoid(_upsample(logits, imgsz)), det["bboxes"])
+
+
+def _upsample(x, imgsz):
+    if x.shape[0] == 0:
+        return x.new_zeros((0, *imgsz))
+    return F.interpolate(x[None].float(), size=tuple(imgsz), mode="bilinear", align_corners=False)[0]
+
+
+def _box_masks(boxes, h, w):
+    ys = torch.arange(h, device=boxes.device).view(1, h, 1) + 0.5
+    xs = torch.arange(w, device=boxes.device).view(1, 1, w) + 0.5
+    b = boxes.view(-1, 4, 1, 1)
+    return (xs >= b[:, 0]) & (xs <= b[:, 2]) & (ys >= b[:, 1]) & (ys <= b[:, 3])
+
+
+_GT_CACHE: dict = {}
+
+
+def _gt_native(pb, device):
+    """Ground-truth instance masks rasterised from the label polygons at the original frame size.
+
+    Returned in the dataloader's instance order. That order is not the label file's (with
+    ``overlap_mask`` Ultralytics sorts instances by area), so instances are matched by class
+    and box (dataloader box mapped back to the original frame vs the polygon's bounds).
+    """
+    im_file, (h, w) = pb["im_file"], (int(x) for x in pb["ori_shape"])
+    if im_file not in _GT_CACHE:
+        lbl = Path(im_file.replace(f"{os.sep}images{os.sep}", f"{os.sep}labels{os.sep}")).with_suffix(".txt")
+        ms, cs, bs = [], [], []
+        for line in (lbl.read_text().split("\n") if lbl.exists() else []):
+            v = line.split()
+            if len(v) < 7:
+                continue
+            pts = np.array(v[1:], dtype=np.float64).reshape(-1, 2) * [w, h]
+            m = np.zeros((h, w), dtype=np.uint8)
+            cv2.fillPoly(m, [np.round(pts).astype(np.int32)], 1)
+            ms.append(m)
+            cs.append(int(v[0]))
+            bs.append([*pts.min(0), *pts.max(0)])
+        _GT_CACHE[im_file] = (np.array(cs, dtype=int), np.array(bs, dtype=np.float32).reshape(-1, 4),
+                              np.stack(ms) if ms else np.zeros((0, h, w), np.uint8))
+    cs, bs, ms = _GT_CACHE[im_file]
+    cls = pb["cls"].cpu().numpy().astype(int)
+    if len(cls) != len(cs) or sorted(cls) != sorted(cs):
+        raise RuntimeError(f"instances differ between the labels and the dataloader for {im_file}")
+    if len(cls) == 0:
+        return torch.zeros((0, h, w), dtype=torch.uint8, device=device)
+    boxes = ops.scale_boxes(pb["imgsz"], pb["bboxes"].clone(), (h, w), ratio_pad=pb["ratio_pad"])
+    iou = box_iou(boxes.float(), torch.as_tensor(bs, device=boxes.device)).cpu().numpy()
+    iou[cls[:, None] != cs[None, :]] = -1
+    order, free = [], set(range(len(cs)))
+    for i in np.argsort(-iou.max(1)):  # greedy, most certain first
+        j = max(free, key=lambda k: iou[i, k])
+        if iou[i, j] < 0.5:
+            raise RuntimeError(f"cannot match instance {i} of {im_file} (best IoU {iou[i, j]:.2f})")
+        order.append((i, j))
+        free.discard(j)
+    idx = np.zeros(len(cls), dtype=int)
+    for i, j in order:
+        idx[i] = j
+    return torch.as_tensor(ms[idx], device=device)
 
 
 def evaluate(members: list[tuple[str, int | None]], data_yaml: str | Path, imgsz: int = 640,
              split: str = "test", fuse: str = "wbf", class_w: np.ndarray | None = None,
-             device: str = "0", batch: int = 16) -> tuple[dict, dict]:
+             device: str = "0", batch: int = 16, native: bool = False, oracle: str | None = None) -> tuple[dict, dict]:
     """Score one or more checkpoints on ``split``.
 
     ``members`` is a list of ``(weights, channel)``. ``channel`` picks one tensor channel of
@@ -207,7 +349,9 @@ def evaluate(members: list[tuple[str, int | None]], data_yaml: str | Path, imgsz
     v = FusedValidator(args=dict(data=str(data_yaml), split=split, imgsz=imgsz, batch=batch, half=False,
                                  plots=False, task="segment", rect=True, workers=4, conf=0.001, iou=0.7,
                                  max_det=300, device=device, verbose=False))
-    v.fuse, v.class_w = fuse, class_w
+    if oracle and not native:
+        raise ValueError("oracles are defined for native scoring only")
+    v.fuse, v.class_w, v.native, v.oracle = fuse, class_w, native, oracle
     models = []
     for w, _ in members:
         m = AutoBackend(str(w), device=select_device(device), fp16=False)

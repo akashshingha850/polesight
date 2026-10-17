@@ -41,7 +41,7 @@ def best(model: str, layout: str, imgsz: int, seed: int) -> Path:
     return RUNS / f"{model}_{layout}_{imgsz}_s{seed}" / "train" / "weights" / "best.pt"
 
 
-def run_one(mode: str, seed: int, model: str, imgsz: int, epochs: int, lr0: float, device: str, seeds: list[int]) -> None:
+def run_one(mode: str, seed: int, model: str, imgsz: int, epochs: int, lr0: float, device: str, pool: list[int]) -> None:
     name = f"{model}_MID{mode}_{imgsz}_s{seed}"
     out = RUNS / name
     if (out / "eval.json").exists():
@@ -51,7 +51,7 @@ def run_one(mode: str, seed: int, model: str, imgsz: int, epochs: int, lr0: floa
     if mode == "IR":
         aux_ckpt, layout, chans = best(model, "III", imgsz, seed), "IRI", (1, 0)
     else:
-        aux_ckpt, layout, chans = best(model, "RRR", imgsz, seeds[(seeds.index(seed) + 1) % len(seeds)]), "RRR", (0, 1)
+        aux_ckpt, layout, chans = best(model, "RRR", imgsz, pool[(pool.index(seed) + 1) % len(pool)]), "RRR", (0, 1)
     for p in (main_ckpt, aux_ckpt):
         if not p.exists():
             print(f"[wait] {name}: missing {p}")
@@ -87,6 +87,9 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--modes", nargs="+", default=["IR", "RR"], choices=["IR", "RR"])
     ap.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
+    ap.add_argument("--pool", nargs="+", type=int, default=[0, 1, 2],
+                    help="seed pool the RR control draws its aux partner from (next seed in the pool), "
+                         "so a single-seed job pairs the same checkpoints as the full sweep")
     ap.add_argument("--model", default="yolo11m-seg")
     ap.add_argument("--imgsz", type=int, default=640)
     ap.add_argument("--epochs", type=int, default=50)
@@ -96,7 +99,7 @@ def main() -> None:
     settings.update({"wandb": False})
     for seed in a.seeds:
         for mode in a.modes:
-            run_one(mode, seed, a.model, a.imgsz, a.epochs, a.lr0, a.device, a.seeds)
+            run_one(mode, seed, a.model, a.imgsz, a.epochs, a.lr0, a.device, a.pool)
 
 
 if __name__ == "__main__":

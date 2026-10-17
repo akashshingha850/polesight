@@ -10,6 +10,8 @@ deterministic) with exactly the changes the research notes call for:
                       the modalities (fusion_sota.md 1.3). Applied to every arm,
                       controls included, so augmentation is not a confound.
     * imgsz           640 (as published) or 1024 (native width, fusion_sota.md 1.1)
+    * mask_ratio      prototype-mask target downsampling (Ultralytics default 4); a value other
+                      than 4 is a separate arm, named ``<layout>-mr<k>`` (e.g. ``RRR-mr1``)
 
 After training, the best checkpoint is scored on the test split with Ultralytics'
 own validator and the result is written to <run>/eval.json.
@@ -35,8 +37,18 @@ DATA = ROOT / "fusion" / "data"
 RUNS = ROOT / "fusion" / "runs"
 
 
-def run_name(model: str, layout: str, imgsz: int, seed: int) -> str:
-    return f"{model}_{layout}_{imgsz}_s{seed}"
+def arm_name(layout: str, mask_ratio: int = 4) -> str:
+    return layout if mask_ratio == 4 else f"{layout}-mr{mask_ratio}"
+
+
+def run_name(model: str, layout: str, imgsz: int, seed: int, mask_ratio: int = 4) -> str:
+    return f"{model}_{arm_name(layout, mask_ratio)}_{imgsz}_s{seed}"
+
+
+def no_batch_shrink(trainer) -> None:
+    """Fail on CUDA OOM instead of letting Ultralytics halve the batch in the first epoch,
+    which would silently change the recipe."""
+    trainer._oom_retries = 3
 
 
 def metrics_block(m) -> dict:
@@ -49,8 +61,9 @@ def metrics_block(m) -> dict:
     }
 
 
-def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch: int, device: str) -> None:
-    name = run_name(model, layout, imgsz, seed)
+def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch: int, device: str,
+              mask_ratio: int = 4) -> None:
+    name = run_name(model, layout, imgsz, seed, mask_ratio)
     out = RUNS / name
     best = out / "train" / "weights" / "best.pt"
     if (out / "eval.json").exists():
@@ -59,6 +72,7 @@ def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch
     start = time.time()
     if not best.exists():
         yolo = YOLO(str(ROOT / f"{model}.pt"))
+        yolo.add_callback("on_train_epoch_start", no_batch_shrink)
         yolo.train(
             data=str(DATA / layout / "data.yaml"),
             task="segment",
@@ -76,6 +90,7 @@ def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch
             hsv_h=0.0,
             hsv_s=0.0,
             hsv_v=0.0,
+            mask_ratio=mask_ratio,
             project=str(out),
             name="train",
             exist_ok=True,
@@ -98,6 +113,8 @@ def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch
         "run": name,
         "model": model,
         "layout": layout,
+        "arm": arm_name(layout, mask_ratio),
+        "mask_ratio": mask_ratio,
         "imgsz": imgsz,
         "seed": seed,
         "epochs": epochs,
@@ -122,11 +139,12 @@ def main() -> None:
     ap.add_argument("--epochs", type=int, default=100)
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--device", default="0")
+    ap.add_argument("--mask-ratio", type=int, default=4)
     a = ap.parse_args()
     settings.update({"wandb": False})
     for seed in a.seeds:
         for layout in a.layouts:
-            train_one(a.model, layout, a.imgsz, seed, a.epochs, a.batch, a.device)
+            train_one(a.model, layout, a.imgsz, seed, a.epochs, a.batch, a.device, a.mask_ratio)
 
 
 if __name__ == "__main__":

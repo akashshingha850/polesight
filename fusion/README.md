@@ -4,7 +4,7 @@ Code and results for fusing the two registered PoleSight renderings, `intensity_
 
 **Question.** Does a model that sees both renderings beat the better single-modality model (range), under identical training, resolution and augmentation?
 
-**Status.** Complete for `yolo11m-seg` at 640 px, 3 seeds: Stage 1 (single-modality controls, early fusion, late fusion) and Stage 2 (two-stream mid fusion and its control). Full tables with bootstrap intervals: [results/results_yolo11m-seg_640.md](results/results_yolo11m-seg_640.md) (numbers in [.json](results/results_yolo11m-seg_640.json)). Not yet run: native 1024 px, other model scales. **A second-pass analysis, [ANALYSIS.md](ANALYSIS.md), qualifies findings 1–2 below** (the mid-vs-early ranking depends on the mask scoring grid; `fence_pole` is confounded with one route) and ranks the next steps.
+**Status.** Complete for `yolo11m-seg` at 640 px, 3 seeds: Stage 1 (single-modality controls, early fusion, late fusion) and Stage 2 (two-stream mid fusion and its control). Full tables with bootstrap intervals: [results/results_yolo11m-seg_640.md](results/results_yolo11m-seg_640.md) (numbers in [.json](results/results_yolo11m-seg_640.json)). Not yet run: native 1024 px, other model scales. **The same ladder was re-run with `yolo26m-seg`** (see [YOLO26m-seg vs YOLO11m-seg](#yolo26m-seg-vs-yolo11m-seg); tables in [results/compare_640.md](results/compare_640.md)). **A second-pass analysis, [ANALYSIS.md](ANALYSIS.md), qualifies findings 1–2 below** (the mid-vs-early ranking depends on the mask scoring grid; `fence_pole` is confounded with one route) and ranks the next steps.
 
 ## Model
 
@@ -68,6 +68,7 @@ Both renderings are pixel-registered (one spherical projection), so channels are
 | `dual_stream.py` | Two-stream model and trainer |
 | `fuse_eval.py` | Per-image evaluator, late fusion (WBF with mask averaging, NMS) |
 | `analyze.py` | Scores all arms, controls, bootstrap; writes `results/results_<model>_<imgsz>.{md,json}` |
+| `compare_models.py` | Side-by-side of two or more models' `results_<model>_<imgsz>.json`; writes `results/compare_<imgsz>.{md,json}` |
 | `analyze_extra.py` | Second pass for [ANALYSIS.md](ANALYSIS.md): AP by IoU, per route, per object (size, complementarity), fine-grid re-scoring, training curves; writes `results/extra_<model>_<imgsz>.json` and `results/figures/` |
 | `docs/` | Plan, method ranking, literature review and research notes |
 | `run_stage1.sh`, `run_stage2.sh` | The sweeps as run |
@@ -82,13 +83,19 @@ fusion/run_stage1.sh        # 12 runs, ~28 min each on an RTX 4500 Ada
 fusion/run_stage2.sh        # 6 runs, after Stage 1
 $PY fusion/analyze.py       # writes fusion/results/
 $PY fusion/analyze_extra.py # second pass, after analyze.py
+
+# Same ladder for another model (the YOLO26 sweep ran on 2x RTX 6000 Ada, 6 jobs at a time)
+MODEL=yolo26m-seg DEVICE=0 fusion/run_stage1.sh
+MODEL=yolo26m-seg DEVICE=0 fusion/run_stage2.sh
+$PY fusion/analyze.py --model yolo26m-seg --layouts III RRR IRI   # IRG: see the YOLO26 section
+$PY fusion/compare_models.py --models yolo11m-seg yolo26m-seg
 ```
 
-`env.sh` exists because the repository's `.venv` interpreter symlink is dangling on this machine: it uses a system Python 3.10 with the venv's site-packages on `PYTHONPATH`, and a shim directory supplies the `_bz2` extension that build lacks. On a machine with a working environment, ignore it and run the scripts directly. Generated data, run trees and caches (`fusion/data`, `fusion/runs`, `fusion/cache`) are git-ignored.
+`env.sh` exists because the repository's `.venv` interpreter symlink is dangling on this machine: it uses a system Python 3.10 with the venv's site-packages on `PYTHONPATH`, and a shim directory supplies the `_bz2` extension that build lacks. On a machine whose `.venv` works, `env.sh` just points `PY` at it. Generated data, run trees and caches (`fusion/data`, `fusion/runs`, `fusion/cache`) are git-ignored.
 
 ## Limitations
 
-- One model scale (`yolo11m-seg`) and, so far, one resolution (640). The native-resolution factor (1024) in fusion_sota.md §1.1 is not run yet, so fusion gains are measured at the published 640 setting and may differ at native width.
+- One model scale (`m`), two families (`yolo11m-seg`, `yolo26m-seg`) and, so far, one resolution (640). The native-resolution factor (1024) in fusion_sota.md §1.1 is not run yet, so fusion gains are measured at the published 640 setting and may differ at native width.
 - Three seeds, 109 test frames, 78–95 instances per class: per-class results carry wide intervals.
 - Both renderings come from the same LiDAR returns, so redundancy is possible; the `IRI` vs `III` and `MIDIR` vs `MIDRR` comparisons are the tests for it.
 - The class-aware weights are tuned on 109 validation frames and can overfit.
@@ -128,3 +135,87 @@ Inference time is the Ultralytics validator's per-image model time on an RTX 450
 - The mid-fusion recipe (50 epochs, lr0 0.0005, zero-initialised fusion at P3–P5, one fusion operator) was fixed before the runs and not tuned. Neither the warm start nor the fusion operator was ablated, and the other Tier 3 fusion modules (CMX-style, cross-attention) were not tried.
 - Absolute mask mAP is about 11, so a 1-point gain is about 10% relative but small in absolute terms.
 - Only one model scale and the published 640 px setting were run. If native-resolution training changes how much each modality contributes, the ranking may move.
+
+## YOLO26m-seg vs YOLO11m-seg
+
+The whole ladder was re-run with `yolo26m-seg` (Ultralytics 8.4.19, COCO checkpoint `yolo26m-seg.pt`, NMS-free end-to-end head). The data, encoding, recipe, seeds and evaluator are all unchanged. `optimizer=auto` resolves to AdamW for both families, because 5.5k iterations is below the 10k MuSGD threshold. The two-stream model needs no change, because YOLO26's backbone exposes P3/P4/P5 at the same layer indices (4, 6, 10). It has 38.9 M parameters, and with zero-initialised fusers it again matches the range model exactly at step 0. Full tables: [results/compare_640.md](results/compare_640.md), and per model [results/results_yolo26m-seg_640.md](results/results_yolo26m-seg_640.md).
+
+| Arm | Mask, YOLO11 | Mask, YOLO26 | Box, YOLO11 | Box, YOLO26 |
+|---|---:|---:|---:|---:|
+| III | 9.56 ± 0.12 | 7.29 ± 0.62 | 23.55 ± 1.28 | 24.96 ± 1.92 |
+| RRR | 10.21 ± 0.48 | 9.03 ± 0.38 | 26.31 ± 0.42 | 29.26 ± 0.65 |
+| IRI | 10.41 ± 0.24 | 8.66 ± 0.09 | 28.64 ± 0.40 | 29.38 ± 0.33 |
+| IRG | 10.94 ± 0.55 | 8.72 ± 0.48 (2 seeds) | 28.52 ± 0.81 | 31.28 ± 0.69 (2 seeds) |
+| MIDIR | 11.40 ± 0.45 | 9.28 ± 0.26 | 28.32 ± 0.54 | 31.26 ± 1.62 |
+| MIDRR | 10.34 ± 0.09 | 9.01 ± 0.24 | 27.19 ± 0.73 | 29.27 ± 0.50 |
+| late-wbf I+R | 10.96 ± 0.17 | 8.57 ± 0.04 | 28.51 ± 0.78 | 31.02 ± 1.23 |
+| late-nms I+R | 10.69 ± 0.44 | 8.96 ± 0.26 | 27.29 ± 0.75 | 30.08 ± 0.89 |
+
+Fusion gains, paired within each model (seed-mean Δ, 95% bootstrap CI over test frames):
+
+| A − B | Mask, YOLO11 | Mask, YOLO26 | Box, YOLO11 | Box, YOLO26 |
+|---|---|---|---|---|
+| MIDIR − RRR | +1.19 [+0.47, +1.87] | +0.25 [−0.66, +1.00] | +2.01 [+0.81, +3.21] | +2.00 [+0.88, +3.05] |
+| MIDIR − MIDRR | +1.05 [+0.44, +1.82] | +0.27 [−0.49, +0.91] | +1.13 [+0.18, +2.25] | +1.98 [+0.94, +3.24] |
+| IRI − RRR | +0.20 [−0.72, +1.34] | −0.37 [−1.42, +1.11] | +2.33 [+0.90, +3.87] | +0.12 [−1.41, +1.80] |
+| late-wbf I+R − RRR | +0.75 [−0.18, +1.61] | −0.46 [−1.22, +0.41] | +2.20 [+1.01, +3.26] | +1.76 [+0.63, +2.70] |
+| RRR − III | +0.65 [−0.83, +2.03] | +1.73 [+0.39, +3.07] | +2.76 [+0.57, +5.07] | +4.30 [+2.02, +6.81] |
+
+### Findings
+
+1. **YOLO26 boxes are better and its masks are worse.** On every arm YOLO26 scores 0.7–3.0 points higher on box mAP50-95 and 1.2–2.4 points lower on mask mAP50-95. The mask gap matches the earlier stock-loading baselines (`yolo26m-seg` 9.30 vs `yolo11m-seg` 10.70 on range, `results/result.md`). It is consistent with a weaker mask branch for thin objects, but the cause was not isolated.
+2. **Mid fusion still adds intensity information to boxes.** `MIDIR − MIDRR` is +1.98 box (CI excludes 0), larger than on YOLO11. The architecture, parameter count and budget are matched, so the gain is attributable to the intensity stream.
+3. **The mask gain from fusion does not transfer.** No YOLO26 fusion arm beats `RRR` on mask with a CI excluding 0. Early fusion (`IRI`) and late WBF are slightly below range-only. The YOLO11 headline (`MIDIR` +1.19 mask) is therefore model-dependent.
+4. **The intensity-only model is much weaker on YOLO26.** `III` drops 2.3 mask points against YOLO11. `fence_pole`, the one class where intensity led on YOLO11, falls from 11.43 to 4.39 (range: 8.42 → 5.09). With less for intensity to contribute on masks, fusion has less to gain.
+
+### Caveats specific to this comparison
+
+- **IRG seed 2 diverged on YOLO26.** Loss went NaN at epoch 25 under AMP and stayed NaN. The divergence was deterministic: two identical runs failed at the same epoch, while the other 17 YOLO26 runs were clean. An fp32 (`amp=False`) rerun of the same seed trained cleanly (mask 8.78, box 30.92), which confirms an fp16 overflow. That run changes the recipe, so it is not in the table. IRG is reported over seeds 0–1, and `analyze.py` was run with `--layouts III RRR IRI` so that every other arm keeps three seeds. The failed run trees are in `fusion/logs/failed/` (git-ignored).
+- **The cross-model columns are not paired per frame.** The YOLO11 checkpoints were not available on the machine that ran YOLO26, and the YOLO11 numbers were produced on a different GPU (RTX 4500 Ada vs RTX 6000 Ada). Read cross-model differences against the seed std. The within-model fusion gains are paired.
+- One scale (`m`) per family, and 640 px only.
+
+## Mask scoring at native resolution, oracles, and resolution × mask grid
+
+Ultralytics scores masks on an imgsz/4 grid (160×20 for a 1024×128 frame at 640 px), with the ground-truth polygons rasterised onto that grid. A 2-px pole is sub-pixel on it, and runs at different imgsz are scored on different grids. `fuse_eval.py --native` scores instead at the original 1024×128. Predicted masks are upsampled from the prototypes to the network input, binarised, cropped to the box and rescaled to the frame (Ultralytics' native path). Ground truth is the label polygons rasterised at 1024×128. Three checks pass:
+- coarse scoring reproduces `eval.json` exactly;
+- WBF/NMS fusion of a model with itself returns the single-model score at native resolution;
+- ground-truth boxes and polygon bounds coincide to the pixel.
+
+All numbers below are range-only (`RRR`), 3 seeds, test split, mask mAP50-95 in points. They come from [oracle_eval.py](oracle_eval.py) → [results/oracle_yolo26m-seg.md](results/oracle_yolo26m-seg.md), [results/resolution_yolo11m-seg.md](results/resolution_yolo11m-seg.md) and [results/resolution_yolo26m-seg.md](results/resolution_yolo26m-seg.md).
+
+### The mask head is the bottleneck (yolo26m-seg, 640 px)
+
+| Arm | Coarse (eval.json) | Native | GT-mask oracle | Box-as-mask |
+|---|---:|---:|---:|---:|
+| RRR | 9.03 ± 0.38 | 4.53 ± 0.32 | 53.40 ± 0.17 | 1.01 ± 0.10 |
+| MIDIR | 9.28 ± 0.26 | 4.80 ± 0.44 | 57.32 ± 1.43 | 1.43 ± 0.09 |
+
+- **GT-mask oracle:** each detection whose box matches a ground truth (IoU ≥ 0.5, same class) gets that ground truth's mask. This is the ceiling for a perfect mask head on the current detections, and it is about 12× the native score.
+- **Box-as-mask:** a filled box scores about 1, because a pole covers only a small part of its box (arms, slant). The detections are adequate. The masks inside them are what fail.
+- **Coarse scoring overstates mask quality about 2×.** It is worst for `light_pole`: 13.0 coarse vs 1.6 native.
+
+### Resolution and mask grid (native mask mAP50-95, paired Δ vs 640 px / mask_ratio 4)
+
+| Cell | yolo11m-seg | Δ [95% CI] | yolo26m-seg | Δ [95% CI] |
+|---|---:|---|---:|---|
+| 640, mask_ratio 4 (as before) | 3.88 ± 0.18 | — | 4.53 ± 0.32 | — |
+| 640, mask_ratio 2 | 6.19 ± 0.71 | +2.31 [+1.39, +3.20] | 7.23 ± 0.42 | +2.70 [+1.92, +3.56] |
+| 1024 (native), mask_ratio 4 | 12.38 ± 0.21 | +8.49 [+6.94, +10.34] | 12.47 ± 0.67 | +7.94 [+6.64, +9.58] |
+| 1024 (native), mask_ratio 2 | **14.73 ± 0.71** | **+10.85 [+9.28, +12.66]** | **14.61 ± 2.35** | **+10.08 [+8.67, +11.75]** |
+
+Native mask AP50 rises from 16.8 to 48.6 (yolo11) and from 19.4 to 46.2 (yolo26). Box mAP50-95 also improves at 1024 px: +4.7 for yolo11 and +1.8 for yolo26. All four classes gain, the most `light_pole`: 1.5 → 18.9 (yolo11).
+
+### What this changes
+
+1. **Train at native width with mask_ratio 2.** The gain (+10 to +11 native mask points, about 3.8×) is an order of magnitude above any fusion gain measured so far. The two families tie at this setting. The YOLO26 mask deficit seen at 640 px is mostly gone, but YOLO26 has the larger seed spread.
+2. **Report native scores.** Coarse scoring ranks the cells wrongly. On coarse scores `mask_ratio 2` looks worse (e.g. 14.20 → 12.12 for yolo11 at 1024), while native scoring shows it is better (12.38 → 14.73).
+3. **There is still headroom in the mask head.** The GT-mask oracle is 55–57 at 1024 px against 14.6–14.7 native. The next steps in the [research report](../reports/Advanced%20pole%20segmentation%20methods.md) are a Dice/Lovász term in the mask loss, a stride-2 prototype head and a fine-tuned SAM refiner.
+4. **Re-measure fusion on this baseline.** The fusion results above were measured at 640 px on the coarse grid.
+
+### Run notes
+
+- 1024 px with `mask_ratio 2` takes about 27 GB (yolo11) and over 34 GB (yolo26) at batch 16.
+- Ultralytics halves the batch on a first-epoch OOM, which would silently change the recipe. `train_fused.py` now disables that, so the run fails instead.
+- The first yolo26 1024/mr2 attempts OOMed next to a 640 job and were rerun alone. The failed trees are in `fusion/logs/failed/`.
+- `mask_ratio 1` at 1024 px was about 2.5 s/iteration (about 4 h per run) and was dropped.
+- The yolo11 640-px baseline was retrained on this machine: 10.03 coarse, vs 10.21 on the RTX 4500 Ada.
