@@ -261,3 +261,68 @@ Run as `analyze.py --imgsz 1024 --variant=-mr2 --native --layouts III RRR IRI`.
 - Continue down the research plan: stride-2 prototypes, a box-prompted SAM refiner, and pole copy-paste.
 
 The GT-mask oracle is still about 57, so most of the headroom remains in the mask head.
+
+## Round 3 at 1024 px / mask_ratio 2: early fusion + Dice, and bf16 mid fusion
+
+Native mask mAP50-95, 3 seeds, paired 95% bootstrap intervals over test frames. Results are in [results/best_vs_RRR-mr2_yolo11m-seg.md](results/best_vs_RRR-mr2_yolo11m-seg.md), [results/best_vs_IRI-mr2_yolo11m-seg.md](results/best_vs_IRI-mr2_yolo11m-seg.md), [results/best_vs_RRR-mr2_yolo26m-seg.md](results/best_vs_RRR-mr2_yolo26m-seg.md) and [results/results_yolo11m-seg-mr2_1024_native_mid-bf16.md](results/results_yolo11m-seg-mr2_1024_native_mid-bf16.md).
+
+| Arm (1024 / mr2) | yolo11m-seg | yolo26m-seg |
+|---|---:|---:|
+| RRR | 14.73 ± 0.71 | 14.61 ± 2.35 |
+| RRR + Dice | 15.38 ± 0.40 | 15.78 ± 0.24 |
+| IRI (early fusion) | **16.62 ± 0.26** | not run |
+| IRI + Dice | 15.89 ± 0.59 | **16.83 ± 1.05** |
+| MIDIR, bf16 | 15.84 ± 0.67 | not run |
+| MIDRR (control), bf16 | 14.34 ± 0.71 | not run |
+| late-wbf I+R | 16.53 ± 0.44 | not run |
+
+### Findings
+
+1. **The Dice and early-fusion gains do not add up on yolo11.** IRI + Dice is 0.73 *below* IRI alone [−1.46, −0.09]. On yolo26, IRI + Dice is the best cell measured (+2.23 [+0.81, +3.68] over its RRR). There is no yolo26 IRI-without-Dice run, so the Dice part of that gain can't be separated. The two families' best cells tie: 16.62 ± 0.26 vs 16.83 ± 1.05.
+2. **bf16 fixes mid fusion, and its modality effect is now clean.** There were no NaN epochs.
+   - Against its architecture- and budget-matched control, `MIDIR − MIDRR` = +1.50 [+0.67, +2.46] (box +1.34). That is the cleanest evidence so far that the intensity stream adds information.
+   - Against plain range, the gain is smaller: +1.11 [+0.17, +2.14] mask, box −0.32. The 50-epoch R+R fine-tune itself loses 0.39 vs RRR.
+3. **Early fusion is still the best fusion arm and the simplest.** `MIDIR` is 0.78 below `IRI` (unpaired seed means) and 0.69 below late WBF [−1.31, −0.10], at 1.5× the parameters and an extra 50-epoch stage.
+4. **Per class, intensity's contribution is still mostly `fence_pole`.** RRR 3.26 → IRI 8.13 → MIDIR 5.89. `light_pole` gains about 1–2 points.
+
+### Recommended default
+
+yolo11m-seg, `IRI` layout, `imgsz=1024`, `mask_ratio=2`, stock BCE mask loss: native mask 16.62 ± 0.26, box 32.71 ± 0.16. It is the lowest-variance cell. yolo26m-seg with `IRI` + Dice is equivalent within noise.
+
+The GT-mask oracle for that cell is 59.9, so the mask head is still the main bottleneck. The next items from the research plan are a stride-2 prototype head, a box-prompted SAM refiner and pole copy-paste.
+
+## Round 4: the yolo26m-seg column at 1024 / mr2
+
+These runs fill the yolo26 cells marked "not run" in Round 3: III, IRI, and bf16 mid fusion. The aux stream is gradient-checkpointed (`train_mid.py --ckpt-aux`), which is numerically identical (0.0 difference in outputs and gradients) and drops peak memory from 47.8 to 38.2 GB. Results are in [results/results_yolo26m-seg-mr2_1024_native_mid-bf16.md](results/results_yolo26m-seg-mr2_1024_native_mid-bf16.md) and [results/best_vs_IRI-mr2_yolo26m-seg.md](results/best_vs_IRI-mr2_yolo26m-seg.md).
+
+Native mask mAP50-95, 1024 px, `mask_ratio=2`, 3 seeds:
+
+| Arm | yolo11m-seg | yolo26m-seg |
+|---|---:|---:|
+| III (intensity only) | 13.32 ± 0.63 | 13.92 ± 0.47 |
+| RRR (range only) | 14.73 ± 0.71 | 14.61 ± 2.35 † |
+| RRR + Dice | 15.38 ± 0.40 | 15.78 ± 0.24 |
+| **IRI (early fusion)** | **16.62 ± 0.26** | **16.60 ± 0.43** |
+| IRI + Dice | 15.89 ± 0.59 | 16.83 ± 1.05 |
+| MIDIR (mid fusion, bf16) | 15.84 ± 0.67 | 15.99 ± 0.87 |
+| MIDRR (control, bf16) | 14.34 ± 0.71 | 15.20 ± 0.67 |
+| late-wbf I+R | 16.53 ± 0.44 | 16.84 ± 0.77 |
+| late-wbf R+R (control) | 15.78 ± 0.32 | 16.09 ± 0.62 |
+| late-wbf I+R, class-aware | 16.33 ± 0.40 | 16.93 ± 0.59 |
+
+† **yolo26 RRR seed 1 hit a NaN epoch** (fp16 AMP, recovered by Ultralytics) and scores 11.90, against 15.84 and 16.08 for seeds 0 and 2. Deltas against yolo26 RRR are inflated by that seed, e.g. IRI − RRR = +1.99 [+0.73, +3.61]. Over seeds 0 and 2 only, IRI − RRR is +0.88 (unpaired seed means). The matched controls below are not affected.
+
+Paired comparisons that isolate the intensity modality (seed-mean Δ, 95% CI):
+
+| Comparison | yolo11m-seg | yolo26m-seg |
+|---|---|---|
+| MIDIR − MIDRR (same architecture and budget) | +1.50 [+0.67, +2.46] | +0.79 [+0.07, +1.53] |
+| late-wbf I+R − late-wbf R+R (same ensemble size) | +0.74 [−0.18, +1.79] | +0.75 [−0.05, +1.63] |
+| IRI + Dice − IRI | −0.73 [−1.46, −0.09] | +0.23 [−0.39, +0.72] |
+
+### Findings
+
+1. **The two families agree.** Early fusion gives 16.62 (yolo11) vs 16.60 (yolo26). Late WBF and early fusion are tied within noise. Mid fusion is about 0.6–0.8 below both, and on yolo26 it is 0.85 [−1.62, −0.12] below late WBF.
+2. **Intensity adds a real but modest amount: +0.75 to +1.5 native mask points** against the controls that remove the ensemble/architecture confound. Per class, the gain is concentrated in `fence_pole` (yolo26: RRR 3.59 → IRI 7.62) and `light_pole` (+2.7).
+3. **Dice does not stack with early fusion.** On yolo26 it adds nothing measurable (+0.23); on yolo11 it costs 0.73. Dice helps the range-only model, mainly by stabilising yolo26.
+4. **Recommended default (unchanged): IRI at 1024 / mr2, stock loss.** Either family works. yolo11 is slightly tighter across seeds, and yolo26 has better boxes at 640 but ties at 1024. Late WBF matches it only by running two models.

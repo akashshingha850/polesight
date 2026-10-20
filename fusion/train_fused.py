@@ -56,6 +56,15 @@ def no_batch_shrink(trainer) -> None:
     trainer._oom_retries = 3
 
 
+def use_bf16() -> None:
+    """Train under bfloat16 autocast instead of Ultralytics' float16. Same memory, but float32
+    range, so activations cannot overflow (the NaN epochs seen with float16 AMP)."""
+    import torch
+    import ultralytics.engine.trainer as tr
+
+    tr.autocast = lambda enabled, device="cuda": torch.amp.autocast(device, enabled=enabled, dtype=torch.bfloat16)
+
+
 def metrics_block(m) -> dict:
     return {
         "mAP50-95": float(m.map),

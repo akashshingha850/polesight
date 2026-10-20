@@ -55,10 +55,16 @@ CLASSES = list(NAMES.values())
 # NATIVE scores masks at the original 1024x128 frame (fuse_eval.py) instead of the imgsz/4 grid.
 VARIANT = ""
 NATIVE = False
+MID_SUFFIX = ""  # extra suffix of the two-stream runs only, after VARIANT (e.g. "-bf16")
+
+
+def run_name(model: str, layout: str, imgsz: int, seed: int) -> str:
+    sfx = VARIANT + (MID_SUFFIX if layout.startswith("MID") else "")
+    return f"{model}_{layout}{sfx}_{imgsz}_s{seed}"
 
 
 def run_dir(model: str, layout: str, imgsz: int, seed: int) -> Path:
-    return RUNS / f"{model}_{layout}{VARIANT}_{imgsz}_s{seed}"
+    return RUNS / run_name(model, layout, imgsz, seed)
 
 
 def best_pt(model: str, layout: str, imgsz: int, seed: int) -> Path:
@@ -82,7 +88,7 @@ DATASET_OF = {"MIDIR": "IRI", "MIDRR": "RRR"}  # two-stream runs read the packed
 def single(model, layout, imgsz, seed):
     w = best_pt(model, layout, imgsz, seed)
     data = DATA / DATASET_OF.get(layout, layout) / "data.yaml"
-    key = f"{model}_{layout}{VARIANT}_{imgsz}_s{seed}" + ("_native" if NATIVE else "")
+    key = run_name(model, layout, imgsz, seed) + ("_native" if NATIVE else "")
     return cached(key, lambda: fe.evaluate([(w, None)], data, imgsz, native=NATIVE))
 
 
@@ -161,9 +167,10 @@ def main() -> None:
     ap.add_argument("--no-late", action="store_true", help="skip decision-level fusion")
     ap.add_argument("--variant", default="", help='arm suffix of the runs to read, e.g. "-mr2"')
     ap.add_argument("--native", action="store_true", help="score masks at the native frame size")
+    ap.add_argument("--mid-suffix", default="", help='extra suffix of the MIDIR/MIDRR runs only, e.g. "-bf16"')
     a = ap.parse_args()
-    global VARIANT, NATIVE
-    VARIANT, NATIVE = a.variant, a.native
+    global VARIANT, NATIVE, MID_SUFFIX
+    VARIANT, NATIVE, MID_SUFFIX = a.variant, a.native, a.mid_suffix
     m, sz, seeds = a.model, a.imgsz, a.seeds
     seeds = [s for s in seeds if all(best_pt(m, lay, sz, s).exists() and
                                      (run_dir(m, lay, sz, s) / "eval.json").exists() for lay in a.layouts)]
@@ -241,7 +248,7 @@ def main() -> None:
               "class_alphas_I_weight_per_seed": alphas if not a.no_late and "III" in arms else None,
               "bootstrap_draws": a.draws}
     OUT.mkdir(parents=True, exist_ok=True)
-    tag = f"{m}{VARIANT}_{sz}" + ("_native" if NATIVE else "")
+    tag = f"{m}{VARIANT}_{sz}" + ("_native" if NATIVE else "") + (f"_mid{a.mid_suffix}" if a.mid_suffix else "")
     (OUT / f"results_{tag}.json").write_text(json.dumps(result, indent=2) + "\n")
     write_md(result, OUT / f"results_{tag}.md")
     print(f"wrote {OUT}/results_{tag}.{{json,md}}")

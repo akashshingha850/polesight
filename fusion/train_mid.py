@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ultralytics import YOLO, settings  # noqa: E402
 
 import dual_stream  # noqa: E402  (must be imported as `dual_stream`: checkpoints pickle it by name)
-from train_fused import no_batch_shrink  # noqa: E402
+from train_fused import no_batch_shrink, use_bf16  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "fusion" / "data"
@@ -43,9 +43,9 @@ def best(model: str, layout: str, imgsz: int, seed: int) -> Path:
 
 
 def run_one(mode: str, seed: int, model: str, imgsz: int, epochs: int, lr0: float, device: str, pool: list[int],
-            mask_ratio: int = 4) -> None:
+            mask_ratio: int = 4, bf16: bool = False, ckpt_aux: bool = False) -> None:
     sfx = "" if mask_ratio == 4 else f"-mr{mask_ratio}"  # same arm suffix as train_fused.py
-    name = f"{model}_MID{mode}{sfx}_{imgsz}_s{seed}"
+    name = f"{model}_MID{mode}{sfx}{'-bf16' if bf16 else ''}_{imgsz}_s{seed}"
     out = RUNS / name
     if (out / "eval.json").exists():
         print(f"[skip] {name}")
@@ -62,9 +62,12 @@ def run_one(mode: str, seed: int, model: str, imgsz: int, epochs: int, lr0: floa
     dual_stream.DualStreamTrainer.main_ckpt = str(main_ckpt)
     dual_stream.DualStreamTrainer.aux_ckpt = str(aux_ckpt)
     dual_stream.DualStreamTrainer.chans = chans
+    dual_stream.DualStreamTrainer.ckpt_aux = ckpt_aux
     data = str(DATA / layout / "data.yaml")
     start = time.time()
     if not (out / "train" / "weights" / "best.pt").exists():
+        if bf16:
+            use_bf16()
         trainer = dual_stream.DualStreamTrainer(overrides=dict(
             model=f"{model}.yaml", data=data, task="segment", epochs=epochs, patience=epochs, batch=16,
             imgsz=imgsz, seed=seed, deterministic=True, workers=6, cache=True, plots=False, val=True,
@@ -76,7 +79,7 @@ def run_one(mode: str, seed: int, model: str, imgsz: int, epochs: int, lr0: floa
     w = out / "train" / "weights" / "best.pt"
     val = YOLO(str(w)).val(data=data, split="test", imgsz=imgsz, batch=16, half=False, plots=False,
                            verbose=False, device=device, project=str(out), name="test", exist_ok=True)
-    rec = {"run": name, "model": model, "layout": layout, "arm": f"MID{mode}{sfx}", "mask_ratio": mask_ratio, "imgsz": imgsz, "seed": seed,
+    rec = {"run": name, "model": model, "layout": layout, "arm": f"MID{mode}{sfx}{'-bf16' if bf16 else ''}", "mask_ratio": mask_ratio, "bf16": bf16, "imgsz": imgsz, "seed": seed,
            "epochs": epochs, "lr0": lr0, "main_ckpt": str(main_ckpt), "aux_ckpt": str(aux_ckpt),
            "train_hours": round(train_h, 3),
            "box": {"mAP50-95": float(val.box.map), "mAP50": float(val.box.map50)},
@@ -100,11 +103,13 @@ def main() -> None:
     ap.add_argument("--lr0", type=float, default=0.0005)
     ap.add_argument("--device", default="0")
     ap.add_argument("--mask-ratio", type=int, default=4)
+    ap.add_argument("--bf16", action="store_true", help="bfloat16 autocast instead of float16 (arm suffix -bf16)")
+    ap.add_argument("--ckpt-aux", action="store_true", help="gradient-checkpoint the aux stream (less memory, same result)")
     a = ap.parse_args()
     settings.update({"wandb": False})
     for seed in a.seeds:
         for mode in a.modes:
-            run_one(mode, seed, a.model, a.imgsz, a.epochs, a.lr0, a.device, a.pool, a.mask_ratio)
+            run_one(mode, seed, a.model, a.imgsz, a.epochs, a.lr0, a.device, a.pool, a.mask_ratio, a.bf16, a.ckpt_aux)
 
 
 if __name__ == "__main__":

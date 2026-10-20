@@ -28,6 +28,7 @@ import copy
 
 import torch
 import torch.nn as nn
+from torch.utils.checkpoint import checkpoint
 from ultralytics.nn.tasks import SegmentationModel, load_checkpoint
 from ultralytics.models.yolo.segment import SegmentationTrainer
 from ultralytics.utils import RANK
@@ -61,8 +62,10 @@ class DualStreamSegModel(SegmentationModel):
         xa = x[:, ca : ca + 1].expand(-1, 3, -1, -1)
         b = x[:, cb : cb + 1].expand(-1, 3, -1, -1)
         taps = {}
+        ckpt = getattr(self, "ckpt_aux", False) and self.training and torch.is_grad_enabled()
         for m in self.aux:
-            b = m(b)
+            # Gradient checkpointing recomputes the aux activations in backward: same result, less memory
+            b = checkpoint(m, b, use_reentrant=False) if ckpt else m(b)
             if m.i in TAPS:
                 taps[m.i] = b
         y, x = [], xa
@@ -90,8 +93,10 @@ class DualStreamTrainer(SegmentationTrainer):
     main_ckpt = None
     aux_ckpt = None
     chans = (1, 0)
+    ckpt_aux = False  # gradient checkpointing of the aux stream (memory only; see _predict_once)
 
     def get_model(self, cfg=None, weights=None, verbose=True):
         model = DualStreamSegModel(cfg, ch=3, nc=self.data["nc"], verbose=verbose and RANK == -1, chans=self.chans)
         model.load_streams(self.main_ckpt, self.aux_ckpt)
+        model.ckpt_aux = self.ckpt_aux
         return model
