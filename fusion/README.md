@@ -326,3 +326,93 @@ Paired comparisons that isolate the intensity modality (seed-mean Δ, 95% CI):
 2. **Intensity adds a real but modest amount: +0.75 to +1.5 native mask points** against the controls that remove the ensemble/architecture confound. Per class, the gain is concentrated in `fence_pole` (yolo26: RRR 3.59 → IRI 7.62) and `light_pole` (+2.7).
 3. **Dice does not stack with early fusion.** On yolo26 it adds nothing measurable (+0.23); on yolo11 it costs 0.73. Dice helps the range-only model, mainly by stabilising yolo26.
 4. **Recommended default (unchanged): IRI at 1024 / mr2, stock loss.** Either family works. yolo11 is slightly tighter across seeds, and yolo26 has better boxes at 640 but ties at 1024. Late WBF matches it only by running two models.
+
+## Step 1 diagnostics: where the mask points go (existing checkpoints, no training)
+
+This implements D1–D3, D5 and D6 from the [mask-head report](../reports/Pole%20mask%20head%20bottleneck%20solutions.md). New native modes in `fuse_eval.py`, run through [oracle_eval.py](oracle_eval.py) `--tag diag`. Results are in [results/diag_yolo11m-seg.md](results/diag_yolo11m-seg.md), [results/diag_yolo26m-seg.md](results/diag_yolo26m-seg.md) and [results/diag_sam_yolo11m-seg.md](results/diag_sam_yolo11m-seg.md).
+
+Setup: early fusion `IRI`, 1024 px, `mask_ratio=2`, 3 seeds, native mask mAP50-95. Each oracle row keeps the model's detections and scores and replaces only the masks of predictions matched to a ground truth (box IoU ≥ 0.5, same class).
+
+| Mode | What it is | yolo11m-seg | yolo26m-seg |
+|---|---|---:|---:|
+| native | the model's own masks | 16.62 ± 0.26 | 16.60 ± 0.43 |
+| pad1 / pad2 | model masks, crop box padded 1 / 2 px | 14.37 / 10.51 | 14.62 / 10.54 |
+| gt | perfect masks (ceiling) | 59.92 ± 0.29 | 58.07 ± 1.14 |
+| gt_crop | perfect masks cut to the predicted box | 50.89 ± 0.67 | 49.51 ± 1.02 |
+| gt_crop_pad2 | … cut to the box padded 2 px | 57.58 ± 0.40 | 55.98 ± 0.72 |
+| grid4 | perfect masks averaged onto a stride-4 grid, bilinear back | 15.29 ± 0.74 | 13.99 ± 0.98 |
+| grid2 | … stride-2 grid | **47.04 ± 0.55** | **45.12 ± 0.94** |
+| proto | best coefficients on the model's own 32 prototypes | 34.87 ± 0.46 | 30.61 ± 0.79 |
+| rowline | perfect masks redrawn as centreline + constant width | 15.62 ± 0.11 | 15.62 ± 0.38 |
+| sam | zero-shot SAM 2.1-B on 8×-upscaled box crops (conf ≥ 0.1) | 8.92 | — |
+| tol1 / gt_tol1 | 1-px-tolerant IoU: model / perfect | 29.04 / 60.84 | 28.51 / 58.87 |
+| low / gt_low | AP over IoU 0.25:0.50: model / perfect | 63.80 / 66.94 | 61.92 / 64.70 |
+
+The range-only (`RRR`) cells in the same files show the same pattern, about 1–2 points lower throughout.
+
+### What it says
+
+1. **The model already reaches what a stride-4 mask grid can draw.**
+   - The perfect masks rendered through a stride-4 grid score 15.3. The model scores 16.6.
+   - The same perfect masks through a **stride-2 grid score 47.0**. Grid resolution is the bottleneck, and a stride-2 prototype head (report step 4) is the change with the most headroom: up to about 3× on this metric.
+2. **The trained prototypes are better than the coefficients the model predicts for them.**
+   - Fitting the best 32 coefficients on the model's own stride-4 prototypes reaches 34.9, against 16.6 predicted. A better mask loss could therefore help even at stride 4: full-resolution GT inside the box (step 3) and `rect` training on the real strips (step 2).
+   - The stride-2 change attacks both problems at once.
+3. **Crop padding: needed for sharp masks, harmful for today's masks.**
+   - Cutting *perfect* masks to the predicted box costs 9 points (59.9 → 50.9). A 2-px pad recovers most of that (57.6).
+   - The model's current masks get *worse* with padding (16.6 → 14.4 → 10.5), because they spill past the shaft and the tight box was hiding it. Re-test padding once the head is sharper. Report D1's expected +0.5 to +3 is not supported.
+4. **A centreline-plus-constant-width representation is a no-go.** It scores 15.6 against 59.9 for perfect masks; widths taper and light poles have arms. Report step 8 (polyline head) is dropped.
+5. **Zero-shot SAM halves the score** (16.6 → 8.9), even with 8× crops and box prompts, as the report expected. A SAM refiner would have to be fine-tuned with a high-resolution decoder (report step 7), or not used.
+6. **Detection is not the limit at loose IoU.** At IoU 0.25–0.5 the model is within about 3 points of perfect masks (63.8 vs 66.9). The loss is all in precise boundaries, and the 1-px-tolerant score doubles (16.6 → 29.0).
+
+### Revised next steps
+
+1. A stride-2 prototype head from P2 features (largest headroom), together with a box-cropped mask loss against full-resolution GT, which keeps stride 2 affordable.
+2. `rect` training at 1024×128.
+3. Re-check crop padding on the new head.
+
+D4 (the YOLO26 semantic head) and the trained refiners (steps 5–7) come after.
+
+## Stride-2 prototype head (report step 4)
+
+[p2_seg.py](p2_seg.py) replaces the YOLO11 `Proto` with `ProtoP2`. The stock COCO-pretrained P3 path (stride 8 → 4) is kept. A 1×1 lateral from backbone layer 2 (P2, stride 4) is added, then a 2× transposed conv and 3×3 + 1×1 convs produce 32 prototypes at **stride 2**. That is +0.36 M parameters and 153.6 vs 112.9 GFLOPs at 1024×160. `s2` is the control: the same stride-2 head without the P2 lateral.
+
+Ultralytics' validator hard-codes a prototype stride of 4. `StrideAwareSegValidator` takes the stride from the batch, so training-time validation (and `best.pt` selection) and the post-training `val()` score stride-2 masks correctly. `fuse_eval.FusedValidator` now builds on it; every earlier coarse, native and late-fusion score reproduces exactly.
+
+Setup: yolo11m-seg, `IRI`, 1024 px, `mask_ratio=2`, stock BCE, 3 seeds, native scoring. Results are in [results/p2head_yolo11m-seg.md](results/p2head_yolo11m-seg.md) and [results/p2head_vs_s2_yolo11m-seg.md](results/p2head_vs_s2_yolo11m-seg.md).
+
+| Head | Native mask | Δ vs stock [95% CI] | Box | Prototype oracle | Per seed |
+|---|---:|---|---:|---:|---|
+| stock (stride 4) | 16.62 ± 0.26 | — | 32.71 | 34.87 | 16.51, 16.92, 16.43 |
+| s2 (stride 2, no P2) | 17.06 ± 0.15 | +0.44 [−0.24, +1.23] | 31.84 | 39.49 | 16.91, 17.21, 17.07 |
+| **p2 (stride 2 + P2)** | **18.11 ± 0.48** | **+1.49 [+0.73, +2.27]** | 33.09 | 43.38 | 18.33, 18.45, 17.56 |
+
+`p2 − s2` = +1.05 [+0.41, +1.86] mask and +1.25 [+0.16, +2.36] box. The finer output grid alone is not enough; the stride-4 backbone features carry the gain. Per class, `light_pole` gains most (21.07 → 24.66) and `gantry_sign_pole` +2.5. `fence_pole` is flat (8.13 → 7.31, within noise).
+
+Two notes on the result:
+- **The gain is real but well below the grid2 ceiling (47).** The prototype oracle shows why. The p2 prototypes can draw much better masks (43.4, up from 34.9), but the predicted coefficients realise only 18.1 of them. The gap has moved from the grid to the coefficients and the loss, which is what the box-cropped full-resolution loss targets.
+- **Crop padding still hurts** (18.1 → 16.6 at 1 px).
+
+`s2` seed 1 had five fp16 NaN steps, recovered by Ultralytics; no NaN epochs remain.
+
+## Box-cropped loss and full-resolution mask targets (report step 3, on the p2 head)
+
+`train_fused.py --box-crop` uses [mask_loss.enable_box_crop](mask_loss.py). It replaces Ultralytics' `loss` (a copy without the prototype upsampling) and `calculate_segmentation_loss`. Prototypes are sampled at their own resolution with `roi_align` (box in prototype coordinates). Ground truth is sampled at its own resolution with the same box, once per object instead of once per positive anchor. Both use the same 48×48 points, and the loss is in-box BCE averaged over them.
+- **Checked against the stock loss on synthetic smooth prototypes:** the loss value is within 2.55%, with gradient cosine 0.997.
+- **Cost:** at `mask_ratio=1`, the stock-style first version took about 300 s/epoch at 45 GB. This version takes **83 s/epoch at 32.8 GB**, about 2.4 h per run.
+
+Setup: yolo11m-seg, `IRI`, 1024 px, p2 head, 3 seeds, native scoring. Results are in [results/boxcrop_yolo11m-seg.md](results/boxcrop_yolo11m-seg.md).
+
+| Arm | Native mask | Δ vs p2 [95% CI] | Box | Per seed |
+|---|---:|---|---:|---|
+| stock head, mr2 | 16.62 ± 0.26 | −1.49 [−2.27, −0.73] | 32.71 | 16.51, 16.92, 16.43 |
+| p2, mr2, stock BCE | 18.11 ± 0.48 | — | 33.09 | 18.33, 18.45, 17.56 |
+| p2, mr2, box-crop loss (control) | 18.00 ± 0.26 | −0.11 [−0.98, +0.60] | 32.95 | 17.81, 17.89, 18.30 |
+| **p2, mr1 (full-res targets), box-crop loss** | **19.13 ± 0.14** | **+1.02 [+0.06, +2.00]** | 32.22 | 19.02, 19.09, 19.29 |
+
+1. **The box-cropped loss is a neutral replacement.** At `mask_ratio=2` it matches stock BCE (−0.11, n.s.), so the mr1 gain comes from the full-resolution targets, not from the sampling.
+2. **Full-resolution targets add +1.0 native mask on top of the p2 head**, with the tightest seed spread of any arm (± 0.14). Light poles reach 26.9 (stock head 21.1). Box is −0.87 (n.s.).
+3. **New best: 19.13, +2.51 over the stock head at the same resolution and fusion layout.** It is about 4.9× the original 640-px setup (3.9).
+4. **The coefficient gap remains.** The prototype oracle is unchanged (≈ 42.7), and the GT-mask oracle is ≈ 59. This is the regime the report's trained refiners (crop U-Net, fine-tuned SAM decoder) and `rect` training target next. Crop padding still costs 1 point at 1 px.
+
+**Recommended default (updated):** yolo11m-seg, `IRI`, `imgsz=1024`, `--proto p2 --box-crop --mask-ratio 1`.

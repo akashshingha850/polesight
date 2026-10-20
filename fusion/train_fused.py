@@ -13,6 +13,10 @@ deterministic) with exactly the changes the research notes call for:
     * mask_ratio      prototype-mask target downsampling (Ultralytics default 4); a value other
                       than 4 is a separate arm, named ``<layout>-mr<k>`` (e.g. ``RRR-mr2``)
     * dice            optional Dice term in the mask loss (mask_loss.py), arm suffix ``-dice<w>``
+    * box_crop        box-cropped mask loss (mask_loss.enable_box_crop), arm suffix ``-bc``: makes
+                      full-resolution mask targets (mask_ratio=1) affordable
+    * proto           ``p2``: stride-2 prototypes fed from P2 (p2_seg.py), arm suffix ``-p2``;
+                      ``s2``: the same stride-2 head without the P2 lateral (control), ``-s2``
 
 After training, the best checkpoint is scored on the test split with Ultralytics'
 own validator and the result is written to <run>/eval.json.
@@ -36,18 +40,21 @@ from ultralytics import YOLO, settings  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mask_loss  # noqa: E402
+import p2_seg  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "fusion" / "data"
 RUNS = ROOT / "fusion" / "runs"
 
 
-def arm_name(layout: str, mask_ratio: int = 4, dice: float = 0.0) -> str:
-    return layout + ("" if mask_ratio == 4 else f"-mr{mask_ratio}") + (f"-dice{dice:g}" if dice else "")
+def arm_name(layout: str, mask_ratio: int = 4, dice: float = 0.0, proto: str = "stock", box_crop: bool = False) -> str:
+    return (layout + ("" if mask_ratio == 4 else f"-mr{mask_ratio}") + (f"-dice{dice:g}" if dice else "")
+            + ("" if proto == "stock" else f"-{proto}") + ("-bc" if box_crop else ""))
 
 
-def run_name(model: str, layout: str, imgsz: int, seed: int, mask_ratio: int = 4, dice: float = 0.0) -> str:
-    return f"{model}_{arm_name(layout, mask_ratio, dice)}_{imgsz}_s{seed}"
+def run_name(model: str, layout: str, imgsz: int, seed: int, mask_ratio: int = 4, dice: float = 0.0,
+             proto: str = "stock", box_crop: bool = False) -> str:
+    return f"{model}_{arm_name(layout, mask_ratio, dice, proto, box_crop)}_{imgsz}_s{seed}"
 
 
 def no_batch_shrink(trainer) -> None:
@@ -76,8 +83,10 @@ def metrics_block(m) -> dict:
 
 
 def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch: int, device: str,
-              mask_ratio: int = 4, dice: float = 0.0) -> None:
-    name = run_name(model, layout, imgsz, seed, mask_ratio, dice)
+              mask_ratio: int = 4, dice: float = 0.0, proto: str = "stock", box_crop: bool = False) -> None:
+    if dice and box_crop:
+        raise ValueError("--dice and --box-crop both replace the mask loss; pick one")
+    name = run_name(model, layout, imgsz, seed, mask_ratio, dice, proto, box_crop)
     out = RUNS / name
     best = out / "train" / "weights" / "best.pt"
     if (out / "eval.json").exists():
@@ -87,9 +96,16 @@ def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch
     if not best.exists():
         if dice:
             mask_loss.enable(dice)
+        if box_crop:
+            mask_loss.enable_box_crop()
         yolo = YOLO(str(ROOT / f"{model}.pt"))
         yolo.add_callback("on_train_epoch_start", no_batch_shrink)
+        extra = {}
+        if proto != "stock":
+            p2_seg.P2SegTrainer.use_p2 = proto == "p2"
+            extra["trainer"] = p2_seg.P2SegTrainer
         yolo.train(
+            **extra,
             data=str(DATA / layout / "data.yaml"),
             task="segment",
             epochs=epochs,
@@ -113,6 +129,7 @@ def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch
         )
     train_h = (time.time() - start) / 3600
     val = YOLO(str(best)).val(
+        **({} if proto == "stock" else {"validator": p2_seg.StrideAwareSegValidator}),
         data=str(DATA / layout / "data.yaml"),
         split="test",
         imgsz=imgsz,
@@ -129,7 +146,9 @@ def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch
         "run": name,
         "model": model,
         "layout": layout,
-        "arm": arm_name(layout, mask_ratio, dice),
+        "arm": arm_name(layout, mask_ratio, dice, proto, box_crop),
+        "proto": proto,
+        "box_crop_loss": box_crop,
         "mask_ratio": mask_ratio,
         "dice_weight": dice,
         "imgsz": imgsz,
@@ -158,11 +177,13 @@ def main() -> None:
     ap.add_argument("--device", default="0")
     ap.add_argument("--mask-ratio", type=int, default=4)
     ap.add_argument("--dice", type=float, default=0.0, help="weight of the Dice term in the mask loss (0 = stock BCE)")
+    ap.add_argument("--proto", default="stock", choices=["stock", "p2", "s2"], help="prototype head (p2_seg.py)")
+    ap.add_argument("--box-crop", action="store_true", help="box-cropped mask loss (mask_loss.enable_box_crop)")
     a = ap.parse_args()
     settings.update({"wandb": False})
     for seed in a.seeds:
         for layout in a.layouts:
-            train_one(a.model, layout, a.imgsz, seed, a.epochs, a.batch, a.device, a.mask_ratio, a.dice)
+            train_one(a.model, layout, a.imgsz, seed, a.epochs, a.batch, a.device, a.mask_ratio, a.dice, a.proto, a.box_crop)
 
 
 if __name__ == "__main__":

@@ -39,6 +39,23 @@ Oracles (``native=True`` only), for asking how much of the mask error is the mas
            (IoU >= 0.5) gets that ground truth's mask; others keep their own. The ceiling
            for a perfect mask head on the current detections
 
+Mask-head diagnostics (``native=True``, single model), for splitting the gap between the model's
+masks and the ``gt`` oracle (``oracle_eval.py``):
+
+    pad=k          crop each predicted mask to its box padded by k input pixels (default 0)
+    tol=1          dilate prediction and ground truth by 1 px (3x3) before IoU: a tolerant IoU
+    iou_thrs       IoU thresholds of the AP (default COCO 0.50:0.95)
+    gt_crop        as ``gt``, but the ground-truth mask is cut to the (padded) predicted box
+    grid4, grid2   as ``gt``, with the ground truth averaged onto a stride-4 / stride-2 grid and
+                   bilinearly upsampled back (how a prototype grid of that stride can draw it)
+    proto          as ``gt``, with the mask drawn by the model's own 32 prototypes and the best
+                   coefficients for that ground truth (fitted by BCE inside the padded box)
+    rowline        as ``gt``, with the ground truth redrawn as a per-row centreline of constant
+                   (median) width: the best a centreline + width head can do
+    sam            not an oracle: zero-shot SAM 2.1-B refines the masks of detections with
+                   conf >= 0.1, prompted by the predicted box on a 4-px-padded crop upscaled 8x;
+                   other detections keep their masks. Detections and scores are unchanged
+
 Usage (as a library, see ``analyze.py``; as a script for a quick look):
 
     python fusion/fuse_eval.py --check fusion/runs/yolo11m-seg_RRR_640_s0
@@ -72,6 +89,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dual_stream  # noqa: E402,F401  (checkpoints of the two-stream model pickle this module by name)
+import p2_seg  # noqa: E402  (stride-2 prototype models; also pickled by name)
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "fusion" / "data"
@@ -182,7 +200,7 @@ def nms_fuse(members: list[dict], masks: list[torch.Tensor], iou: float = 0.7, m
 # ------------------------------------------------------------------------- validator
 
 
-class FusedValidator(SegmentationValidator):
+class FusedValidator(p2_seg.StrideAwareSegValidator):
     """SegmentationValidator whose ``postprocess`` takes one raw output per member model.
 
     With ``native`` set, masks are scored at the original frame size (module docstring).
@@ -192,21 +210,27 @@ class FusedValidator(SegmentationValidator):
     class_w: np.ndarray | None = None
     native = False
     oracle: str | None = None
+    pad = 0.0
+    tol = 0
 
     def postprocess(self, preds):  # preds: list of AutoBackend outputs, one per member
         if len(preds) == 1 and not self.native:
-            return SegmentationValidator.postprocess(self, preds[0])
+            return p2_seg.StrideAwareSegValidator.postprocess(self, preds[0])
         per_model = []
         for out in preds:
             # Same unpacking as SegmentationValidator.postprocess.
             proto = out[0][1] if isinstance(out[0], tuple) else out[1]
             dets = DetectionValidator.postprocess(self, out[0])
-            imgsz = [4 * x for x in proto.shape[2:]]
+            imgsz = list(self._imgsz)  # network input size of this batch (any prototype stride)
             per_model.append((dets, proto, imgsz))
         if len(preds) == 1:  # native scoring of a single model: binary masks at input resolution
             dets, proto, imgsz = per_model[0]
             for i, d in enumerate(dets):
-                d["masks"] = (_native_logits(proto[i], d.pop("extra"), d["bboxes"], imgsz) > 0).to(torch.uint8)
+                coef = d.pop("extra")
+                d["crop"] = _pad_boxes(d["bboxes"], self.pad, imgsz)
+                d["masks"] = (_native_logits(proto[i], coef, d["crop"], imgsz) > 0).to(torch.uint8)
+                if self.oracle == "proto":
+                    d["proto"], d["coef"] = proto[i], coef
             return dets
         results = []
         for i in range(len(per_model[0][0])):
@@ -246,15 +270,128 @@ class FusedValidator(SegmentationValidator):
         else:
             # Binary at input resolution, then to the original frame (as Ultralytics' native path)
             pm = ops.scale_masks(preds["masks"][None].float(), (h0, w0), ratio_pad=batch["ratio_pad"])[0] > 0.5
-            if self.oracle == "gt":
+            if self.oracle == "sam":
+                keep = preds["conf"] >= 0.1
+                if keep.any():
+                    boxes = ops.scale_boxes(batch["imgsz"], preds["bboxes"][keep].clone(), (h0, w0), ratio_pad=batch["ratio_pad"])
+                    pm[keep] = _sam_masks(batch["im_file"], boxes, (h0, w0), pm[keep])
+            elif self.oracle:
                 biou = box_iou(preds["bboxes"], batch["bboxes"])
                 biou[preds["cls"][:, None] != gt_cls[None, :]] = 0
                 best, j = biou.max(1)
                 hit = best >= 0.5
-                pm[hit] = gt_m[j[hit]] > 0
-        iou = mask_iou(gt_m.flatten(1).float(), pm.flatten(1).float())
+                if hit.any():
+                    pm[hit] = self._oracle_masks(preds, batch, hit, j[hit], gt_m, (h0, w0))
+        gm = gt_m.float()
+        if self.tol:
+            k = 2 * self.tol + 1
+            gm = F.max_pool2d(gm[None], k, 1, self.tol)[0]
+            pm = F.max_pool2d(pm[None].float(), k, 1, self.tol)[0] > 0
+        iou = mask_iou(gm.flatten(1), pm.flatten(1).float())
         tp["tp_m"] = self.match_predictions(preds["cls"], gt_cls, iou).cpu().numpy()
         return tp
+
+
+    def _oracle_masks(self, preds, batch, hit, j, gt_m, hw):
+        """Replacement masks (original-frame resolution) for the matched predictions ``hit``."""
+        h0, w0 = hw
+        g = gt_m[j].float()
+        if self.oracle == "gt":
+            return g > 0
+        to_frame = lambda b: ops.scale_boxes(batch["imgsz"], b.clone(), hw, ratio_pad=batch["ratio_pad"])  # noqa: E731
+        if self.oracle == "gt_crop":
+            return (g > 0) & _box_masks(to_frame(preds["crop"][hit]), h0, w0)
+        if self.oracle in ("grid4", "grid2"):
+            s = int(self.oracle[-1])
+            coarse = F.avg_pool2d(g[None], s, s, ceil_mode=True)[0]
+            return F.interpolate(coarse[None], size=hw, mode="bilinear", align_corners=False)[0] > 0.5
+        if self.oracle == "rowline":
+            return torch.stack([_rowline(m) for m in g > 0])
+        if self.oracle == "proto":
+            return _proto_fit(preds["proto"], preds["coef"][hit], g, _box_masks(to_frame(preds["crop"][hit]), h0, w0),
+                              batch["imgsz"], hw, batch["ratio_pad"])
+        raise ValueError(self.oracle)
+
+
+_SAM = {}
+
+
+def _sam_masks(im_file, boxes, hw, fallback, pad=4, up=8):
+    """Zero-shot SAM 2.1-B masks for ``boxes`` (original-frame coordinates), one padded, upscaled crop each.
+
+    Where SAM returns no mask, the detection keeps its own (``fallback``); ``_SAM["fail"]`` counts those."""
+    from ultralytics import SAM
+
+    if "m" not in _SAM:
+        _SAM["m"] = SAM(str(ROOT / "sam2.1_b.pt"))
+    img = cv2.imread(im_file)
+    h0, w0 = hw
+    out = fallback.clone()
+    _SAM.setdefault("fail", 0)
+    _SAM.setdefault("n", 0)
+    for k, (x1, y1, x2, y2) in enumerate(boxes.tolist()):
+        cx1, cy1 = max(int(np.floor(x1)) - pad, 0), max(int(np.floor(y1)) - pad, 0)
+        cx2, cy2 = min(int(np.ceil(x2)) + pad, w0), min(int(np.ceil(y2)) + pad, h0)
+        _SAM["n"] += 1
+        if cx2 <= cx1 or cy2 <= cy1:
+            _SAM["fail"] += 1
+            continue
+        crop = cv2.resize(img[cy1:cy2, cx1:cx2], None, fx=up, fy=up, interpolation=cv2.INTER_LINEAR)
+        prompt = [[(x1 - cx1) * up, (y1 - cy1) * up, (x2 - cx1) * up, (y2 - cy1) * up]]
+        r = _SAM["m"](crop, bboxes=prompt, verbose=False)[0]
+        if r.masks is None or r.masks.data.shape[0] == 0:
+            _SAM["fail"] += 1
+            continue
+        m = r.masks.data[0].float()[None, None]
+        m = F.interpolate(m, size=(cy2 - cy1, cx2 - cx1), mode="area")[0, 0] > 0.5
+        out[k] = False
+        out[k, cy1:cy2, cx1:cx2] = m.to(out.device)
+    return out
+
+
+def _pad_boxes(boxes, pad, imgsz):
+    if not pad or boxes.shape[0] == 0:
+        return boxes
+    b = boxes.clone()
+    b[:, :2] -= pad
+    b[:, 2:] += pad
+    b[:, [0, 2]] = b[:, [0, 2]].clamp(0, imgsz[1])
+    b[:, [1, 3]] = b[:, [1, 3]].clamp(0, imgsz[0])
+    return b
+
+
+def _rowline(m):
+    """A mask redrawn as a per-row centreline of constant width (the median row width)."""
+    rows = m.any(1)
+    out = torch.zeros_like(m)
+    if not rows.any():
+        return out
+    w = int(m.sum(1)[rows].float().median().round().clamp_min(1))
+    cols = torch.arange(m.shape[1], device=m.device, dtype=torch.float32)
+    cx = (m.float() * cols).sum(1)[rows] / m.sum(1)[rows]  # centre of each occupied row
+    x0 = torch.floor(cx - w / 2 + 0.5).long()
+    ys = torch.nonzero(rows).squeeze(1)
+    for k in range(w):
+        out[ys, (x0 + k).clamp(0, m.shape[1] - 1)] = True
+    return out
+
+
+def _proto_fit(proto, coef, g, region, imgsz, hw, ratio_pad, steps=300):
+    """Best masks the trained prototypes can draw: coefficients fitted by BCE to each target inside its region."""
+    P = _upsample(proto.float(), imgsz)  # (32, H, W) at input resolution
+    P = ops.scale_masks(P[None], hw, ratio_pad=ratio_pad)[0]  # (32, h0, w0) original frame
+    c = coef.detach().float().clone().requires_grad_(True)
+    opt = torch.optim.Adam([c], lr=0.05)
+    Pf, gf, rf = P.flatten(1), g.flatten(1), region.flatten(1).float()
+    with torch.enable_grad():
+        for _ in range(steps):
+            opt.zero_grad()
+            logit = c @ Pf
+            loss = (F.binary_cross_entropy_with_logits(logit, gf, reduction="none") * rf).sum(1) / rf.sum(1).clamp_min(1)
+            loss.sum().backward()
+            opt.step()
+    with torch.no_grad():
+        return ((c @ Pf) > 0).view(-1, *hw) & region
 
 
 def _native_logits(proto, coef, bboxes, imgsz):
@@ -338,7 +475,8 @@ def _gt_native(pb, device):
 
 def evaluate(members: list[tuple[str, int | None]], data_yaml: str | Path, imgsz: int = 640,
              split: str = "test", fuse: str = "wbf", class_w: np.ndarray | None = None,
-             device: str = "0", batch: int = 16, native: bool = False, oracle: str | None = None) -> tuple[dict, dict]:
+             device: str = "0", batch: int = 16, native: bool = False, oracle: str | None = None,
+             pad: float = 0.0, tol: int = 0, iou_thrs: tuple[float, float, int] | None = None) -> tuple[dict, dict]:
     """Score one or more checkpoints on ``split``.
 
     ``members`` is a list of ``(weights, channel)``. ``channel`` picks one tensor channel of
@@ -351,7 +489,9 @@ def evaluate(members: list[tuple[str, int | None]], data_yaml: str | Path, imgsz
                                  max_det=300, device=device, verbose=False))
     if oracle and not native:
         raise ValueError("oracles are defined for native scoring only")
-    v.fuse, v.class_w, v.native, v.oracle = fuse, class_w, native, oracle
+    if (pad or tol or iou_thrs) and not native:
+        raise ValueError("pad, tol and iou_thrs are defined for native scoring only")
+    v.fuse, v.class_w, v.native, v.oracle, v.pad, v.tol = fuse, class_w, native, oracle, pad, tol
     models = []
     for w, _ in members:
         m = AutoBackend(str(w), device=select_device(device), fp16=False)
@@ -364,6 +504,9 @@ def evaluate(members: list[tuple[str, int | None]], data_yaml: str | Path, imgsz
     v.dataloader = v.get_dataloader(v.data[split], batch)
     v.training = False
     v.init_metrics(models[0])
+    if iou_thrs:  # (lo, hi, n): AP over n IoU thresholds instead of COCO's 0.50:0.95
+        v.iouv = torch.linspace(iou_thrs[0], iou_thrs[1], iou_thrs[2], device=v.device)
+        v.niou = v.iouv.numel()
     v.seen = 0
     files: list[str] = []
     with torch.no_grad():

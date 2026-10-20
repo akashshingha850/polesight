@@ -35,7 +35,15 @@ import analyze as an  # noqa: E402
 import fuse_eval as fe  # noqa: E402
 
 MODES = {"coarse": {}, "native": {"native": True}, "gt": {"native": True, "oracle": "gt"},
-         "box": {"native": True, "oracle": "box"}}
+         "box": {"native": True, "oracle": "box"},
+         # mask-head diagnostics (fuse_eval.py docstring); all native
+         "pad1": {"native": True, "pad": 1}, "pad2": {"native": True, "pad": 2}, "pad4": {"native": True, "pad": 4},
+         "gt_crop": {"native": True, "oracle": "gt_crop"}, "gt_crop_pad2": {"native": True, "oracle": "gt_crop", "pad": 2},
+         "grid4": {"native": True, "oracle": "grid4"}, "grid2": {"native": True, "oracle": "grid2"},
+         "proto": {"native": True, "oracle": "proto", "pad": 2}, "rowline": {"native": True, "oracle": "rowline"},
+         "tol1": {"native": True, "tol": 1}, "gt_tol1": {"native": True, "oracle": "gt", "tol": 1},
+         "low": {"native": True, "iou_thrs": (0.25, 0.5, 6)}, "gt_low": {"native": True, "oracle": "gt", "iou_thrs": (0.25, 0.5, 6)},
+         "sam": {"native": True, "oracle": "sam"}}
 
 
 def dataset(arm: str) -> str:
