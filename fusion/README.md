@@ -4,7 +4,7 @@ Code and results for fusing the two registered PoleSight renderings, `intensity_
 
 **Question.** Does a model that sees both renderings beat the better single-modality model (range), under identical training, resolution and augmentation?
 
-**Status.** Complete for `yolo11m-seg` at 640 px, 3 seeds: Stage 1 (single-modality controls, early fusion, late fusion) and Stage 2 (two-stream mid fusion and its control). Full tables with bootstrap intervals: [results/results_yolo11m-seg_640.md](results/results_yolo11m-seg_640.md) (numbers in [.json](results/results_yolo11m-seg_640.json)). Not yet run: native 1024 px, other model scales. **The same ladder was re-run with `yolo26m-seg`** (see [YOLO26m-seg vs YOLO11m-seg](#yolo26m-seg-vs-yolo11m-seg); tables in [results/compare_640.md](results/compare_640.md)). **A second-pass analysis, [ANALYSIS.md](ANALYSIS.md), qualifies findings 1–2 below** (the mid-vs-early ranking depends on the mask scoring grid; `fence_pole` is confounded with one route) and ranks the next steps.
+**Status.** Best model so far: **yolo26m-seg, early fusion `IRI`, 1024 px, stride-2 P2 prototype head, full-resolution mask targets with the box-cropped loss: 19.46 ± 0.23 native mask mAP50-95** (yolo11m-seg: 19.13 ± 0.14). The 640-px range-only baseline (mask_ratio 4) scores 3.9 on the same native metric; see [YOLO26 with the stride-2 head](#yolo26-with-the-stride-2-head-experiment-08). Every experiment is reproducible from [experiments/](experiments/) and [Reproduce](#reproduce). The sections below are in chronological order. The first ones (640 px, Ultralytics' coarse mask grid) are kept as run, and later sections say where they are superseded. Earlier status: Complete for `yolo11m-seg` at 640 px, 3 seeds: Stage 1 (single-modality controls, early fusion, late fusion) and Stage 2 (two-stream mid fusion and its control). Full tables with bootstrap intervals: [results/results_yolo11m-seg_640.md](results/results_yolo11m-seg_640.md) (numbers in [.json](results/results_yolo11m-seg_640.json)). Not yet run: native 1024 px, other model scales. **The same ladder was re-run with `yolo26m-seg`** (see [YOLO26m-seg vs YOLO11m-seg](#yolo26m-seg-vs-yolo11m-seg); tables in [results/compare_640.md](results/compare_640.md)). **A second-pass analysis, [ANALYSIS.md](ANALYSIS.md), qualifies findings 1–2 below** (the mid-vs-early ranking depends on the mask scoring grid; `fence_pole` is confounded with one route) and ranks the next steps.
 
 ## Model
 
@@ -60,38 +60,79 @@ Both renderings are pixel-registered (one spherical projection), so channels are
 
 ## Files
 
-| File | Purpose |
-|---|---|
-| `build_fusion_data.py` | Build packed datasets `III, RRR, IRI, IRG` under `fusion/data/` and their YAMLs |
-| `train_fused.py` | Train single and early-fusion arms (layouts × seeds × imgsz) |
-| `train_mid.py` | Train `MIDIR` and `MIDRR` from the Stage 1 checkpoints |
-| `dual_stream.py` | Two-stream model and trainer |
-| `fuse_eval.py` | Per-image evaluator, late fusion (WBF with mask averaging, NMS) |
-| `analyze.py` | Scores all arms, controls, bootstrap; writes `results/results_<model>_<imgsz>.{md,json}` |
-| `compare_models.py` | Side-by-side of two or more models' `results_<model>_<imgsz>.json`; writes `results/compare_<imgsz>.{md,json}` |
-| `analyze_extra.py` | Second pass for [ANALYSIS.md](ANALYSIS.md): AP by IoU, per route, per object (size, complementarity), fine-grid re-scoring, training curves; writes `results/extra_<model>_<imgsz>.json` and `results/figures/` |
-| `docs/` | Plan, method ranking, literature review and research notes |
-| `run_stage1.sh`, `run_stage2.sh` | The sweeps as run |
-| `env.sh` | Environment (see below) |
+The code is split into shared modules (data, models, losses, scoring) and thin command-line entry points; every experiment is a job list that calls the entry points.
+
+| Layer | File | Purpose |
+|---|---|---|
+| Data | `build_fusion_data.py` | Build the packed 8-bit datasets `III, RRR, IRI, IRG` under `fusion/data/` (constants in `data/encoding.json`) |
+| Models | `dual_stream.py` | Two-stream mid-fusion model (`DualStreamSegModel`) and trainer; optional gradient checkpointing of the aux stream |
+| | `p2_seg.py` | Shared stride-2 prototype machinery: `P2SegModel` (builds the head's stride-2 prototype module, captures P2), `ProtoP2` (YOLO11), `StrideAwareSegValidator`, `P2SegTrainer` |
+| | `p2_seg26.py` | `Proto26P2`: the same stride-2 prototypes for the YOLO26 `Segment26` head |
+| Losses | `mask_loss.py` | Optional mask-loss replacements: per-instance Dice term (`enable`), box-cropped sampled loss for full-resolution targets (`enable_box_crop`) |
+| Training | `train_fused.py` | One single-model run per (layout, seed, imgsz, mask_ratio, loss, head) → `runs/<run>/eval.json`. Shared helpers: `no_batch_shrink`, `use_bf16` |
+| | `train_mid.py` | Two-stream runs (`MIDIR`, `MIDRR`) warm-started from the single-model checkpoints; fp16 or `--bf16`, `--ckpt-aux` |
+| Scoring | `fuse_eval.py` | One evaluator for every row: Ultralytics' validator pieces, late fusion (WBF with mask averaging, NMS), native-resolution scoring, oracles and diagnostics |
+| | `analyze.py` | Fusion ladder of one model: every arm and control, late fusion, paired bootstrap → `results/results_<model>[<variant>]_<imgsz>[_native][_mid<sfx>].*` |
+| | `oracle_eval.py` | Any set of `<arm>@<imgsz>` cells × scoring modes, paired bootstrap against a reference → `results/<tag>_<model>.*` |
+| | `compare_models.py` | Side-by-side of two models' `analyze.py` results → `results/compare_<imgsz>.*` |
+| | `analyze_extra.py` | Second pass for [ANALYSIS.md](ANALYSIS.md) (640-px yolo11 ladder) |
+| Orchestration | `run_queue.py` | Runs an experiment's jobs, one per GPU, waiting for warm-start dependencies |
+| | `experiments/jobs.py` | `Job` and the helpers that build the exact training command lines |
+| | `experiments/NN_*.py` | One job list per experiment (01–08), each docstring pointing to its README section |
+| | `experiments/score.sh` | Every scoring command behind every file in `results/` |
+| Legacy | `run_stage1.sh`, `run_stage2.sh` | The original 640-px sweeps (same commands as `experiments/01`) |
+| Env | `env.sh` | Interpreter selection (see below) |
+
+### Arm and run names
+
+A run directory is `runs/<model>_<arm>_<imgsz>_s<seed>`. The arm is the layout plus suffixes in this order:
+
+| Suffix | Meaning | Flag |
+|---|---|---|
+| `-mr<k>` | `mask_ratio=k` (absent = 4) | `--mask-ratio k` |
+| `-dice<w>` | Dice term at weight w | `--dice w` |
+| `-p2` / `-s2` | stride-2 prototype head with / without the P2 lateral | `--proto p2` / `s2` |
+| `-bc` | box-cropped mask loss | `--box-crop` |
+| `-bf16` | bf16 autocast (two-stream runs) | `--bf16` |
+
+For example, `yolo11m-seg_IRI-mr1-p2-bc_1024_s0` is early fusion at 1024 px with full-resolution targets, the p2 head and the box-cropped loss, seed 0. Two-stream arms are `MIDIR` / `MIDRR`, e.g. `MIDIR-mr2-bf16`.
 
 ## Reproduce
 
-```bash
-source fusion/env.sh
-$PY fusion/build_fusion_data.py
-fusion/run_stage1.sh        # 12 runs, ~28 min each on an RTX 4500 Ada
-fusion/run_stage2.sh        # 6 runs, after Stage 1
-$PY fusion/analyze.py       # writes fusion/results/
-$PY fusion/analyze_extra.py # second pass, after analyze.py
+**Environment.** Python 3.12 venv in the repository root, the published pins and CUDA 12.8 PyTorch. Ultralytics is pinned (8.4.19) because `p2_seg.py` and `mask_loss.enable_box_crop` replace its internals.
 
-# Same ladder for another model (the YOLO26 sweep ran on 2x RTX 6000 Ada, 6 jobs at a time)
-MODEL=yolo26m-seg DEVICE=0 fusion/run_stage1.sh
-MODEL=yolo26m-seg DEVICE=0 fusion/run_stage2.sh
-$PY fusion/analyze.py --model yolo26m-seg --layouts III RRR IRI   # IRG: see the YOLO26 section
-$PY fusion/compare_models.py --models yolo11m-seg yolo26m-seg
+```bash
+python3 -m venv .venv
+.venv/bin/pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cu128
+.venv/bin/pip install -r requirements.txt
+source fusion/env.sh                       # sets PY; WANDB_MODE=disabled
+$PY fusion/build_fusion_data.py            # packed datasets (deterministic; encoding.json reproduced byte-for-byte)
 ```
 
-`env.sh` exists because the repository's `.venv` interpreter symlink is dangling on this machine: it uses a system Python 3.10 with the venv's site-packages on `PYTHONPATH`, and a shim directory supplies the `_bz2` extension that build lacks. On a machine whose `.venv` works, `env.sh` just points `PY` at it. Generated data, run trees and caches (`fusion/data`, `fusion/runs`, `fusion/cache`) are git-ignored.
+The COCO checkpoints (`yolo11m-seg.pt`, `yolo26m-seg.pt`) and `sam2.1_b.pt` (diagnostics only) are downloaded into the repository root on first use.
+
+**Training and scoring, experiment by experiment.** The runs behind the README sections from "YOLO26m-seg vs YOLO11m-seg" onward were made on 2× RTX 6000 Ada (48 GB), one job per GPU (two for the 640-px sweeps).
+
+```bash
+python fusion/run_queue.py fusion/experiments/01_fusion_ladder_640.py       # 640-px ladder, both families
+python fusion/run_queue.py fusion/experiments/02_resolution_grid.py         # RRR: 640/1024 x mask_ratio 4/2
+python fusion/run_queue.py fusion/experiments/03_dice_and_fusion_1024.py    # Dice; ladder at 1024 / mr2
+python fusion/run_queue.py fusion/experiments/04_iri_dice_and_bf16_mid.py   # IRI + Dice; bf16 mid fusion
+python fusion/run_queue.py fusion/experiments/05_yolo26_column_1024.py      # yolo26 III, IRI, bf16 mid
+python fusion/run_queue.py fusion/experiments/06_p2_head_yolo11.py          # stride-2 head (p2, s2)
+python fusion/run_queue.py fusion/experiments/07_box_crop_yolo11.py         # + box-cropped loss, mr1 / mr2
+python fusion/run_queue.py fusion/experiments/08_yolo26_p2_head.py          # stride-2 head on yolo26
+bash fusion/experiments/score.sh                                            # all tables (or: score.sh 07)
+python fusion/run_queue.py fusion/experiments/07_box_crop_yolo11.py --list  # print a job list
+```
+
+**Determinism and known deviations.**
+- Every run uses `deterministic=True` and the seed, so a rerun on the same GPU type reproduces it. The yolo11 640-px ladder was run on an RTX 4500 Ada: the range-only baseline retrained here scores 10.03 coarse against 10.21.
+- Training uses fp16 AMP except where an arm says `-bf16`. A few runs hit fp16 NaN steps that Ultralytics recovered from; the runs that were affected are named in their README sections. Because training is deterministic, a NaN reproduces exactly: yolo26 `IRG` seed 2 at 640 px diverges at epoch 25 every time.
+- `train_fused.py` and `train_mid.py` refuse to let Ultralytics halve the batch on OOM (`no_batch_shrink`), so a run that does not fit fails instead of silently changing the recipe.
+- `fusion/data`, `fusion/runs`, `fusion/cache` and `fusion/logs` are git-ignored. `results/` holds every reported number.
+
+`env.sh` picks `.venv/bin/python` when it works. On the original machine, where the venv symlink was dangling, it fell back to a system Python 3.10 with the venv's site-packages on `PYTHONPATH` and a shim directory for `_bz2`.
 
 ## Limitations
 
@@ -416,3 +457,45 @@ Setup: yolo11m-seg, `IRI`, 1024 px, p2 head, 3 seeds, native scoring. Results ar
 4. **The coefficient gap remains.** The prototype oracle is unchanged (≈ 42.7), and the GT-mask oracle is ≈ 59. This is the regime the report's trained refiners (crop U-Net, fine-tuned SAM decoder) and `rect` training target next. Crop padding still costs 1 point at 1 px.
 
 **Recommended default (updated):** yolo11m-seg, `IRI`, `imgsz=1024`, `--proto p2 --box-crop --mask-ratio 1`.
+
+## YOLO26 with the stride-2 head (experiment 08)
+
+[p2_seg26.py](p2_seg26.py) `Proto26P2` gives YOLO26's `Segment26` head the same change as YOLO11's.
+- **Kept, COCO-pretrained:** the multi-scale P3–P5 fusion, the shared prototype layers and the training-only semantic branch (stride 8, unchanged).
+- **Added:** a P2 lateral and a 2× stage to stride-2 prototypes.
+
+That is 27.32 M parameters. It is built by the same `p2_seg.P2SegModel` and scored by the same `StrideAwareSegValidator`. Setup: `IRI`, 1024 px, 3 seeds, native scoring. Peak memory is 37.8 GB at batch 16. Epochs take 33 s (mr2, stock BCE) and 89 s (mr1, box-crop loss). Results are in [results/p2head26_yolo26m-seg.md](results/p2head26_yolo26m-seg.md) and [results/p2head26_vs_p2_yolo26m-seg.md](results/p2head26_vs_p2_yolo26m-seg.md).
+
+| yolo26m-seg arm | Native mask | Δ [95% CI] | Box | Prototype oracle | Per seed |
+|---|---:|---|---:|---:|---|
+| stock head, mr2 | 16.60 ± 0.43 | — | 32.31 | 30.61 | 16.98, 16.13, 16.69 |
+| p2, mr2, stock BCE | 18.24 ± 0.19 | +1.64 [+0.77, +2.28] vs stock | 32.52 | 38.76 | 18.05, 18.42, 18.25 |
+| **p2, mr1, box-crop loss** | **19.46 ± 0.23** | +2.86 [+1.79, +3.71] vs stock; +1.22 [+0.30, +2.18] vs p2 | 32.50 | 40.27 | 19.71, 19.26, 19.41 |
+
+Per class (native mask), from the stock head to the full recipe:
+
+| Class | Stock head | p2 + mr1 + box-crop |
+|---|---:|---:|
+| fence_pole | 7.62 | 8.59 |
+| gantry_sign_pole | 17.82 | 19.29 |
+| light_pole | 21.25 | 26.69 |
+| traffic_pole | 19.71 | 23.26 |
+
+Box mAP is unchanged (+0.2, n.s.).
+
+### Both families on the best recipe
+
+| `IRI` at 1024 px | Stock head | p2, mr2 | p2, mr1, box-crop |
+|---|---:|---:|---:|
+| yolo11m-seg | 16.62 ± 0.26 | 18.11 ± 0.48 | 19.13 ± 0.14 |
+| yolo26m-seg | 16.60 ± 0.43 | 18.24 ± 0.19 | **19.46 ± 0.23** |
+
+1. **The two improvements transfer to YOLO26 and add up as on YOLO11.** The stride-2 P2 head gives +1.64 (yolo11: +1.49), and full-resolution targets with the box-cropped loss give +1.22 more (yolo11: +1.02).
+2. **yolo26m-seg with the full recipe is the best model measured: 19.46 native mask mAP50-95**, about 5× the 640-px range-only baseline (3.9 for yolo11, 4.5 for yolo26). The difference from yolo11 (+0.33) is unpaired and within about 1.5 seed std, so the two families are effectively tied. yolo26 keeps its slightly better boxes at 640 px and its NMS-free head.
+3. **Same remaining headroom.** The prototype oracle is ≈ 40 and the GT-mask oracle ≈ 59, so the coefficient/mask-prediction gap is what the trained refiners (report steps 5–7) and `rect` training would target next.
+
+**Recommended default (updated):** yolo26m-seg or yolo11m-seg, `IRI`, `imgsz=1024`, `--mask-ratio 1 --proto p2 --box-crop`:
+
+```bash
+python fusion/train_fused.py --model yolo26m-seg --layouts IRI --seeds 0 --imgsz 1024 --mask-ratio 1 --proto p2 --box-crop
+```

@@ -23,6 +23,10 @@ own validator and the result is written to <run>/eval.json.
 
     python fusion/train_fused.py --layouts III RRR IRI IRG --seeds 0 1 2
     python fusion/train_fused.py --layouts III RRR --seeds 0 --imgsz 1024
+    python fusion/train_fused.py --model yolo11m-seg --layouts IRI --seeds 0 --imgsz 1024 \
+        --mask-ratio 1 --proto p2 --box-crop          # the current best recipe (README)
+
+Experiments run these through fusion/run_queue.py with the job lists in fusion/experiments/.
 """
 
 from __future__ import annotations

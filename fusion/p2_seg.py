@@ -1,4 +1,4 @@
-"""YOLO-seg with stride-2 mask prototypes fed from stride-4 backbone features (P2).
+"""YOLO-seg with stride-2 mask prototypes fed from stride-4 backbone features (P2): common parts.
 
 The step-1 diagnostics (README, "Step 1 diagnostics") showed the stock head is capped by its
 stride-4 prototype grid: perfect masks pushed through a stride-4 grid score about what the model
@@ -11,6 +11,15 @@ scores (≈15–16 native mask mAP50-95), while a stride-2 grid allows ≈47. Th
 
 ``use_p2=False`` keeps the same stride-2 head but without the P2 lateral: the control that shows
 whether real stride-4 features matter, or only the finer output grid.
+
+Model families:
+
+    YOLO11 ``Segment`` head    ``ProtoP2``                (this module)
+    YOLO26 ``Segment26`` head  ``p2_seg26.Proto26P2``    (multi-scale fusion + semantic branch kept)
+
+Common to both, in this module: ``P2SegModel`` (builds the right prototype module for the head and
+captures the P2 feature map in ``_predict_once``), ``StrideAwareSegValidator`` and ``P2SegTrainer``.
+P2 is backbone layer 2 (Conv 0 /2, Conv 1 /4, C3k2 2) in both yolo11-seg.yaml and yolo26-seg.yaml.
 
 The P2 feature map is captured in ``P2SegModel._predict_once`` and handed to the head. Ultralytics'
 validator hard-codes a prototype stride of 4 (``4 * proto.shape`` and ``s // 4``);
@@ -29,11 +38,13 @@ import torch.nn as nn
 import torch.nn.functional as F
 from ultralytics.models.yolo.detect import DetectionValidator
 from ultralytics.models.yolo.segment import SegmentationTrainer, SegmentationValidator
-from ultralytics.nn.modules import Conv, Segment
+from ultralytics.nn.modules import Conv, Segment, Segment26
 from ultralytics.nn.tasks import SegmentationModel
 from ultralytics.utils import RANK, ops
 
-P2_LAYER = 2  # last stride-4 backbone layer in yolo11-seg.yaml (Conv 0 /2, Conv 1 /4, C3k2 2)
+import p2_seg26  # noqa: E402  (YOLO26 prototype module; imported by this name so checkpoints unpickle)
+
+P2_LAYER = 2  # last stride-4 backbone layer in yolo11-seg.yaml and yolo26-seg.yaml (Conv 0 /2, Conv 1 /4, C3k2 2)
 
 
 class ProtoP2(nn.Module):
@@ -60,17 +71,21 @@ class P2SegModel(SegmentationModel):
     def __init__(self, cfg="yolo11m-seg.yaml", ch=3, nc=None, verbose=True, use_p2=True):
         super().__init__(cfg, ch=ch, nc=nc, verbose=verbose)
         head = self.model[-1]
-        assert type(head) is Segment, "ProtoP2 is written for the YOLO11 Segment head"
         with torch.no_grad():  # channel width of the P2 layer, read off a dummy forward
             x = torch.zeros(1, ch, 64, 64)
             for m in self.model[: P2_LAYER + 1]:
                 x = m(x)
-        head.proto = ProtoP2(head.proto, x.shape[1], head.nm, use_p2=use_p2)
+        if type(head) is Segment26:  # YOLO26 (checked first: Segment26 subclasses Segment)
+            head.proto = p2_seg26.Proto26P2(head.proto, x.shape[1], head.nm, use_p2=use_p2)
+        elif type(head) is Segment:  # YOLO11
+            head.proto = ProtoP2(head.proto, x.shape[1], head.nm, use_p2=use_p2)
+        else:
+            raise TypeError(f"no stride-2 prototype module for head {type(head).__name__}")
         head.proto_stride = 2
         self.use_p2 = use_p2
 
     def _predict_once(self, x, profile=False, visualize=False, embed=None):
-        if not isinstance(getattr(self.model[-1], "proto", None), ProtoP2):  # parent constructor's stride probe
+        if not isinstance(getattr(self.model[-1], "proto", None), (ProtoP2, p2_seg26.Proto26P2)):  # parent's stride probe
             return super()._predict_once(x, profile, visualize, embed)
         y = []
         for m in self.model:

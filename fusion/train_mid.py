@@ -12,7 +12,19 @@ the only new parameters, and both fine-tune with the same recipe: AdamW, lr0 0.0
 epoch, 50 epochs, close_mosaic 10, colour augmentation off, batch 16. A fused model has therefore
 seen 100 + 50 epochs; compare it against RR (same budget), not only against the 100-epoch rows.
 
+Options beyond the 640-px recipe (each a separate arm, suffix in the run name):
+
+    --mask-ratio k   prototype-target downsampling, as in train_fused.py (suffix -mr<k>); the
+                     warm-start checkpoints are the matching -mr<k> single-model runs
+    --bf16           bfloat16 instead of float16 autocast (suffix -bf16): same memory, float32
+                     range; fixes the fp16 NaN epochs of the 1024-px fine-tunes
+    --ckpt-aux       gradient-checkpoint the aux stream (dual_stream.py): numerically identical,
+                     ~10 GB less memory (needed for yolo26m-seg at 1024 / mr2 / batch 16)
+    --pool           seeds the RR control draws its partner from (default 0 1 2), so one-seed
+                     jobs pair the same checkpoints as a full sweep
+
     python fusion/train_mid.py --modes IR RR --seeds 0 1 2
+    python fusion/train_mid.py --model yolo26m-seg --modes IR --seeds 0 --imgsz 1024 --mask-ratio 2 --bf16 --ckpt-aux
 """
 
 from __future__ import annotations

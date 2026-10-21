@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Scoring commands behind every table in fusion/results/, in the order the experiments ran.
+# Run from the repository root after the matching experiment's training jobs
+# (python fusion/run_queue.py fusion/experiments/<NN>_*.py). Per-image scores are cached in
+# fusion/cache/, so re-running a line is cheap. "native" = masks scored at the original 1024x128
+# frame (fuse_eval.py); every number in the README from "Mask scoring at native resolution" on
+# is native.
+#
+#   bash fusion/experiments/score.sh            # everything
+#   bash fusion/experiments/score.sh 07         # one experiment
+set -euo pipefail
+cd "$(dirname "$0")/../.." && source fusion/env.sh
+only="${1:-}"
+run() { [[ -z "$only" || "$1" == "$only" ]] && { shift; echo "+ $*"; "$@"; } || true; }
+
+# 01  fusion ladder at 640 px (Ultralytics' coarse mask grid, as in the first README tables)
+run 01 $PY fusion/analyze.py --model yolo11m-seg --imgsz 640
+run 01 $PY fusion/analyze.py --model yolo26m-seg --imgsz 640 --layouts III RRR IRI   # IRG seed 2 diverged (README)
+run 01 $PY fusion/compare_models.py --models yolo11m-seg yolo26m-seg
+run 01 $PY fusion/oracle_eval.py --model yolo26m-seg --cells RRR@640 III@640 IRI@640 MIDIR@640 MIDRR@640
+
+# 02  resolution x mask_ratio grid (range only)
+for m in yolo11m-seg yolo26m-seg; do
+  run 02 $PY fusion/oracle_eval.py --model $m --cells RRR@640 RRR-mr2@640 RRR@1024 RRR-mr2@1024 \
+    --modes coarse native gt --tag resolution
+done
+
+# 03  Dice mask loss; fusion ladder at 1024 / mr2 (fp16 mid fusion)
+for m in yolo11m-seg yolo26m-seg; do
+  run 03 $PY fusion/oracle_eval.py --model $m --cells RRR-mr2@1024 RRR-mr2-dice1@1024 --modes coarse native gt --tag dice
+done
+run 03 $PY fusion/analyze.py --model yolo11m-seg --imgsz 1024 --variant=-mr2 --native --layouts III RRR IRI
+
+# 04  early fusion + Dice; bf16 mid fusion (yolo11)
+for m in yolo11m-seg yolo26m-seg; do
+  run 04 $PY fusion/oracle_eval.py --model $m --cells RRR-mr2@1024 IRI-mr2@1024 RRR-mr2-dice1@1024 IRI-mr2-dice1@1024 \
+    --modes native gt --ref RRR-mr2@1024 --tag best_vs_RRR-mr2
+done
+run 04 $PY fusion/oracle_eval.py --model yolo11m-seg --cells RRR-mr2@1024 IRI-mr2@1024 RRR-mr2-dice1@1024 IRI-mr2-dice1@1024 \
+  --modes native gt --ref IRI-mr2@1024 --tag best_vs_IRI-mr2
+run 04 $PY fusion/analyze.py --model yolo11m-seg --imgsz 1024 --variant=-mr2 --native --mid-suffix=-bf16 --layouts III RRR IRI
+
+# 05  yolo26m-seg column at 1024 / mr2
+run 05 $PY fusion/analyze.py --model yolo26m-seg --imgsz 1024 --variant=-mr2 --native --mid-suffix=-bf16 --layouts III RRR IRI
+run 05 $PY fusion/oracle_eval.py --model yolo26m-seg --cells RRR-mr2@1024 IRI-mr2@1024 RRR-mr2-dice1@1024 IRI-mr2-dice1@1024 \
+  --modes native gt --ref IRI-mr2@1024 --tag best_vs_IRI-mr2
+
+# Step-1 mask-head diagnostics on existing checkpoints (no training): needs 03-05
+M="native pad1 pad2 gt gt_crop gt_crop_pad2 grid4 grid2 proto rowline tol1 gt_tol1 low gt_low"
+for m in yolo11m-seg yolo26m-seg; do
+  run diag $PY fusion/oracle_eval.py --model $m --cells IRI-mr2@1024 RRR-mr2@1024 --modes $M --tag diag
+done
+run diag $PY fusion/oracle_eval.py --model yolo11m-seg --cells IRI-mr2@1024 --modes native sam --tag diag_sam  # needs sam2.1_b.pt
+
+# 06  stride-2 prototype head (yolo11)
+run 06 $PY fusion/oracle_eval.py --model yolo11m-seg --cells IRI-mr2@1024 IRI-mr2-s2@1024 IRI-mr2-p2@1024 \
+  --modes native gt gt_crop_pad2 proto pad1 pad2 tol1 low --ref IRI-mr2@1024 --tag p2head
+run 06 $PY fusion/oracle_eval.py --model yolo11m-seg --cells IRI-mr2-s2@1024 IRI-mr2-p2@1024 --modes native \
+  --ref IRI-mr2-s2@1024 --tag p2head_vs_s2
+
+# 07  box-cropped loss + full-resolution targets on the p2 head (yolo11)
+run 07 $PY fusion/oracle_eval.py --model yolo11m-seg --cells IRI-mr2-p2@1024 IRI-mr2-p2-bc@1024 IRI-mr1-p2-bc@1024 IRI-mr2@1024 \
+  --modes native gt proto pad1 tol1 low --ref IRI-mr2-p2@1024 --tag boxcrop
+
+# 08  stride-2 head on yolo26 (and the cross-family comparison of the best recipes)
+run 08 $PY fusion/oracle_eval.py --model yolo26m-seg --cells IRI-mr2@1024 IRI-mr2-p2@1024 IRI-mr1-p2-bc@1024 \
+  --modes native gt proto pad1 tol1 low --ref IRI-mr2@1024 --tag p2head26
+run 08 $PY fusion/oracle_eval.py --model yolo26m-seg --cells IRI-mr2-p2@1024 IRI-mr1-p2-bc@1024 --modes native \
+  --ref IRI-mr2-p2@1024 --tag p2head26_vs_p2

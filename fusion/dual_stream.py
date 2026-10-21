@@ -18,6 +18,10 @@ only new parameters. That removes most of the modality-competition risk at initi
 Images are the packed 3-channel layouts of ``build_fusion_data.py``; a stream takes one channel
 and replicates it to three so the pretrained stems apply unchanged.
 
+``ckpt_aux`` (set by ``train_mid.py --ckpt-aux``) gradient-checkpoints the aux stream while
+training: activations are recomputed in backward, so outputs and gradients are identical (checked:
+0.0 difference) at ~10 GB less memory for yolo26m-seg at 1024 px.
+
 This module must stay importable under the name ``dual_stream``: Ultralytics pickles the
 model class by module path into every checkpoint.
 """
