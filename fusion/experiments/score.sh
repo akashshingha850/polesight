@@ -67,3 +67,12 @@ run 08 $PY fusion/oracle_eval.py --model yolo26m-seg --cells IRI-mr2@1024 IRI-mr
   --modes native gt proto pad1 tol1 low --ref IRI-mr2@1024 --tag p2head26
 run 08 $PY fusion/oracle_eval.py --model yolo26m-seg --cells IRI-mr2-p2@1024 IRI-mr1-p2-bc@1024 --modes native \
   --ref IRI-mr2-p2@1024 --tag p2head26_vs_p2
+
+# 09  metric check against pycocotools, fusion at the best recipe, 5 seeds
+run 09 $PY fusion/check_native_coco.py                                    # needs pycocotools (requirements.txt)
+for m in yolo11m-seg yolo26m-seg; do
+  run 09 $PY fusion/oracle_eval.py --model $m --seeds 0 1 2 3 4 --modes native gt --ref IRI-mr2@1024 --tag seeds5 \
+    --cells IRI-mr2@1024 IRI-mr1-p2-bc@1024 RRR-mr1-p2-bc@1024
+  run 09 $PY fusion/oracle_eval.py --model $m --seeds 0 1 2 3 4 --modes native --ref RRR-mr1-p2-bc@1024 --tag fusion_best_recipe \
+    --cells RRR-mr1-p2-bc@1024 IRI-mr1-p2-bc@1024
+done

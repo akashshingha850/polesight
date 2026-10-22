@@ -4,7 +4,7 @@ Code and results for fusing the two registered PoleSight renderings, `intensity_
 
 **Question.** Does a model that sees both renderings beat the better single-modality model (range), under identical training, resolution and augmentation?
 
-**Status.** Best model so far: **yolo26m-seg, early fusion `IRI`, 1024 px, stride-2 P2 prototype head, full-resolution mask targets with the box-cropped loss: 19.46 ± 0.23 native mask mAP50-95** (yolo11m-seg: 19.13 ± 0.14). The 640-px range-only baseline (mask_ratio 4) scores 3.9 on the same native metric; see [YOLO26 with the stride-2 head](#yolo26-with-the-stride-2-head-experiment-08). Every experiment is reproducible from [experiments/](experiments/) and [Reproduce](#reproduce). The sections below are in chronological order. The first ones (640 px, Ultralytics' coarse mask grid) are kept as run, and later sections say where they are superseded. Earlier status: Complete for `yolo11m-seg` at 640 px, 3 seeds: Stage 1 (single-modality controls, early fusion, late fusion) and Stage 2 (two-stream mid fusion and its control). Full tables with bootstrap intervals: [results/results_yolo11m-seg_640.md](results/results_yolo11m-seg_640.md) (numbers in [.json](results/results_yolo11m-seg_640.json)). Not yet run: native 1024 px, other model scales. **The same ladder was re-run with `yolo26m-seg`** (see [YOLO26m-seg vs YOLO11m-seg](#yolo26m-seg-vs-yolo11m-seg); tables in [results/compare_640.md](results/compare_640.md)). **A second-pass analysis, [ANALYSIS.md](ANALYSIS.md), qualifies findings 1–2 below** (the mid-vs-early ranking depends on the mask scoring grid; `fence_pole` is confounded with one route) and ranks the next steps.
+**Status.** Best model so far: **yolo26m-seg, early fusion `IRI`, 1024 px, stride-2 P2 prototype head, full-resolution mask targets with the box-cropped loss: 19.43 ± 0.31 native mask mAP50-95 over 5 seeds** (yolo11m-seg: 18.88 ± 0.44). At this recipe the intensity channel's overall gain over range only is not significant (+0.6 / +0.8); it still helps fence poles (see [Five seeds, fusion at the best recipe](#five-seeds-fusion-at-the-best-recipe-metric-check-experiment-09)). The 640-px range-only baseline (mask_ratio 4) scores 3.9 on the same native metric; see [YOLO26 with the stride-2 head](#yolo26-with-the-stride-2-head-experiment-08). Every experiment is reproducible from [experiments/](experiments/) and [Reproduce](#reproduce). What a paper still needs, and the research backlog: [ROADMAP.md](ROADMAP.md). The sections below are in chronological order. The first ones (640 px, Ultralytics' coarse mask grid) are kept as run, and later sections say where they are superseded. Earlier status: Complete for `yolo11m-seg` at 640 px, 3 seeds: Stage 1 (single-modality controls, early fusion, late fusion) and Stage 2 (two-stream mid fusion and its control). Full tables with bootstrap intervals: [results/results_yolo11m-seg_640.md](results/results_yolo11m-seg_640.md) (numbers in [.json](results/results_yolo11m-seg_640.json)). Not yet run: native 1024 px, other model scales. **The same ladder was re-run with `yolo26m-seg`** (see [YOLO26m-seg vs YOLO11m-seg](#yolo26m-seg-vs-yolo11m-seg); tables in [results/compare_640.md](results/compare_640.md)). **A second-pass analysis, [ANALYSIS.md](ANALYSIS.md), qualifies findings 1–2 below** (the mid-vs-early ranking depends on the mask scoring grid; `fence_pole` is confounded with one route) and ranks the next steps.
 
 ## Model
 
@@ -76,12 +76,14 @@ The code is split into shared modules (data, models, losses, scoring) and thin c
 | | `oracle_eval.py` | Any set of `<arm>@<imgsz>` cells × scoring modes, paired bootstrap against a reference → `results/<tag>_<model>.*` |
 | | `compare_models.py` | Side-by-side of two models' `analyze.py` results → `results/compare_<imgsz>.*` |
 | | `analyze_extra.py` | Second pass for [ANALYSIS.md](ANALYSIS.md) (640-px yolo11 ladder) |
+| | `check_native_coco.py` | Cross-check of the native metric against pycocotools on the same masks → `results/native_coco_check.*` |
 | Orchestration | `run_queue.py` | Runs an experiment's jobs, one per GPU, waiting for warm-start dependencies |
 | | `experiments/jobs.py` | `Job` and the helpers that build the exact training command lines |
 | | `experiments/NN_*.py` | One job list per experiment (01–08), each docstring pointing to its README section |
 | | `experiments/score.sh` | Every scoring command behind every file in `results/` |
 | Legacy | `run_stage1.sh`, `run_stage2.sh` | The original 640-px sweeps (same commands as `experiments/01`) |
 | Env | `env.sh` | Interpreter selection (see below) |
+| Docs | `ROADMAP.md` | Checklist for a paper, research backlog, known issues |
 
 ### Arm and run names
 
@@ -499,3 +501,40 @@ Box mAP is unchanged (+0.2, n.s.).
 ```bash
 python fusion/train_fused.py --model yolo26m-seg --layouts IRI --seeds 0 --imgsz 1024 --mask-ratio 1 --proto p2 --box-crop
 ```
+
+## Five seeds, fusion at the best recipe, metric check (experiment 09)
+
+Native mask mAP50-95, 1024 px, **5 seeds (0–4)**. Paired 95% bootstrap CIs over the test frames. "Best recipe" = stride-2 P2 head, full-resolution targets (`mask_ratio=1`) and box-cropped loss. Results are in [results/seeds5_yolo11m-seg.md](results/seeds5_yolo11m-seg.md), [results/seeds5_yolo26m-seg.md](results/seeds5_yolo26m-seg.md), [results/fusion_best_recipe_yolo11m-seg.md](results/fusion_best_recipe_yolo11m-seg.md), [results/fusion_best_recipe_yolo26m-seg.md](results/fusion_best_recipe_yolo26m-seg.md) and [results/native_coco_check.md](results/native_coco_check.md).
+
+| Arm (5 seeds) | yolo11m-seg | yolo26m-seg |
+|---|---:|---:|
+| IRI, stock head (mr2) | 16.72 ± 0.28 | 16.69 ± 0.42 |
+| RRR, best recipe | 18.32 ± 0.34 | 18.63 ± 0.26 |
+| **IRI, best recipe** | **18.88 ± 0.44** | **19.43 ± 0.31** |
+
+| Paired comparison (5 seeds) | yolo11m-seg | yolo26m-seg |
+|---|---|---|
+| Best recipe − stock head (both IRI) | **+2.16 [+1.08, +3.34]** | **+2.74 [+1.71, +3.43]** |
+| RRR best recipe − IRI stock head | +1.60 [−0.04, +3.39] | +1.93 [+0.20, +3.48] |
+| **IRI − RRR, both at the best recipe** (intensity contribution) | +0.56 [−0.43, +1.54] | +0.80 [−0.46, +2.02] |
+
+Per-class native mask at the best recipe, RRR → IRI:
+
+| Class | yolo11m-seg | yolo26m-seg |
+|---|---|---|
+| fence_pole | 4.28 → 6.88 | 4.64 → 8.31 |
+| gantry_sign_pole | 20.17 → 20.71 | 20.46 → 19.97 |
+| light_pole | 26.15 → 26.84 | 26.69 → 26.21 |
+| traffic_pole | 22.68 → 21.09 | 22.72 → 23.23 |
+
+### Findings
+
+1. **The mask-head result survives 5 seeds on both families: +2.2 and +2.7 native mask points** over the stock head, with CIs well clear of 0. With seeds 3 and 4 added, yolo11's best cell is 18.88 (seed 4 is the lowest at 18.14) and yolo26's is 19.43. The 3-seed estimates (19.13, 19.46) are within 0.25 of the 5-seed ones.
+2. **Once the mask head is fixed, intensity's overall contribution is no longer significant.**
+   - Measured with the same head, loss and budget, IRI − RRR is +0.56 (yolo11) and +0.80 (yolo26). Both CIs include 0.
+   - At the stock head the same comparison was +1.89 / +1.99, significant on 3 seeds.
+   - **Range only with the fixed head already beats stock-head early fusion** (+1.6 / +1.9).
+   - The intensity channel still clearly helps **`fence_pole`** (+2.6 / +3.7 points), the class where range is weakest. On the other classes it is within noise.
+3. **The native metric agrees with pycocotools on identical masks.** pycocotools is 0.39–0.69 lower on every run (COCO matches greedily in score order; Ultralytics by IoU). The ranking is identical, and best − stock is +2.51 vs +2.59 (yolo11) and +2.73 vs +2.67 (yolo26).
+
+**Implication for a paper:** the main contribution is the mask-head analysis and fix, which holds on 5 seeds and both families. Fusion becomes a per-class result (intensity for fence poles), not a headline gain. Route-level cross-validation (ROADMAP step 2) should test both claims.

@@ -1,0 +1,64 @@
+# Roadmap: from current results to a paper
+
+Status of the PoleSight fusion and mask-head work, what a paper still needs, and the remaining research ideas. The current results and how to reproduce them are in [README.md](README.md); the literature behind the plan is in [../reports/](../reports/).
+
+**Current best** (README "Five seeds, fusion at the best recipe", 5 seeds):
+- yolo26m-seg, early fusion `IRI`, 1024 px, stride-2 P2 prototype head, full-resolution mask targets with the box-cropped loss: **19.43 ± 0.31 native mask mAP50-95** (5 seeds; 19.46 on 3).
+- yolo11m-seg with the same recipe: 18.88 ± 0.44 (5 seeds).
+- The stock head scores 16.6 on both families, and the 640-px range-only baseline scores 3.9 / 4.5.
+
+## What is already solid
+
+- [x] **Measurement finding.** Ultralytics' default mask scoring (imgsz/4 grid) overstates thin-object mask quality about 2× and mis-ranks settings. The native-resolution scorer was cross-checked against pycocotools on the same masks (step 1).
+- [x] **Oracle decomposition of the mask error.** Crop, grid, prototype basis and coefficients. It motivates the method instead of trial and error.
+- [x] **Method.** A stride-2 P2 prototype head plus a box-cropped full-resolution mask loss: +2.9 native mask on two families, with paired intervals that exclude 0.
+- [x] **Fusion study with matched controls.** R+R ensembles, an architecture- and budget-matched mid-fusion control, and bf16 to remove fp16 failures.
+- [x] **Reproducibility.** Pinned environment, one job list per experiment, `score.sh`, deterministic runs, documented deviations.
+
+## Step 1: robustness of the headline (done; README "Five seeds, fusion at the best recipe")
+
+- [x] Native metric vs pycocotools on the same masks (`check_native_coco.py` → `results/native_coco_check.md`).
+- [x] Intensity contribution at the best recipe (experiment 09). IRI − RRR = +0.56 [−0.43, +1.54] (yolo11) / +0.80 [−0.46, +2.02] (yolo26): **not significant overall**, but fence_pole +2.6 / +3.7. Fusion becomes a per-class claim.
+- [x] 5 seeds for the headline cells (experiment 09). Best − stock = +2.16 [+1.08, +3.34] (yolo11) / +2.74 [+1.71, +3.43] (yolo26); best cells 18.88 ± 0.44 / 19.43 ± 0.31.
+- [x] README section and this file updated with the results.
+
+## Step 2: generalisation within PoleSight (2–3 days)
+
+- [ ] **Route-level cross-validation** (now testing two claims: the mask-head gain, and fusion helping fence_pole only). The test split is 109 frames, and [ANALYSIS.md](ANALYSIS.md) found `fence_pole` confounded with one route. Use 3–5 folds where no route appears in both train and test, for the headline comparisons (stock vs best recipe; RRR vs IRI). Report per-fold Δ and the across-fold mean.
+- [ ] Per-class and per-route breakdown of the best recipe, with a failure analysis (fence poles are still ≈ 8–9 native mask).
+
+## Step 3: baselines, ablations, cost (3–5 days)
+
+- [ ] **Other instance segmenters at native scoring**, same data and splits. Required: Mask R-CNN + PointRend and RTMDet-Ins (MMDetection, Apache-2.0). Ideally also Mask2Former or RF-DETR-Seg. Export the labels as native-resolution RLE so every framework is scored on identical ground truth.
+- [ ] **Head ablations:** stride 2 vs 1; P2 lateral source and width (`c_mid`); number of prototypes; box-crop sampling grid (24 / 48 / 96); mask_ratio 1 vs 2 with and without the box-cropped loss (07 already has the mr2 control).
+- [ ] **Cost table:** parameters, GFLOPs (stock 112.9 vs p2 153.6 for yolo11 at 1024×160), latency, training memory and time.
+- [ ] **Metric section:** tolerant (1-px) AP, AP@[.25:.5], skeleton-F1, width-binned AP and the label-noise ceiling next to COCO mAP50-95. Most modes already exist in `fuse_eval.py`; skeleton-F1 and width bins do not.
+
+## Step 4: external validity (1–2 weeks)
+
+- [ ] **A second dataset** with thin instances. Preferably LiDAR range or intensity images (pole / sign instances); otherwise a 2D thin-object set (e.g. TTPLA power lines) to show the head is not PoleSight-specific.
+- [ ] Optional, strong for a remote-sensing venue: **3D evaluation.** Back-project the predicted masks to the point cloud and report per-pole 3D precision, recall and F1, with and without range-consistency cleanup.
+
+## Writing and release
+
+- [ ] Figures: qualitative masks (stock vs best, native resolution), the oracle decomposition bar chart, resolution and mask-grid curves.
+- [ ] Release the best checkpoints with a model card, and archive `results/` (e.g. Zenodo) to match the dataset release.
+- [ ] Target venue: an applied journal or workshop now (Remote Sensing, Sensors). After steps 2–3: ISPRS Journal, IEEE TGRS/JSTARS or RA-L. A top CV venue needs step 4 and probably a stronger method.
+
+## Research backlog (method improvements, not needed for a first paper)
+
+Ordered by the [mask-head report](../reports/Pole%20mask%20head%20bottleneck%20solutions.md) and the step-1 diagnostics. The remaining gap: prototype oracle ≈ 40 and GT-mask oracle ≈ 59, against 19.5 achieved.
+
+- [ ] **`rect` training at 1024×128.** The mosaic canvas is mostly padding; this changes augmentation, so compare as its own arm.
+- [ ] **Crop U-Net refiner** on upsampled box crops (inputs R, I, the YOLO soft mask and a box mask), trained on out-of-fold predictions. Largest estimated headroom (+3 to +15).
+- [ ] **Fine-tuned SAM decoder with a high-resolution branch** (ELE-SAM style). Zero-shot SAM 2.1 halves the score (8.9 vs 16.6), so only a fine-tuned decoder is worth testing.
+- [ ] **YOLO26 semantic branch (D4).** Its targets are nearest-downsampled to stride 8, which erases shafts. Test max-pool targets, or turn the branch off.
+- [ ] Re-check crop padding on the sharper heads: it still costs ≈ 1 point at 1 px on the best recipe.
+- [ ] ~~Mid fusion on the best recipe~~: deprioritised. Step 1 showed no significant overall intensity gain at the best recipe, so a heavier fusion is unlikely to pay. Revisit only for fence poles.
+- [ ] Isotropic 2048×256 input, if memory allows with the box-cropped loss.
+
+## Known issues to state in a paper
+
+- fp16 AMP produces occasional NaN steps. One 640-px yolo26 `IRG` seed diverges deterministically. bf16 fixes the two-stream fine-tunes.
+- The yolo11 640-px ladder ran on a different GPU (RTX 4500 Ada) from everything else (RTX 6000 Ada).
+- Absolute mask mAP50-95 is low (≈ 19), because 1-px label noise alone costs ≈ 60–70 points on few-pixel-wide objects. Report the tolerant and loose-IoU metrics alongside it.

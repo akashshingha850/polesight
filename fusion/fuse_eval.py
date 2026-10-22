@@ -476,15 +476,18 @@ def _gt_native(pb, device):
 def evaluate(members: list[tuple[str, int | None]], data_yaml: str | Path, imgsz: int = 640,
              split: str = "test", fuse: str = "wbf", class_w: np.ndarray | None = None,
              device: str = "0", batch: int = 16, native: bool = False, oracle: str | None = None,
-             pad: float = 0.0, tol: int = 0, iou_thrs: tuple[float, float, int] | None = None) -> tuple[dict, dict]:
+             pad: float = 0.0, tol: int = 0, iou_thrs: tuple[float, float, int] | None = None,
+             validator_cls: type | None = None) -> tuple[dict, dict]:
     """Score one or more checkpoints on ``split``.
 
     ``members`` is a list of ``(weights, channel)``. ``channel`` picks one tensor channel of
     the dataset image and replicates it to three (so a model trained on layout ``III`` or
     ``RRR`` can be fed from the packed ``IRI`` dataset); ``None`` feeds the image as is.
     Returns (per-image stats dict of lists, summary incl. the frame order).
+    ``validator_cls`` substitutes a ``FusedValidator`` subclass (e.g. ``check_native_coco.py``'s,
+    which records the native masks for pycocotools).
     """
-    v = FusedValidator(args=dict(data=str(data_yaml), split=split, imgsz=imgsz, batch=batch, half=False,
+    v = (validator_cls or FusedValidator)(args=dict(data=str(data_yaml), split=split, imgsz=imgsz, batch=batch, half=False,
                                  plots=False, task="segment", rect=True, workers=4, conf=0.001, iou=0.7,
                                  max_det=300, device=device, verbose=False))
     if oracle and not native:

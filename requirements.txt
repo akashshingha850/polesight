@@ -21,6 +21,10 @@ opencv-python==4.13.0.92
 scipy==1.15.3
 pandas==2.3.3
 
+# Optional. Only fusion/check_native_coco.py (metric check against the official COCO
+# evaluation) needs this.
+# pycocotools==2.0.10
+
 # Optional. train.py logs to Weights & Biases when it is importable and falls
 # back to a no-op otherwise, so tracking never blocks a reproduction run. Set
 # WANDB_DISABLED=1 to turn it off with the package installed.
