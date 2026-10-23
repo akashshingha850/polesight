@@ -50,7 +50,7 @@ def run_of(model: str, arm: str, k: int, imgsz: int, seed: int, replace_bf16: bo
     name = f"{model}_{arm}-cv{k}_{imgsz}_s{seed}"
     alt = f"{model}_{arm}-cv{k}-bf16_{imgsz}_s{seed}"
     if replace_bf16 and (an.RUNS / alt / "eval.json").exists():
-        REPLACED[(arm, k)] = alt
+        REPLACED[(arm, f"s{seed} {k}")] = alt
         return alt
     return name
 
@@ -77,48 +77,57 @@ def main() -> None:
     ap.add_argument("--arms", nargs="+", default=["IRI-mr2", "RRR-mr2", "IRI-mr1-p2-bc", "RRR-mr1-p2-bc"])
     ap.add_argument("--folds", nargs="+", type=int, default=[0, 1, 2, 3, 4])
     ap.add_argument("--imgsz", type=int, default=1024)
-    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--seeds", nargs="+", type=int, default=[0],
+                    help="training seeds; each seed's folds are pooled, comparisons are seed-mean deltas")
     ap.add_argument("--draws", type=int, default=300)
     ap.add_argument("--replace-bf16", action="store_true", help="use a fold's bf16 rerun where one exists")
     ap.add_argument("--tag", default="", help="suffix of the output file name")
     a = ap.parse_args()
 
-    per_fold, pool = {}, {}
+    runs, pool = {}, {}  # arm -> seed -> [fold runs]; arm -> [pooled (stats, summary) per seed]
     for arm in a.arms:
-        missing = [k for k in a.folds if not (an.RUNS / f"{a.model}_{arm}-cv{k}_{a.imgsz}_s{a.seed}" / "eval.json").exists()]
+        missing = [(s, k) for s in a.seeds for k in a.folds
+                   if not (an.RUNS / f"{a.model}_{arm}-cv{k}_{a.imgsz}_s{s}" / "eval.json").exists()]
         if missing:
-            print(f"[skip] {arm}: folds {missing} not trained")
+            print(f"[skip] {arm}: (seed, fold) {missing} not trained")
             continue
-        per_fold[arm] = [fold_run(a.model, arm, k, a.imgsz, a.seed, a.replace_bf16) for k in a.folds]
-        pool[arm] = pooled(per_fold[arm])
+        runs[arm] = {s: [fold_run(a.model, arm, k, a.imgsz, s, a.replace_bf16) for k in a.folds] for s in a.seeds}
+        pool[arm] = [pooled(runs[arm][s]) for s in a.seeds]
     if not pool:
         raise SystemExit("no complete arm")
-    files = next(iter(pool.values()))[1]["files"]
-    assert all(p[1]["files"] == files for p in pool.values()), "frame order differs between arms"
+    files = pool[next(iter(pool))][0][1]["files"]
+    assert all(p[1]["files"] == files for v in pool.values() for p in v), "frame order differs between arms or seeds"
 
+    # Paired bootstrap: one draw resamples the frames once and rescores every seed of both arms (as analyze.py)
     idxs = an.boot_idx(len(files), a.draws)
-    point = {k: np.array([[s["mask_map"], *s["mask_per_class"], s["box_map"]]]) for k, (_, s) in pool.items()}
-    boot = {k: an.boot_scores([pool[k]], idxs) for k in pool}
+    point = {k: np.array([[s["mask_map"], *s["mask_per_class"], s["box_map"]] for _, s in v]) for k, v in pool.items()}
+    boot = {k: an.boot_scores(pool[k], idxs) for k in pool}
     comps = []
     for x, y, what in PAIRS:
         if x in pool and y in pool:
             comps.append({"a": x, "b": y, "what": what, **an.delta_ci(boot[x], boot[y], 0, point[x], point[y]),
                           "box": an.delta_ci(boot[x], boot[y], 5, point[x], point[y]),
+                          "per_seed": [float((point[x][i, 0] - point[y][i, 0]) * 100) for i in range(len(a.seeds))],
                           "per_class": {c: an.delta_ci(boot[x], boot[y], i + 1, point[x], point[y])
                                         for i, c in enumerate(an.CLASSES)}})
 
-    res = {"model": a.model, "imgsz": a.imgsz, "seed": a.seed, "folds": {k: FOLDS.get(str(k), {}) for k in a.folds},
+    pc = lambda s: dict(zip(an.CLASSES, [x * 100 for x in s["mask_per_class"]]))  # noqa: E731
+    res = {"model": a.model, "imgsz": a.imgsz, "seeds": a.seeds, "folds": {k: FOLDS.get(str(k), {}) for k in a.folds},
            "n_frames": len(files), "bootstrap_draws": a.draws,
-           "pooled": {arm: {"mask": s["mask_map"] * 100, "box": s["box_map"] * 100,
-                            "per_class": dict(zip(an.CLASSES, [x * 100 for x in s["mask_per_class"]]))}
-                      for arm, (_, s) in pool.items()},
-           "per_fold": {arm: [{"fold": k, "mask": s["mask_map"] * 100, "box": s["box_map"] * 100,
-                               "per_class": dict(zip(an.CLASSES, [x * 100 for x in s["mask_per_class"]]))}
-                              for k, (_, s) in zip(a.folds, runs)] for arm, runs in per_fold.items()},
+           "pooled": {arm: {"mask": float(point[arm][:, 0].mean() * 100), "box": float(point[arm][:, 5].mean() * 100),
+                            "mask_per_seed": [float(x * 100) for x in point[arm][:, 0]],
+                            "per_class": dict(zip(an.CLASSES, [float(x * 100) for x in point[arm][:, 1:5].mean(0)]))}
+                      for arm in pool},
+           "per_fold": {arm: [{"fold": k,
+                               "mask": float(np.mean([runs[arm][s][i][1]["mask_map"] for s in a.seeds]) * 100),
+                               "mask_per_seed": [runs[arm][s][i][1]["mask_map"] * 100 for s in a.seeds],
+                               "box": float(np.mean([runs[arm][s][i][1]["box_map"] for s in a.seeds]) * 100),
+                               "per_class": {c: float(np.mean([pc(runs[arm][s][i][1])[c] for s in a.seeds])) for c in an.CLASSES}}
+                              for i, k in enumerate(a.folds)] for arm in runs},
            "comparisons": comps,
            "replaced_by_bf16": {f"{arm} fold {k}": n for (arm, k), n in REPLACED.items()},
-           "zero_val_epochs": {arm: {k: zero_val(run_of(a.model, arm, k, a.imgsz, a.seed, a.replace_bf16)) for k in a.folds}
-                               for arm in per_fold}}
+           "zero_val_epochs": {arm: {f"s{s} fold {k}": zero_val(run_of(a.model, arm, k, a.imgsz, s, a.replace_bf16))
+                                     for s in a.seeds for k in a.folds} for arm in runs}}
     for arm, z in res["zero_val_epochs"].items():
         bad = {k: n for k, n in z.items() if n}
         if bad:
@@ -134,21 +143,25 @@ def write_md(r: dict, path: Path) -> None:
     route = lambda k: ", ".join(r["folds"][k].get("test_routes", [])) or f"fold {k}"  # noqa: E731
     L = [f"# Route-grouped cross-validation: {r['model']} @ {r['imgsz']} px", "",
          f"Out-of-fold native mask / box mAP50-95 over all {r['n_frames']} frames: each frame is scored once, by the "
-         f"fold model that never saw its route (`fusion/build_cv_splits.py`, `fusion/cv_eval.py`). Seed {r['seed']} per fold. "
-         "Paired 95% bootstrap CIs over the frames.", "",
-         "## Pooled over all routes", "", "| Arm | Mask | Box | " + " | ".join(an.CLASSES) + " |",
-         "|---|---:|---:|" + "---:|" * len(an.CLASSES)]
+         f"fold model that never saw its route (`fusion/build_cv_splits.py`, `fusion/cv_eval.py`). Seeds {r['seeds']}: "
+         "each seed's folds are pooled; values are seed means, deltas are seed-mean deltas with paired 95% bootstrap CIs "
+         "over the frames (one draw rescoring every seed of both arms).", "",
+         "## Pooled over all routes", "", "| Arm | Mask | Mask per seed | Box | " + " | ".join(an.CLASSES) + " |",
+         "|---|---:|---|---:|" + "---:|" * len(an.CLASSES)]
     for arm, v in r["pooled"].items():
-        L.append(f"| {arm} | {v['mask']:.2f} | {v['box']:.2f} | " + " | ".join(f"{v['per_class'][c]:.2f}" for c in an.CLASSES) + " |")
+        L.append(f"| {arm} | {v['mask']:.2f} | " + ", ".join(f"{x:.2f}" for x in v["mask_per_seed"]) + f" | {v['box']:.2f} | "
+                 + " | ".join(f"{v['per_class'][c]:.2f}" for c in an.CLASSES) + " |")
     L += ["", "## Paired comparisons (pooled frames)", "",
-          "| A − B | Question | Mask Δ [95% CI] | P(Δ>0) | Box Δ [95% CI] | fence_pole Δ [95% CI] |", "|---|---|---|---:|---|---|"]
+          "| A − B | Question | Mask Δ [95% CI] | Δ per seed | P(Δ>0) | Box Δ [95% CI] | fence_pole Δ [95% CI] |",
+          "|---|---|---|---|---:|---|---|"]
     f = lambda c: f"{c['delta']:+.2f} [{c['lo']:+.2f}, {c['hi']:+.2f}]"  # noqa: E731
     for c in r["comparisons"]:
-        L.append(f"| {c['a']} − {c['b']} | {c['what']} | {f(c)} | {c['p_gt0']:.3f} | {f(c['box'])} | {f(c['per_class']['fence_pole'])} |")
+        L.append(f"| {c['a']} − {c['b']} | {c['what']} | {f(c)} | " + ", ".join(f"{x:+.2f}" for x in c["per_seed"])
+                 + f" | {c['p_gt0']:.3f} | {f(c['box'])} | {f(c['per_class']['fence_pole'])} |")
     L += ["", "## Per-class Δ (pooled)", "", "| A − B | " + " | ".join(an.CLASSES) + " |", "|---|" + "---|" * len(an.CLASSES)]
     for c in r["comparisons"]:
         L.append(f"| {c['a']} − {c['b']} | " + " | ".join(f(c["per_class"][k]) for k in an.CLASSES) + " |")
-    L += ["", "## Per fold (held-out routes), native mask", "",
+    L += ["", "## Per fold (held-out routes), native mask, seed mean", "",
           "| Arm | " + " | ".join(f"{k}: {route(k)}" for k in folds) + " |", "|---|" + "---:|" * len(folds)]
     for arm, rows in r["per_fold"].items():
         L.append(f"| {arm} | " + " | ".join(f"{x['mask']:.2f}" for x in rows) + " |")

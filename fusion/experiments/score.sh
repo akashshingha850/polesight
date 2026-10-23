@@ -78,5 +78,9 @@ for m in yolo11m-seg yolo26m-seg; do
 done
 
 # 10  route-grouped cross-validation (run python fusion/build_cv_splits.py before training)
-run 10 $PY fusion/cv_eval.py --model yolo26m-seg --arms IRI-mr2 RRR-mr2 IRI-mr1-p2-bc RRR-mr1-p2-bc --replace-bf16
+run 10 $PY fusion/cv_eval.py --model yolo26m-seg --arms IRI-mr2 RRR-mr2 IRI-mr1-p2-bc RRR-mr1-p2-bc --replace-bf16 --seeds 0 --tag seed0
 run 10 $PY fusion/cv_eval.py --model yolo26m-seg --arms IRI-mr2 RRR-mr2 IRI-mr1-p2-bc RRR-mr1-p2-bc --folds 0 1 4 --tag folds014  # sensitivity: no replaced folds
+
+# 11  second seed for the route CV; the main route-CV table pools both seeds
+run 11 $PY fusion/cv_eval.py --model yolo26m-seg --arms IRI-mr2 RRR-mr2 IRI-mr1-p2-bc RRR-mr1-p2-bc --replace-bf16 --seeds 0 1
+run 11 $PY fusion/cv_eval.py --model yolo26m-seg --arms IRI-mr2 RRR-mr2 IRI-mr1-p2-bc RRR-mr1-p2-bc --replace-bf16 --seeds 1 --tag seed1
