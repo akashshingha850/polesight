@@ -4,7 +4,7 @@ Code and results for fusing the two registered PoleSight renderings, `intensity_
 
 **Question.** Does a model that sees both renderings beat the better single-modality model (range), under identical training, resolution and augmentation?
 
-**Status.** Best model so far: **yolo26m-seg, early fusion `IRI`, 1024 px, stride-2 P2 prototype head, full-resolution mask targets with the box-cropped loss: 19.43 ± 0.31 native mask mAP50-95 over 5 seeds** (yolo11m-seg: 18.88 ± 0.44). At this recipe the intensity channel's overall gain over range only is not significant (+0.6 / +0.8); it still helps fence poles (see [Five seeds, fusion at the best recipe](#five-seeds-fusion-at-the-best-recipe-metric-check-experiment-09)). The 640-px range-only baseline (mask_ratio 4) scores 3.9 on the same native metric; see [YOLO26 with the stride-2 head](#yolo26-with-the-stride-2-head-experiment-08). Every experiment is reproducible from [experiments/](experiments/) and [Reproduce](#reproduce). What a paper still needs, and the research backlog: [ROADMAP.md](ROADMAP.md). The sections below are in chronological order. The first ones (640 px, Ultralytics' coarse mask grid) are kept as run, and later sections say where they are superseded. Earlier status: Complete for `yolo11m-seg` at 640 px, 3 seeds: Stage 1 (single-modality controls, early fusion, late fusion) and Stage 2 (two-stream mid fusion and its control). Full tables with bootstrap intervals: [results/results_yolo11m-seg_640.md](results/results_yolo11m-seg_640.md) (numbers in [.json](results/results_yolo11m-seg_640.json)). Not yet run: native 1024 px, other model scales. **The same ladder was re-run with `yolo26m-seg`** (see [YOLO26m-seg vs YOLO11m-seg](#yolo26m-seg-vs-yolo11m-seg); tables in [results/compare_640.md](results/compare_640.md)). **A second-pass analysis, [ANALYSIS.md](ANALYSIS.md), qualifies findings 1–2 below** (the mid-vs-early ranking depends on the mask scoring grid; `fence_pole` is confounded with one route) and ranks the next steps.
+**Status.** Best model so far: **yolo26m-seg, early fusion `IRI`, 1024 px, stride-2 P2 prototype head, full-resolution mask targets with the box-cropped loss: 19.43 ± 0.31 native mask mAP50-95 over 5 seeds** (yolo11m-seg: 18.88 ± 0.44). **Across held-out routes (5-fold route CV) every arm drops to ≈ 10–11 and the mask-head gain shrinks to +0.35–0.61, while intensity's fence-pole gain (+1.2 to +1.9) holds on every fold**; see [Route-grouped cross-validation](#route-grouped-cross-validation-experiment-10). At the best recipe on the released split, the intensity channel's overall gain over range only is not significant (+0.6 / +0.8); it still helps fence poles (see [Five seeds, fusion at the best recipe](#five-seeds-fusion-at-the-best-recipe-metric-check-experiment-09)). The 640-px range-only baseline (mask_ratio 4) scores 3.9 on the same native metric; see [YOLO26 with the stride-2 head](#yolo26-with-the-stride-2-head-experiment-08). Every experiment is reproducible from [experiments/](experiments/) and [Reproduce](#reproduce). What a paper still needs, and the research backlog: [ROADMAP.md](ROADMAP.md). The sections below are in chronological order. The first ones (640 px, Ultralytics' coarse mask grid) are kept as run, and later sections say where they are superseded. Earlier status: Complete for `yolo11m-seg` at 640 px, 3 seeds: Stage 1 (single-modality controls, early fusion, late fusion) and Stage 2 (two-stream mid fusion and its control). Full tables with bootstrap intervals: [results/results_yolo11m-seg_640.md](results/results_yolo11m-seg_640.md) (numbers in [.json](results/results_yolo11m-seg_640.json)). Not yet run: native 1024 px, other model scales. **The same ladder was re-run with `yolo26m-seg`** (see [YOLO26m-seg vs YOLO11m-seg](#yolo26m-seg-vs-yolo11m-seg); tables in [results/compare_640.md](results/compare_640.md)). **A second-pass analysis, [ANALYSIS.md](ANALYSIS.md), qualifies findings 1–2 below** (the mid-vs-early ranking depends on the mask scoring grid; `fence_pole` is confounded with one route) and ranks the next steps.
 
 ## Model
 
@@ -65,6 +65,7 @@ The code is split into shared modules (data, models, losses, scoring) and thin c
 | Layer | File | Purpose |
 |---|---|---|
 | Data | `build_fusion_data.py` | Build the packed 8-bit datasets `III, RRR, IRI, IRG` under `fusion/data/` (constants in `data/encoding.json`) |
+| | `build_cv_splits.py` | Route-grouped cross-validation folds (5 folds, whole routes held out) as symlinked datasets under `fusion/data/cv/` |
 | Models | `dual_stream.py` | Two-stream mid-fusion model (`DualStreamSegModel`) and trainer; optional gradient checkpointing of the aux stream |
 | | `p2_seg.py` | Shared stride-2 prototype machinery: `P2SegModel` (builds the head's stride-2 prototype module, captures P2), `ProtoP2` (YOLO11), `StrideAwareSegValidator`, `P2SegTrainer` |
 | | `p2_seg26.py` | `Proto26P2`: the same stride-2 prototypes for the YOLO26 `Segment26` head |
@@ -76,6 +77,7 @@ The code is split into shared modules (data, models, losses, scoring) and thin c
 | | `oracle_eval.py` | Any set of `<arm>@<imgsz>` cells × scoring modes, paired bootstrap against a reference → `results/<tag>_<model>.*` |
 | | `compare_models.py` | Side-by-side of two models' `analyze.py` results → `results/compare_<imgsz>.*` |
 | | `analyze_extra.py` | Second pass for [ANALYSIS.md](ANALYSIS.md) (640-px yolo11 ladder) |
+| | `cv_eval.py` | Out-of-fold scoring of CV runs: pools the 5 folds (all 1,088 frames), per-fold and per-class tables, paired bootstrap → `results/route_cv_<model>.*` |
 | | `check_native_coco.py` | Cross-check of the native metric against pycocotools on the same masks → `results/native_coco_check.*` |
 | Orchestration | `run_queue.py` | Runs an experiment's jobs, one per GPU, waiting for warm-start dependencies |
 | | `experiments/jobs.py` | `Job` and the helpers that build the exact training command lines |
@@ -96,6 +98,7 @@ A run directory is `runs/<model>_<arm>_<imgsz>_s<seed>`. The arm is the layout p
 | `-p2` / `-s2` | stride-2 prototype head with / without the P2 lateral | `--proto p2` / `s2` |
 | `-bc` | box-cropped mask loss | `--box-crop` |
 | `-bf16` | bf16 autocast (two-stream runs) | `--bf16` |
+| `-cv<k>` | route-grouped CV fold k (`build_cv_splits.py`) | `--cv-fold k` |
 
 For example, `yolo11m-seg_IRI-mr1-p2-bc_1024_s0` is early fusion at 1024 px with full-resolution targets, the p2 head and the box-cropped loss, seed 0. Two-stream arms are `MIDIR` / `MIDRR`, e.g. `MIDIR-mr2-bf16`.
 
@@ -124,6 +127,9 @@ python fusion/run_queue.py fusion/experiments/05_yolo26_column_1024.py      # yo
 python fusion/run_queue.py fusion/experiments/06_p2_head_yolo11.py          # stride-2 head (p2, s2)
 python fusion/run_queue.py fusion/experiments/07_box_crop_yolo11.py         # + box-cropped loss, mr1 / mr2
 python fusion/run_queue.py fusion/experiments/08_yolo26_p2_head.py          # stride-2 head on yolo26
+python fusion/run_queue.py fusion/experiments/09_seeds_and_fusion_check.py  # 5 seeds; RRR at the best recipe
+$PY fusion/build_cv_splits.py                                               # route-grouped folds (symlinks)
+python fusion/run_queue.py fusion/experiments/10_route_cv.py                # 2x2 (head x modality) x 5 folds
 bash fusion/experiments/score.sh                                            # all tables (or: score.sh 07)
 python fusion/run_queue.py fusion/experiments/07_box_crop_yolo11.py --list  # print a job list
 ```
@@ -538,3 +544,57 @@ Per-class native mask at the best recipe, RRR → IRI:
 3. **The native metric agrees with pycocotools on identical masks.** pycocotools is 0.39–0.69 lower on every run (COCO matches greedily in score order; Ultralytics by IoU). The ranking is identical, and best − stock is +2.51 vs +2.59 (yolo11) and +2.73 vs +2.67 (yolo26).
 
 **Implication for a paper:** the main contribution is the mask-head analysis and fix, which holds on 5 seeds and both families. Fusion becomes a per-class result (intensity for fence poles), not a headline gain. Route-level cross-validation (ROADMAP step 2) should test both claims.
+
+## Route-grouped cross-validation (experiment 10)
+
+The released split mixes every survey route into train, valid and test. [build_cv_splits.py](build_cv_splits.py) instead holds out **whole routes**: 5 folds, and every one of the 1,088 frames is tested exactly once, by a model that never saw its route.
+
+| Fold | Held-out routes | Test frames | fence_pole in test |
+|---|---|---:|---:|
+| 0 | Hava_E18 | 300 | 221 |
+| 1 | vt7 | 207 | 695 |
+| 2 | University–tuira–isko | 217 | 0 |
+| 3 | x200go + isko–university | 173 | 0 |
+| 4 | vt22 + Knuutilanranta | 191 | 45 |
+
+For fold k, the other routes' released train and test frames train the model, and their released valid frames select `best.pt`. Setup: yolo26m-seg, 1024 px, seed 0 per fold, a 2×2 design (stock head `mr2` vs best recipe `mr1-p2-bc`, × `RRR` vs `IRI`): 20 runs ([experiments/10_route_cv.py](experiments/10_route_cv.py)). [cv_eval.py](cv_eval.py) pools the out-of-fold predictions, scores all 1,088 frames at native resolution, and bootstraps paired comparisons over them. Results: [results/route_cv_yolo26m-seg.md](results/route_cv_yolo26m-seg.md), and the sensitivity run without the replaced folds, [results/route_cv_yolo26m-seg_folds014.md](results/route_cv_yolo26m-seg_folds014.md).
+
+**Two fp16 runs collapsed silently.** One NaN epoch was followed by a validation mask mAP of exactly 0 for the rest of training, while the training loss recovered: `RRR-mr1-p2-bc` fold 3 from epoch 33, and `RRR-mr2` fold 2 from epoch 12. Ultralytics did not trigger its NaN recovery. Both were rerun in bf16 (precision only, same recipe) and used via `cv_eval.py --replace-bf16`. `train_fused.py` now records `zero_val_epochs` in every `eval.json`, and `cv_eval.py` warns on any non-zero count. In the fold models used here it is 0.
+
+Two smaller fixes made along the way: `fuse_eval._gt_native` now drops label rows with a duplicate (class, box), as Ultralytics does (2 released-train frames). That did not change any earlier score.
+
+### Pooled over all 1,088 frames (native mask / box mAP50-95)
+
+| Arm | Mask | Box | fence | gantry | light | traffic |
+|---|---:|---:|---:|---:|---:|---:|
+| IRI, stock head | 10.75 | 22.33 | 2.32 | 11.77 | 14.85 | 14.04 |
+| RRR, stock head | 10.19 | 22.70 | 1.11 | 12.48 | 13.60 | 13.56 |
+| IRI, best recipe | **11.10** | 23.35 | 2.92 | 11.07 | 16.18 | 14.23 |
+| RRR, best recipe | 10.80 | 22.88 | 1.06 | 13.23 | 14.58 | 14.33 |
+
+| Paired comparison (1,088 frames) | Mask Δ [95% CI] | Box Δ | fence_pole Δ | light_pole Δ |
+|---|---|---|---|---|
+| Best recipe − stock head, IRI | +0.35 [−0.08, +0.72] | +1.02 [+0.45, +1.50] | +0.60 [+0.18, +1.01] | +1.33 [+0.63, +1.91] |
+| Best recipe − stock head, RRR | +0.61 [+0.28, +1.04] | +0.18 | −0.05 | +0.98 [+0.32, +1.71] |
+| IRI − RRR, best recipe | +0.30 [−0.16, +0.84] | +0.47 | **+1.87 [+1.31, +2.49]** | +1.60 [+0.93, +2.34] |
+| IRI − RRR, stock head | +0.56 [+0.15, +1.06] | −0.37 | **+1.21 [+0.67, +1.93]** | +1.24 [+0.67, +1.89] |
+
+Per fold, native mask mAP50-95 (held-out routes):
+
+| Arm | 0 Hava_E18 | 1 vt7 | 2 Univ–tuira | 3 x200go + isko | 4 vt22 + Knuut. |
+|---|---:|---:|---:|---:|---:|
+| IRI, stock head | 19.78 | 3.11 | 14.16 | 15.52 | 15.79 |
+| RRR, stock head | 15.65 | 3.10 | 12.95 | 15.30 | 12.17 |
+| IRI, best recipe | 16.35 | 3.79 | 14.17 | 17.81 | 15.71 |
+| RRR, best recipe | 13.47 | 3.79 | 15.17 | 17.13 | 13.00 |
+
+### Findings
+
+1. **Route shift is the dominant problem.** Out of fold, every arm scores about 10–11 native mask, against 16–19 on the released split, where every test route is also in training. The vt7 fold (fence-heavy, 207 frames) scores about 3–4 for every arm.
+2. **The mask-head gain shrinks to +0.35 (IRI, n.s.) / +0.61 (RRR) across routes**, from +2.7 on the released split. It is not uniform: +2.3 on fold 3, about 0 on folds 1, 2 and 4, and −3.4 on Hava_E18 (IRI). Box mAP and light poles still gain. The fix improves masks where the route is familiar, but most of that does not transfer.
+3. **Intensity's contribution to `fence_pole` is real and route-independent: +1.2 to +1.9 points, CIs clear of 0, under both heads and on every fold that has fence poles** (Hava_E18, vt7, vt22 + Knuutilanranta). The released-split confound with vt7 (ANALYSIS.md §3.5) is resolved in favour of a class effect. Intensity also helps `light_pole` (+1.2 / +1.6) and costs `gantry_sign_pole` at the best recipe (−2.2).
+4. Overall intensity gain: +0.56 [+0.15, +1.06] at the stock head; +0.30 (n.s.) at the best recipe.
+
+**Caveats.** One seed per fold. On the released split the seed std was ≈ 0.3–0.5, but out-of-fold seed variance is unmeasured, and the fold-level swings (e.g. −3.4 on Hava_E18) could be partly seed noise. The sensitivity run without the two replaced folds (folds 0, 1, 4; 698 frames) gives the same intensity result (+0.96 / +1.14, fence +1.84 / +1.17) and a *negative* mask-head effect (−0.92 / −0.74, driven by Hava_E18).
+
+**What it means for a paper:** the released-split numbers overstate both gains for unseen routes. The robust, route-independent claims are (i) intensity helps fence poles (and light poles) and (ii) mask quality inside detections, not detection, limits thin-object instance AP. The stride-2 head and full-resolution loss help where training covers the route, but their cross-route benefit is small. Next: a second seed for this CV, and route-shift remedies (more varied training routes, augmentation) ahead of further mask-head work.

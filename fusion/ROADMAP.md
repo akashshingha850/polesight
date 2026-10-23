@@ -2,7 +2,7 @@
 
 Status of the PoleSight fusion and mask-head work, what a paper still needs, and the remaining research ideas. The current results and how to reproduce them are in [README.md](README.md); the literature behind the plan is in [../reports/](../reports/).
 
-**Current best** (README "Five seeds, fusion at the best recipe", 5 seeds):
+**Current best on the released split** (README "Five seeds, fusion at the best recipe", 5 seeds; across held-out routes all arms score ≈ 10–11, README "Route-grouped cross-validation"):
 - yolo26m-seg, early fusion `IRI`, 1024 px, stride-2 P2 prototype head, full-resolution mask targets with the box-cropped loss: **19.43 ± 0.31 native mask mAP50-95** (5 seeds; 19.46 on 3).
 - yolo11m-seg with the same recipe: 18.88 ± 0.44 (5 seeds).
 - The stock head scores 16.6 on both families, and the 640-px range-only baseline scores 3.9 / 4.5.
@@ -24,7 +24,9 @@ Status of the PoleSight fusion and mask-head work, what a paper still needs, and
 
 ## Step 2: generalisation within PoleSight (2–3 days)
 
-- [ ] **Route-level cross-validation** (now testing two claims: the mask-head gain, and fusion helping fence_pole only). The test split is 109 frames, and [ANALYSIS.md](ANALYSIS.md) found `fence_pole` confounded with one route. Use 3–5 folds where no route appears in both train and test, for the headline comparisons (stock vs best recipe; RRR vs IRI). Report per-fold Δ and the across-fold mean.
+- [x] **Route-level cross-validation** (experiment 10, README "Route-grouped cross-validation"). yolo26m-seg, 5 folds, 1 seed. Out of fold: native mask ≈ 10–11 (vs 16–19 on the released split). Mask-head gain +0.35 (IRI, n.s.) / +0.61 (RRR). Intensity helps **fence_pole +1.2 to +1.9 on every fold with fence poles**, resolving the vt7 confound as a class effect.
+- [ ] Second seed for the route CV (20 runs, ≈ 15 h): measure out-of-fold seed variance before trusting per-fold swings.
+- [ ] Route-shift remedies, now the main open problem: more varied training routes, photometric and range augmentation, and per-route normalisation of intensity.
 - [ ] Per-class and per-route breakdown of the best recipe, with a failure analysis (fence poles are still ≈ 8–9 native mask).
 
 ## Step 3: baselines, ablations, cost (3–5 days)

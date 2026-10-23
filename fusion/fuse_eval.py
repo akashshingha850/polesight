@@ -439,10 +439,13 @@ def _gt_native(pb, device):
     if im_file not in _GT_CACHE:
         lbl = Path(im_file.replace(f"{os.sep}images{os.sep}", f"{os.sep}labels{os.sep}")).with_suffix(".txt")
         ms, cs, bs = [], [], []
-        for line in (lbl.read_text().split("\n") if lbl.exists() else []):
-            v = line.split()
-            if len(v) < 7:
-                continue
+        rows = [v for v in (line.split() for line in (lbl.read_text().split("\n") if lbl.exists() else [])) if len(v) >= 7]
+        if rows:  # drop rows with a duplicate (class, box), exactly as Ultralytics' verify_image_label does
+            segs = [np.array(v[1:], dtype=np.float32).reshape(-1, 2) for v in rows]
+            lb = np.concatenate((np.array([v[0] for v in rows], dtype=np.float32)[:, None], ops.segments2boxes(segs)), 1)
+            _, keep = np.unique(lb, axis=0, return_index=True)
+            rows = [rows[i] for i in sorted(keep)]
+        for v in rows:
             pts = np.array(v[1:], dtype=np.float64).reshape(-1, 2) * [w, h]
             m = np.zeros((h, w), dtype=np.uint8)
             cv2.fillPoly(m, [np.round(pts).astype(np.int32)], 1)

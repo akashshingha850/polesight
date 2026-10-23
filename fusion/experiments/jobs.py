@@ -32,7 +32,8 @@ def best(model: str, arm: str, imgsz: int, seed: int) -> str:
 
 
 def fused(model: str, layout: str, seed: int, imgsz: int = 640, mask_ratio: int = 4, *, dice: float = 0.0,
-          proto: str = "stock", box_crop: bool = False, deps=()) -> Job:
+          proto: str = "stock", box_crop: bool = False, cv_fold: int | None = None, bf16: bool = False,
+          deps=()) -> Job:
     """One ``train_fused.py`` run (single model, any packed layout)."""
     args = ["fusion/train_fused.py", "--model", model, "--layouts", layout, "--seeds", str(seed), "--imgsz", str(imgsz),
             "--mask-ratio", str(mask_ratio)]
@@ -46,6 +47,12 @@ def fused(model: str, layout: str, seed: int, imgsz: int = 640, mask_ratio: int 
     if box_crop:
         args += ["--box-crop"]
         tag += "-bc"
+    if cv_fold is not None:
+        args += ["--cv-fold", str(cv_fold)]
+        tag += f"-cv{cv_fold}"
+    if bf16:
+        args += ["--bf16"]
+        tag += "-bf16"
     return Job(f"{model} {tag} {imgsz} s{seed}", args, tuple(deps))
 
 

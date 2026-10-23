@@ -15,6 +15,10 @@ deterministic) with exactly the changes the research notes call for:
     * dice            optional Dice term in the mask loss (mask_loss.py), arm suffix ``-dice<w>``
     * box_crop        box-cropped mask loss (mask_loss.enable_box_crop), arm suffix ``-bc``: makes
                       full-resolution mask targets (mask_ratio=1) affordable
+    * bf16            bfloat16 instead of float16 autocast (arm suffix ``-bf16``); used to rerun the
+                      runs whose fp16 training collapsed (``eval.json`` "zero_val_epochs")
+    * cv_fold         route-grouped CV fold k (build_cv_splits.py): trains on fold k's train routes,
+                      scores on its held-out routes; arm suffix ``-cv<k>``
     * proto           ``p2``: stride-2 prototypes fed from P2 (p2_seg.py), arm suffix ``-p2``;
                       ``s2``: the same stride-2 head without the P2 lateral (control), ``-s2``
 
@@ -51,14 +55,21 @@ DATA = ROOT / "fusion" / "data"
 RUNS = ROOT / "fusion" / "runs"
 
 
-def arm_name(layout: str, mask_ratio: int = 4, dice: float = 0.0, proto: str = "stock", box_crop: bool = False) -> str:
+def arm_name(layout: str, mask_ratio: int = 4, dice: float = 0.0, proto: str = "stock", box_crop: bool = False,
+             cv_fold: int | None = None, bf16: bool = False) -> str:
     return (layout + ("" if mask_ratio == 4 else f"-mr{mask_ratio}") + (f"-dice{dice:g}" if dice else "")
-            + ("" if proto == "stock" else f"-{proto}") + ("-bc" if box_crop else ""))
+            + ("" if proto == "stock" else f"-{proto}") + ("-bc" if box_crop else "")
+            + ("" if cv_fold is None else f"-cv{cv_fold}") + ("-bf16" if bf16 else ""))
+
+
+def data_yaml(layout: str, cv_fold: int | None = None) -> Path:
+    """The packed dataset of a layout: the released split, or route-grouped CV fold ``cv_fold``."""
+    return (DATA / layout if cv_fold is None else DATA / "cv" / f"fold{cv_fold}" / layout) / "data.yaml"
 
 
 def run_name(model: str, layout: str, imgsz: int, seed: int, mask_ratio: int = 4, dice: float = 0.0,
-             proto: str = "stock", box_crop: bool = False) -> str:
-    return f"{model}_{arm_name(layout, mask_ratio, dice, proto, box_crop)}_{imgsz}_s{seed}"
+             proto: str = "stock", box_crop: bool = False, cv_fold: int | None = None, bf16: bool = False) -> str:
+    return f"{model}_{arm_name(layout, mask_ratio, dice, proto, box_crop, cv_fold, bf16)}_{imgsz}_s{seed}"
 
 
 def no_batch_shrink(trainer) -> None:
@@ -76,6 +87,12 @@ def use_bf16() -> None:
     tr.autocast = lambda enabled, device="cuda": torch.amp.autocast(device, enabled=enabled, dtype=torch.bfloat16)
 
 
+def zero_val_epochs(csv: Path) -> int:
+    rows = [r.split(",") for r in csv.read_text().splitlines()]
+    col = [c.strip() for c in rows[0]].index("metrics/mAP50-95(M)")
+    return sum(float(r[col]) == 0.0 for r in rows[1:] if len(r) > col)
+
+
 def metrics_block(m) -> dict:
     return {
         "mAP50-95": float(m.map),
@@ -87,10 +104,12 @@ def metrics_block(m) -> dict:
 
 
 def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch: int, device: str,
-              mask_ratio: int = 4, dice: float = 0.0, proto: str = "stock", box_crop: bool = False) -> None:
+              mask_ratio: int = 4, dice: float = 0.0, proto: str = "stock", box_crop: bool = False,
+              cv_fold: int | None = None, bf16: bool = False) -> None:
     if dice and box_crop:
         raise ValueError("--dice and --box-crop both replace the mask loss; pick one")
-    name = run_name(model, layout, imgsz, seed, mask_ratio, dice, proto, box_crop)
+    name = run_name(model, layout, imgsz, seed, mask_ratio, dice, proto, box_crop, cv_fold, bf16)
+    data = data_yaml(layout, cv_fold)
     out = RUNS / name
     best = out / "train" / "weights" / "best.pt"
     if (out / "eval.json").exists():
@@ -102,6 +121,8 @@ def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch
             mask_loss.enable(dice)
         if box_crop:
             mask_loss.enable_box_crop()
+        if bf16:
+            use_bf16()
         yolo = YOLO(str(ROOT / f"{model}.pt"))
         yolo.add_callback("on_train_epoch_start", no_batch_shrink)
         extra = {}
@@ -110,7 +131,7 @@ def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch
             extra["trainer"] = p2_seg.P2SegTrainer
         yolo.train(
             **extra,
-            data=str(DATA / layout / "data.yaml"),
+            data=str(data),
             task="segment",
             epochs=epochs,
             patience=epochs,
@@ -134,7 +155,7 @@ def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch
     train_h = (time.time() - start) / 3600
     val = YOLO(str(best)).val(
         **({} if proto == "stock" else {"validator": p2_seg.StrideAwareSegValidator}),
-        data=str(DATA / layout / "data.yaml"),
+        data=str(data),
         split="test",
         imgsz=imgsz,
         batch=16,
@@ -153,6 +174,12 @@ def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch
         "arm": arm_name(layout, mask_ratio, dice, proto, box_crop),
         "proto": proto,
         "box_crop_loss": box_crop,
+        "cv_fold": cv_fold,
+        "bf16": bf16,
+        # Epochs whose validation mask mAP is exactly 0: a silent fp16 collapse (a NaN epoch that
+        # leaves the model dead while the training loss recovers). Should be 0 for a healthy run.
+        "zero_val_epochs": zero_val_epochs(out / "train" / "results.csv"),
+        "data": str(data),
         "mask_ratio": mask_ratio,
         "dice_weight": dice,
         "imgsz": imgsz,
@@ -183,11 +210,13 @@ def main() -> None:
     ap.add_argument("--dice", type=float, default=0.0, help="weight of the Dice term in the mask loss (0 = stock BCE)")
     ap.add_argument("--proto", default="stock", choices=["stock", "p2", "s2"], help="prototype head (p2_seg.py)")
     ap.add_argument("--box-crop", action="store_true", help="box-cropped mask loss (mask_loss.enable_box_crop)")
+    ap.add_argument("--cv-fold", type=int, default=None, help="route-grouped CV fold (build_cv_splits.py)")
+    ap.add_argument("--bf16", action="store_true", help="bfloat16 autocast (arm suffix -bf16)")
     a = ap.parse_args()
     settings.update({"wandb": False})
     for seed in a.seeds:
         for layout in a.layouts:
-            train_one(a.model, layout, a.imgsz, seed, a.epochs, a.batch, a.device, a.mask_ratio, a.dice, a.proto, a.box_crop)
+            train_one(a.model, layout, a.imgsz, seed, a.epochs, a.batch, a.device, a.mask_ratio, a.dice, a.proto, a.box_crop, a.cv_fold, a.bf16)
 
 
 if __name__ == "__main__":

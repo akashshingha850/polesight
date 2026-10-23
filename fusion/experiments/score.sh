@@ -76,3 +76,7 @@ for m in yolo11m-seg yolo26m-seg; do
   run 09 $PY fusion/oracle_eval.py --model $m --seeds 0 1 2 3 4 --modes native --ref RRR-mr1-p2-bc@1024 --tag fusion_best_recipe \
     --cells RRR-mr1-p2-bc@1024 IRI-mr1-p2-bc@1024
 done
+
+# 10  route-grouped cross-validation (run python fusion/build_cv_splits.py before training)
+run 10 $PY fusion/cv_eval.py --model yolo26m-seg --arms IRI-mr2 RRR-mr2 IRI-mr1-p2-bc RRR-mr1-p2-bc --replace-bf16
+run 10 $PY fusion/cv_eval.py --model yolo26m-seg --arms IRI-mr2 RRR-mr2 IRI-mr1-p2-bc RRR-mr1-p2-bc --folds 0 1 4 --tag folds014  # sensitivity: no replaced folds
