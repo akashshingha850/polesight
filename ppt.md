@@ -73,18 +73,19 @@ Test split, mAP50-95 in points, mean of 3 seeds (5 where marked), masks scored a
 
 ## 2b. Route-held-out cross-validation (YOLO26m-seg)
 
-5 folds, each holding out whole survey routes; all 1,088 frames are scored once, by a model that never saw their route. One seed per fold, native mask mAP50-95, paired 95% CI over the frames.
+5 folds, each holding out whole survey routes; all 1,088 frames are scored once, by a model that never saw their route. **2 seeds**, native mask mAP50-95, seed-mean Δ with paired 95% CI over the frames.
 
 | Comparison | Mask Δ [95% CI] | fence_pole Δ | light_pole Δ |
 |---|---|---|---|
-| Best recipe − stock head (`IRI`) | +0.35 [−0.08, +0.72] (n.s.) | +0.60 | +1.33 |
-| Best recipe − stock head (`RRR`) | +0.61 [+0.28, +1.04] | −0.05 | +0.98 |
-| Intensity (`IRI` − `RRR`), best recipe | +0.30 [−0.16, +0.84] (n.s.) | **+1.87** | +1.60 |
-| Intensity (`IRI` − `RRR`), stock head | +0.56 [+0.15, +1.06] | **+1.21** | +1.24 |
+| Best recipe − stock head (`IRI`) | +0.61 [+0.35, +0.95] | +0.14 | +1.27 |
+| Best recipe − stock head (`RRR`) | +0.74 [+0.47, +1.06] | −0.06 | +1.09 |
+| Intensity (`IRI` − `RRR`), best recipe | +0.38 [−0.07, +0.85] (n.s.) | **+1.80** | +1.43 |
+| Intensity (`IRI` − `RRR`), stock head | +0.50 [+0.19, +0.87] | **+1.59** | +1.25 |
 
 1. **Route shift dominates:** on unseen routes every arm drops to about 10–11 mask, against 16–19 on the released split.
-2. **The mask-head gain mostly does not transfer** to unseen routes (+0.35 / +0.61, against +2.7 on the released split).
-3. **Intensity's fence-pole gain is route-independent:** +1.2 to +1.9 on every fold with fence poles. This settles the earlier vt7 confound as a class effect.
+2. **The mask-head gain is real on unseen routes but small** (+0.61 / +0.74, both seeds positive), about a quarter of the +2.7 on the released split.
+3. **Intensity's fence-pole gain is route-independent:** +1.6 to +1.8 under both heads and both seeds. This settles the earlier vt7 confound as a class effect.
+4. **Best model on unseen routes:** early fusion with the best recipe, 11.3 mask (stock range-only: 10.2).
 
 ---
 

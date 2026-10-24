@@ -15,3 +15,7 @@ for k in range(5):  # best-recipe runs first: the longest jobs
     JOBS += [fused(M, layout, 1, cv_fold=k, **BEST) for layout in ("IRI", "RRR")]
 for k in range(5):
     JOBS += [fused(M, layout, 1, cv_fold=k, **STOCK) for layout in ("IRI", "RRR")]
+
+# IRI-mr2 fold 0 diverged in fp16 at epoch 29 (Ultralytics' NaN recovery failed: corrupted last.pt);
+# rerun in bf16 under the same protocol. The failed run tree is in fusion/logs/failed/.
+JOBS.append(fused(M, "IRI", 1, cv_fold=0, bf16=True, **STOCK))

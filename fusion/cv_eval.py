@@ -87,7 +87,7 @@ def main() -> None:
     runs, pool = {}, {}  # arm -> seed -> [fold runs]; arm -> [pooled (stats, summary) per seed]
     for arm in a.arms:
         missing = [(s, k) for s in a.seeds for k in a.folds
-                   if not (an.RUNS / f"{a.model}_{arm}-cv{k}_{a.imgsz}_s{s}" / "eval.json").exists()]
+                   if not (an.RUNS / run_of(a.model, arm, k, a.imgsz, s, a.replace_bf16) / "eval.json").exists()]
         if missing:
             print(f"[skip] {arm}: (seed, fold) {missing} not trained")
             continue

@@ -24,8 +24,8 @@ Status of the PoleSight fusion and mask-head work, what a paper still needs, and
 
 ## Step 2: generalisation within PoleSight (2–3 days)
 
-- [x] **Route-level cross-validation** (experiment 10, README "Route-grouped cross-validation"). yolo26m-seg, 5 folds, 1 seed. Out of fold: native mask ≈ 10–11 (vs 16–19 on the released split). Mask-head gain +0.35 (IRI, n.s.) / +0.61 (RRR). Intensity helps **fence_pole +1.2 to +1.9 on every fold with fence poles**, resolving the vt7 confound as a class effect.
-- [ ] Second seed for the route CV (20 runs, ≈ 15 h): measure out-of-fold seed variance before trusting per-fold swings.
+- [x] **Route-level cross-validation** (experiment 10, README "Route-grouped cross-validation"). yolo26m-seg, 5 folds, 1 seed. Out of fold: native mask ≈ 10–11 (vs 16–19 on the released split). Seed 0 only: mask-head gain +0.35 (IRI, n.s.) / +0.61 (RRR); see the 2-seed result below. Intensity helps **fence_pole +1.2 to +1.9 on every fold with fence poles**, resolving the vt7 confound as a class effect.
+- [x] Second seed for the route CV (experiment 11). Pooled scores agree within 0.36 across seeds, while per-fold scores differ by up to 3.4. With 2 seeds: mask-head gain **+0.61 [+0.35, +0.95] (IRI) / +0.74 [+0.47, +1.06] (RRR)**, fence-pole intensity gain +1.6 / +1.8, best cross-route model IRI best recipe 11.28 (stock RRR 10.17).
 - [ ] Route-shift remedies, now the main open problem: more varied training routes, photometric and range augmentation, and per-route normalisation of intensity.
 - [ ] Per-class and per-route breakdown of the best recipe, with a failure analysis (fence poles are still ≈ 8–9 native mask).
 
