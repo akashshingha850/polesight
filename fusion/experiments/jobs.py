@@ -21,6 +21,7 @@ class Job:
     name: str
     args: list[str]
     deps: tuple = field(default_factory=tuple)
+    interpreter: str | None = None  # e.g. ".venv-mmdet/bin/python"; None = the main .venv
 
     def ready(self) -> bool:
         return all((ROOT / d).exists() for d in self.deps)
@@ -33,7 +34,7 @@ def best(model: str, arm: str, imgsz: int, seed: int) -> str:
 
 def fused(model: str, layout: str, seed: int, imgsz: int = 640, mask_ratio: int = 4, *, dice: float = 0.0,
           proto: str = "stock", box_crop: bool = False, cv_fold: int | None = None, bf16: bool = False,
-          deps=()) -> Job:
+          proto_width: int = 128, box_crop_grid: int = 48, deps=()) -> Job:
     """One ``train_fused.py`` run (single model, any packed layout)."""
     args = ["fusion/train_fused.py", "--model", model, "--layouts", layout, "--seeds", str(seed), "--imgsz", str(imgsz),
             "--mask-ratio", str(mask_ratio)]
@@ -44,9 +45,15 @@ def fused(model: str, layout: str, seed: int, imgsz: int = 640, mask_ratio: int 
     if proto != "stock":
         args += ["--proto", proto]
         tag += f"-{proto}"
+    if proto_width != 128:
+        args += ["--proto-width", str(proto_width)]
+        tag += f"-w{proto_width}"
     if box_crop:
         args += ["--box-crop"]
         tag += "-bc"
+    if box_crop_grid != 48:
+        args += ["--box-crop-grid", str(box_crop_grid)]
+        tag += f"-g{box_crop_grid}"
     if cv_fold is not None:
         args += ["--cv-fold", str(cv_fold)]
         tag += f"-cv{cv_fold}"
@@ -54,6 +61,12 @@ def fused(model: str, layout: str, seed: int, imgsz: int = 640, mask_ratio: int 
         args += ["--bf16"]
         tag += "-bf16"
     return Job(f"{model} {tag} {imgsz} s{seed}", args, tuple(deps))
+
+
+def mmdet(config: str, seed: int) -> Job:
+    """One MMDetection baseline run (fusion/mmdet/train.py) in the separate .venv-mmdet environment."""
+    return Job(f"mmdet {config} s{seed}", ["fusion/mmdet/train.py", f"fusion/mmdet/configs/{config}.py", "--seed", str(seed)],
+               interpreter=".venv-mmdet/bin/python")
 
 
 def mid(model: str, mode: str, seed: int, imgsz: int = 640, mask_ratio: int = 4, *, bf16: bool = False,

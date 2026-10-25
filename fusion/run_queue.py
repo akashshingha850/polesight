@@ -68,7 +68,8 @@ def main() -> None:
                 if ready:
                     jobs.remove(ready)
                     f = open(log_dir / f"{ready.name.replace(' ', '_')}.log", "a")
-                    p = subprocess.Popen([python(), *ready.args, "--device", g], cwd=ROOT, stdout=f,
+                    exe = str(ROOT / ready.interpreter) if ready.interpreter else python()
+                    p = subprocess.Popen([exe, *ready.args, "--device", g], cwd=ROOT, stdout=f,
                                          stderr=subprocess.STDOUT, env=env)
                     running[g] = (p, ready.name)
                     print(time.strftime("%H:%M"), "start", ready.name, "gpu", g, flush=True)

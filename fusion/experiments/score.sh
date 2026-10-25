@@ -84,3 +84,12 @@ run 10 $PY fusion/cv_eval.py --model yolo26m-seg --arms IRI-mr2 RRR-mr2 IRI-mr1-
 # 11  second seed for the route CV; the main route-CV table pools both seeds
 run 11 $PY fusion/cv_eval.py --model yolo26m-seg --arms IRI-mr2 RRR-mr2 IRI-mr1-p2-bc RRR-mr1-p2-bc --replace-bf16 --seeds 0 1
 run 11 $PY fusion/cv_eval.py --model yolo26m-seg --arms IRI-mr2 RRR-mr2 IRI-mr1-p2-bc RRR-mr1-p2-bc --replace-bf16 --seeds 1 --tag seed1
+
+# 12  MMDetection baselines and mask-head ablations, all on pycocotools with native ground truth
+Y=""; for m in yolo11m-seg yolo26m-seg; do for arm in IRI-mr2 IRI-mr1-p2-bc; do for s in 0 1 2 3 4; do Y="$Y ${m}_${arm}_1024_s$s"; done; done; done
+run 12 $PY fusion/check_native_coco.py --runs $Y --tag coco_yolo_headline
+A=""; for arm in IRI-mr1-p2-w64-bc IRI-mr1-p2-w256-bc; do for s in 0 1 2; do A="$A yolo26m-seg_${arm}_1024_s$s"; done; done
+# grid 24: seed 1 is the bf16 rerun of a collapsed fp16 run; grid 96 did not fit 48 GB (README)
+A="$A yolo26m-seg_IRI-mr1-p2-bc-g24_1024_s0 yolo26m-seg_IRI-mr1-p2-bc-g24-bf16_1024_s1 yolo26m-seg_IRI-mr1-p2-bc-g24_1024_s2"
+run 12 $PY fusion/check_native_coco.py --runs $A --tag coco_yolo_ablations
+run 12 $PY fusion/compare_baselines.py --yolo coco_yolo_headline coco_yolo_ablations   # MMDetection evals come from fusion/mmdet/train.py

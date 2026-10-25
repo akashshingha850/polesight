@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Baselines vs YOLO, and the mask-head ablations, on one metric (experiment 12).
+
+Every model is scored by the official COCO evaluation (pycocotools, segm, maxDets 300) against the same
+native-resolution ground truth (``coco_native.py``):
+
+    YOLO runs           fusion/check_native_coco.py --tag <...>  -> results/<tag>.json
+    MMDetection runs    fusion/mmdet/train.py -> runs_mmdet/<config>_s<seed>/eval_native.json
+
+This script aggregates them (mean ± std over seeds, per class) and adds a cost table: parameters and
+batch-1 end-to-end latency on the 109 test frames (pre-processing, network and mask post-processing,
+fp32, GPU synchronised). YOLO latency is measured here with ``YOLO.predict``; MMDetection latency is
+measured by ``eval_native.py`` with ``inference_detector``. Writes ``results/baselines_ablations.{md,json}``.
+
+    python fusion/compare_baselines.py --yolo coco_yolo_headline coco_yolo_ablations
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "fusion" / "results"
+CLASSES = ["fence_pole", "gantry_sign_pole", "light_pole", "traffic_pole"]
+LABELS = {  # cell -> row label, in table order
+    "mmdet:pointrend_r50_iri": "Mask R-CNN R50-FPN + PointRend (MMDetection)",
+    "mmdet:rtmdet_ins_m_iri": "RTMDet-Ins-m (MMDetection)",
+    "yolo11m-seg_IRI-mr2_1024": "YOLO11m-seg, stock head",
+    "yolo26m-seg_IRI-mr2_1024": "YOLO26m-seg, stock head",
+    "yolo11m-seg_IRI-mr1-p2-bc_1024": "YOLO11m-seg, best recipe",
+    "yolo26m-seg_IRI-mr1-p2-bc_1024": "YOLO26m-seg, best recipe",
+    "yolo26m-seg_IRI-mr1-p2-w64-bc_1024": "  ablation: stride-2 stage width 64 (default 128)",
+    "yolo26m-seg_IRI-mr1-p2-w256-bc_1024": "  ablation: stride-2 stage width 256",
+    "yolo26m-seg_IRI-mr1-p2-bc-g24_1024": "  ablation: box-crop grid 24 (default 48)",
+    "yolo26m-seg_IRI-mr1-p2-bc-g96_1024": "  ablation: box-crop grid 96",
+}
+REF = "yolo26m-seg_IRI-mr1-p2-bc_1024"
+
+
+def collect(yolo_tags: list[str]) -> dict:
+    cells = defaultdict(list)  # cell -> list of {seed, mask, mask50, per_class, [box, ms, params]}
+    for tag in yolo_tags:
+        for r in json.loads((OUT / f"{tag}.json").read_text()):
+            cell, seed = r["run"].rsplit("_s", 1)
+            cell = cell.replace("-bf16", "")  # a bf16 rerun of a collapsed fp16 run belongs to the same arm
+            cells[cell].append({"bf16": "-bf16" in r["run"],"seed": int(seed), "mask": r["coco_mAP50-95"] * 100, "mask50": r["coco_mAP50"] * 100,
+                                "per_class": {c: v * 100 for c, v in r["coco_per_class"].items()}, "run": r["run"]})
+    for f in sorted((ROOT / "fusion" / "runs_mmdet").glob("*_s*/eval_native.json")):
+        r = json.loads(f.read_text())
+        cfg, seed = f.parent.name.rsplit("_s", 1)
+        cells[f"mmdet:{cfg}"].append({"seed": int(seed), "mask": r["mask"]["mAP50-95"] * 100, "mask50": r["mask"]["mAP50"] * 100,
+                                      "per_class": {c: v * 100 for c, v in r["mask"]["per_class"].items()},
+                                      "box": r["box"]["mAP50-95"] * 100 if r.get("box") else None,
+                                      "ms": r["ms_per_image"], "params_M": r["params_M"]})
+    for v in cells.values():  # one entry per seed (later tags win)
+        by = {x["seed"]: x for x in v}
+        v[:] = [by[k] for k in sorted(by)]
+    return cells
+
+
+def yolo_cost(run: str, device: str = "0") -> dict:
+    """Parameters and batch-1 end-to-end latency of one YOLO checkpoint on the IRI test frames."""
+    import torch
+    sys.path.insert(0, str(ROOT / "fusion"))
+    import p2_seg  # noqa: F401  (stride-2 checkpoints unpickle from it)
+    from ultralytics import YOLO
+
+    model = YOLO(str(ROOT / "fusion" / "runs" / run / "train" / "weights" / "best.pt"))
+    imgs = sorted((ROOT / "fusion" / "data" / "IRI" / "test" / "images").glob("*.png"))
+    kw = dict(imgsz=1024, half=False, conf=0.001, max_det=300, retina_masks=True, verbose=False, device=device)
+    for p in imgs[:5]:
+        model.predict(str(p), **kw)  # warm-up
+    t = 0.0
+    for p in imgs:
+        torch.cuda.synchronize()
+        t0 = time.time()
+        model.predict(str(p), **kw)
+        torch.cuda.synchronize()
+        t += time.time() - t0
+    return {"ms": 1000 * t / len(imgs), "params_M": sum(x.numel() for x in model.model.parameters()) / 1e6}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--yolo", nargs="+", default=["coco_yolo_headline", "coco_yolo_ablations"],
+                    help="check_native_coco.py result tags to read (missing ones are skipped)")
+    ap.add_argument("--no-latency", action="store_true", help="skip the YOLO latency measurement")
+    a = ap.parse_args()
+    cells = collect([t for t in a.yolo if (OUT / f"{t}.json").exists()])
+    if not a.no_latency:
+        for cell, v in cells.items():
+            if not cell.startswith("mmdet:"):
+                cost = yolo_cost(v[0]["run"])
+                for x in v:
+                    x.update(cost)
+    ms = lambda xs: (float(np.mean(xs)), float(np.std(xs, ddof=1)) if len(xs) > 1 else 0.0)  # noqa: E731
+    table = {}
+    for cell in [c for c in LABELS if c in cells] + [c for c in cells if c not in LABELS]:
+        v = cells[cell]
+        table[cell] = {"label": LABELS.get(cell, cell), "n_seeds": len(v), "mask": ms([x["mask"] for x in v]),
+                       "mask50": ms([x["mask50"] for x in v]), "per_class": {c: ms([x["per_class"][c] for x in v]) for c in CLASSES},
+                       "ms": v[0].get("ms"), "params_M": v[0].get("params_M"), "per_seed": [x["mask"] for x in v],
+                       "bf16_seeds": [x["seed"] for x in v if x.get("bf16")]}
+    ref = table.get(REF, {}).get("mask", (None,))[0]
+    (OUT / "baselines_ablations.json").write_text(json.dumps(table, indent=2) + "\n")
+    f = lambda t: f"{t[0]:.2f} ± {t[1]:.2f}"  # noqa: E731
+    L = ["# Baselines and mask-head ablations (pycocotools, native ground truth)", "",
+         "Test split (109 frames), packed early-fusion `IRI` input, native 1024×128. Mask mAP in points, mean ± std over seeds, "
+         "scored by pycocotools (segm, maxDets 300) against the same native ground truth for every framework "
+         "(`fusion/coco_native.py`; pycocotools is ≈ 0.5 below `fuse_eval.py`'s native score, `results/native_coco_check.md`). "
+         "Δ is against YOLO26m-seg best recipe (unpaired seed means). Latency: batch 1, end to end, fp32. See `fusion/compare_baselines.py`.", "",
+         "| Model | Seeds | Mask mAP50-95 | Δ vs YOLO26 best | Mask mAP50 | " + " | ".join(CLASSES) + " | Params (M) | ms / image |",
+         "|---|---:|---:|---:|---:|" + "---:|" * len(CLASSES) + "---:|---:|"]
+    for cell, t in table.items():
+        d = "—" if cell == REF or ref is None else f"{t['mask'][0] - ref:+.2f}"
+        label = t["label"] + (f" (seed {', '.join(map(str, t['bf16_seeds']))} bf16 rerun)" if t["bf16_seeds"] else "")
+        L.append(f"| {label} | {t['n_seeds']} | {f(t['mask'])} | {d} | {t['mask50'][0]:.2f} | "
+                 + " | ".join(f"{t['per_class'][c][0]:.2f}" for c in CLASSES) + " | "
+                 + (f"{t['params_M']:.1f}" if t["params_M"] else "—") + " | " + (f"{t['ms']:.1f}" if t["ms"] else "—") + " |")
+    (OUT / "baselines_ablations.md").write_text("\n".join(L) + "\n")
+    print(f"wrote {OUT}/baselines_ablations.{{md,json}}")
+
+
+if __name__ == "__main__":
+    main()

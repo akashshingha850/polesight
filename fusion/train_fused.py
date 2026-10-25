@@ -19,6 +19,8 @@ deterministic) with exactly the changes the research notes call for:
                       runs whose fp16 training collapsed (``eval.json`` "zero_val_epochs")
     * cv_fold         route-grouped CV fold k (build_cv_splits.py): trains on fold k's train routes,
                       scores on its held-out routes; arm suffix ``-cv<k>``
+    * proto_width     channels of the stride-2 prototype stage (default 128), suffix ``-w<n>``
+    * box_crop_grid   sampling grid of the box-cropped loss (default 48), suffix ``-g<n>``
     * proto           ``p2``: stride-2 prototypes fed from P2 (p2_seg.py), arm suffix ``-p2``;
                       ``s2``: the same stride-2 head without the P2 lateral (control), ``-s2``
 
@@ -55,10 +57,16 @@ DATA = ROOT / "fusion" / "data"
 RUNS = ROOT / "fusion" / "runs"
 
 
+PROTO_WIDTH, BOX_CROP_GRID = 128, 48  # defaults of p2_seg's stride-2 stage and mask_loss.enable_box_crop
+
+
 def arm_name(layout: str, mask_ratio: int = 4, dice: float = 0.0, proto: str = "stock", box_crop: bool = False,
-             cv_fold: int | None = None, bf16: bool = False) -> str:
+             cv_fold: int | None = None, bf16: bool = False, proto_width: int = PROTO_WIDTH,
+             box_crop_grid: int = BOX_CROP_GRID) -> str:
+    """Arm suffixes, in order: -mr<k> -dice<w> -p2|-s2 -w<n> -bc -g<n> -cv<k> -bf16 (defaults omitted)."""
     return (layout + ("" if mask_ratio == 4 else f"-mr{mask_ratio}") + (f"-dice{dice:g}" if dice else "")
-            + ("" if proto == "stock" else f"-{proto}") + ("-bc" if box_crop else "")
+            + ("" if proto == "stock" else f"-{proto}") + ("" if proto_width == PROTO_WIDTH else f"-w{proto_width}")
+            + ("-bc" if box_crop else "") + ("" if box_crop_grid == BOX_CROP_GRID else f"-g{box_crop_grid}")
             + ("" if cv_fold is None else f"-cv{cv_fold}") + ("-bf16" if bf16 else ""))
 
 
@@ -68,8 +76,10 @@ def data_yaml(layout: str, cv_fold: int | None = None) -> Path:
 
 
 def run_name(model: str, layout: str, imgsz: int, seed: int, mask_ratio: int = 4, dice: float = 0.0,
-             proto: str = "stock", box_crop: bool = False, cv_fold: int | None = None, bf16: bool = False) -> str:
-    return f"{model}_{arm_name(layout, mask_ratio, dice, proto, box_crop, cv_fold, bf16)}_{imgsz}_s{seed}"
+             proto: str = "stock", box_crop: bool = False, cv_fold: int | None = None, bf16: bool = False,
+             proto_width: int = PROTO_WIDTH, box_crop_grid: int = BOX_CROP_GRID) -> str:
+    arm = arm_name(layout, mask_ratio, dice, proto, box_crop, cv_fold, bf16, proto_width, box_crop_grid)
+    return f"{model}_{arm}_{imgsz}_s{seed}"
 
 
 def no_batch_shrink(trainer) -> None:
@@ -105,10 +115,15 @@ def metrics_block(m) -> dict:
 
 def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch: int, device: str,
               mask_ratio: int = 4, dice: float = 0.0, proto: str = "stock", box_crop: bool = False,
-              cv_fold: int | None = None, bf16: bool = False) -> None:
+              cv_fold: int | None = None, bf16: bool = False, proto_width: int = PROTO_WIDTH,
+              box_crop_grid: int = BOX_CROP_GRID) -> None:
+    if proto_width != PROTO_WIDTH and proto == "stock":
+        raise ValueError("--proto-width applies to the stride-2 heads (--proto p2 / s2)")
+    if box_crop_grid != BOX_CROP_GRID and not box_crop:
+        raise ValueError("--box-crop-grid applies to --box-crop")
     if dice and box_crop:
         raise ValueError("--dice and --box-crop both replace the mask loss; pick one")
-    name = run_name(model, layout, imgsz, seed, mask_ratio, dice, proto, box_crop, cv_fold, bf16)
+    name = run_name(model, layout, imgsz, seed, mask_ratio, dice, proto, box_crop, cv_fold, bf16, proto_width, box_crop_grid)
     data = data_yaml(layout, cv_fold)
     out = RUNS / name
     best = out / "train" / "weights" / "best.pt"
@@ -120,7 +135,7 @@ def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch
         if dice:
             mask_loss.enable(dice)
         if box_crop:
-            mask_loss.enable_box_crop()
+            mask_loss.enable_box_crop(box_crop_grid)
         if bf16:
             use_bf16()
         yolo = YOLO(str(ROOT / f"{model}.pt"))
@@ -128,6 +143,7 @@ def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch
         extra = {}
         if proto != "stock":
             p2_seg.P2SegTrainer.use_p2 = proto == "p2"
+            p2_seg.P2SegTrainer.proto_width = proto_width
             extra["trainer"] = p2_seg.P2SegTrainer
         yolo.train(
             **extra,
@@ -174,6 +190,8 @@ def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch
         "arm": arm_name(layout, mask_ratio, dice, proto, box_crop),
         "proto": proto,
         "box_crop_loss": box_crop,
+        "proto_width": proto_width if proto != "stock" else None,
+        "box_crop_grid": box_crop_grid if box_crop else None,
         "cv_fold": cv_fold,
         "bf16": bf16,
         # Epochs whose validation mask mAP is exactly 0: a silent fp16 collapse (a NaN epoch that
@@ -212,11 +230,14 @@ def main() -> None:
     ap.add_argument("--box-crop", action="store_true", help="box-cropped mask loss (mask_loss.enable_box_crop)")
     ap.add_argument("--cv-fold", type=int, default=None, help="route-grouped CV fold (build_cv_splits.py)")
     ap.add_argument("--bf16", action="store_true", help="bfloat16 autocast (arm suffix -bf16)")
+    ap.add_argument("--proto-width", type=int, default=PROTO_WIDTH, help="channels of the stride-2 prototype stage (-w<n>)")
+    ap.add_argument("--box-crop-grid", type=int, default=BOX_CROP_GRID, help="box-crop loss sampling grid (-g<n>)")
     a = ap.parse_args()
     settings.update({"wandb": False})
     for seed in a.seeds:
         for layout in a.layouts:
-            train_one(a.model, layout, a.imgsz, seed, a.epochs, a.batch, a.device, a.mask_ratio, a.dice, a.proto, a.box_crop, a.cv_fold, a.bf16)
+            train_one(a.model, layout, a.imgsz, seed, a.epochs, a.batch, a.device, a.mask_ratio, a.dice, a.proto, a.box_crop, a.cv_fold, a.bf16,
+                      a.proto_width, a.box_crop_grid)
 
 
 if __name__ == "__main__":

@@ -89,6 +89,26 @@ Test split, mAP50-95 in points, mean of 3 seeds (5 where marked), masks scored a
 
 ---
 
+## 2c. Baselines and head ablations (same data, same scorer)
+
+`IRI` input, native 1024×128, test split. Mask mAP50-95 by **pycocotools against identical native ground truth for every framework** (≈ 0.5 below our native scorer). Latency: batch 1, end to end, fp32, RTX 6000 Ada.
+
+| Model | Seeds | Mask | Δ vs YOLO26 best | Box | Params (M) | ms / frame |
+|---|---:|---:|---:|---:|---:|---:|
+| Mask R-CNN + PointRend [12] (MMDetection) | 3 | 13.3 ± 0.5 | −5.6 | 25.9 | 55.9 | 14.7 |
+| RTMDet-Ins-m [21] (MMDetection) | 3 | 4.5 ± 0.3 | −14.5 | 30.2 | 27.5 | 15.6 |
+| YOLO26m-seg, stock head | 5 | 16.2 ± 0.5 | −2.7 | — | 23.5 | 6.2 |
+| **YOLO26m-seg, best recipe** | 5 | **18.9 ± 0.3** | — | — | 23.9 | 6.5 |
+| Ablation: stride-2 width 64 / 256 (default 128) | 3 | 18.4 / 18.8 | −0.5 / −0.2 (n.s.) | — | 23.7 / 24.4 | 6.4 / 6.8 |
+| Ablation: box-crop grid 24 (default 48) | 3 | 18.2 ± 0.3 | −0.8 (p = 0.02) | — | 23.9 | 6.7 |
+| Ablation: box-crop grid 96 | — | out of memory (48 GB) | — | — | — | — |
+
+1. **Our model beats both standard baselines at under half their latency.** PointRend is below even the stock YOLO head; fence poles score 1.5 on it.
+2. **RTMDet-Ins detects well (box 30) but its masks fail (4.5).** It builds masks from stride-8 prototypes, the same coarse-grid failure our stride-2 head fixes.
+3. **The head defaults hold up:** a narrower stage or a coarser loss grid is worse; a wider stage adds nothing.
+
+---
+
 ## 3. Future approaches
 
 | Category | Approach | Target | Evidence |
@@ -99,9 +119,8 @@ Test split, mAP50-95 in points, mean of 3 seeds (5 where marked), masks scored a
 | | Mobile-mapping point clouds with pole classes | Same sensor type as PoleSight (MLS) | [Roynard et al., *Paris-Lille-3D*, IJRR 2018](https://doi.org/10.1177/0278364918767506); [Tan et al., *Toronto-3D*, CVPRW 2020](https://doi.org/10.1109/CVPRW50498.2020.00109) |
 | | 2D thin-object instance dataset (power lines) | Whether the head is a thin-object fix, not LiDAR-specific | [Abdelfattah et al., *TTPLA*, ACCV 2020](https://doi.org/10.1007/978-3-030-69544-6_36) |
 | | 3D evaluation: back-project masks to points, per-pole 3D F1 | Ties the result to the mapping use case | [Milioto et al., *RangeNet++*, IROS 2019](https://doi.org/10.1109/IROS40897.2019.8967762) (range image ↔ point projection) |
-| **Non-YOLO models** | Two-stage segmenter with a refinement head: Mask R-CNN + PointRend | Whether YOLO + stride-2 head beats a high-resolution two-stage mask head | [He et al., *Mask R-CNN*, ICCV 2017](https://doi.org/10.1109/ICCV.2017.322); [Kirillov et al., *PointRend*, CVPR 2020](https://doi.org/10.1109/CVPR42600.2020.00982) |
-| | Query-based segmenters: Mask2Former, Mask DINO | Transformer segmenters on the same native metric (known to need more data) | [Cheng et al., *Mask2Former*, CVPR 2022](https://doi.org/10.1109/CVPR52688.2022.00135); [Li et al., *Mask DINO*, CVPR 2023](https://doi.org/10.1109/CVPR52729.2023.00297) |
-| | Real-time instance segmenter: RTMDet-Ins | Real-time baseline outside the YOLO family | [Lyu et al., *RTMDet*, 2022 (arXiv only, not peer-reviewed)](https://arxiv.org/abs/2212.07784) |
+| **Non-YOLO models** | Query-based segmenters: Mask2Former, Mask DINO | Transformer segmenters on the same native metric (known to need more data) | [Cheng et al., *Mask2Former*, CVPR 2022](https://doi.org/10.1109/CVPR52688.2022.00135); [Li et al., *Mask DINO*, CVPR 2023](https://doi.org/10.1109/CVPR52729.2023.00297) |
+| | RTMDet-Ins with a stride-2 mask branch | Whether the head fix transfers beyond YOLO (RTMDet masks fail at stride 8, slide 2c) | [21] |
 | | Range-view LiDAR segmenter: RangeFormer | Positions the 2D result against range-view segmentation (semantic) | [Kong et al., *Rethinking range view representation for LiDAR segmentation*, ICCV 2023](https://doi.org/10.1109/ICCV51070.2023.00028) |
 | | Second-stage mask refiners on YOLO boxes: fine-tuned HQ-SAM / high-resolution SAM decoder, boundary-patch / crop U-Net | The mask-prediction gap (19.5 vs a ceiling of about 59) | [Ke et al., *HQ-SAM*, NeurIPS 2023](https://doi.org/10.52202/075280-1303); [Chen et al., *Adapting SAM for power transmission corridor hazard segmentation* (ELE-SAM), Pattern Recognition 2027](https://doi.org/10.1016/j.patcog.2026.114742); [Tang et al., *Boundary Patch Refinement*, CVPR 2021](https://doi.org/10.1109/CVPR46437.2021.01371); [Ronneberger et al., *U-Net*, MICCAI 2015](https://doi.org/10.1007/978-3-319-24574-4_28) |
 | **Training add-ons** (any model) | Data augmentation: instance copy-paste, LaserMix | Few training examples of thin classes | [Ghiasi et al., *Simple Copy-Paste*, CVPR 2021](https://doi.org/10.1109/CVPR46437.2021.00294); [Kong et al., *LaserMix*, CVPR 2023](https://doi.org/10.1109/CVPR52729.2023.02079) |

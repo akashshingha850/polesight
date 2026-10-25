@@ -48,5 +48,6 @@ TODO.md
 # fusion/results/.
 /fusion/data/
 /fusion/runs/
+/fusion/runs_mmdet/
 /fusion/cache/
 /fusion/logs/

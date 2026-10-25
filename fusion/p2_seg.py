@@ -68,7 +68,7 @@ class ProtoP2(nn.Module):
 
 
 class P2SegModel(SegmentationModel):
-    def __init__(self, cfg="yolo11m-seg.yaml", ch=3, nc=None, verbose=True, use_p2=True):
+    def __init__(self, cfg="yolo11m-seg.yaml", ch=3, nc=None, verbose=True, use_p2=True, proto_width=128):
         super().__init__(cfg, ch=ch, nc=nc, verbose=verbose)
         head = self.model[-1]
         with torch.no_grad():  # channel width of the P2 layer, read off a dummy forward
@@ -76,9 +76,9 @@ class P2SegModel(SegmentationModel):
             for m in self.model[: P2_LAYER + 1]:
                 x = m(x)
         if type(head) is Segment26:  # YOLO26 (checked first: Segment26 subclasses Segment)
-            head.proto = p2_seg26.Proto26P2(head.proto, x.shape[1], head.nm, use_p2=use_p2)
+            head.proto = p2_seg26.Proto26P2(head.proto, x.shape[1], head.nm, c_mid=proto_width, use_p2=use_p2)
         elif type(head) is Segment:  # YOLO11
-            head.proto = ProtoP2(head.proto, x.shape[1], head.nm, use_p2=use_p2)
+            head.proto = ProtoP2(head.proto, x.shape[1], head.nm, c_mid=proto_width, use_p2=use_p2)
         else:
             raise TypeError(f"no stride-2 prototype module for head {type(head).__name__}")
         head.proto_stride = 2
@@ -144,10 +144,11 @@ class StrideAwareSegValidator(SegmentationValidator):
 
 class P2SegTrainer(SegmentationTrainer):
     use_p2 = True
+    proto_width = 128  # channels of the stride-2 stage (train_fused.py --proto-width)
 
     def get_model(self, cfg=None, weights=None, verbose=True):
         model = P2SegModel(cfg, nc=self.data["nc"], ch=self.data["channels"], verbose=verbose and RANK == -1,
-                           use_p2=self.use_p2)
+                           use_p2=self.use_p2, proto_width=self.proto_width)
         if weights:
             model.load(weights)  # shape-checked: everything but the new prototype layers
         return model

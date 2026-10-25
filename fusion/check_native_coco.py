@@ -25,10 +25,9 @@ from pathlib import Path
 
 import numpy as np
 from pycocotools import mask as mask_utils
-from pycocotools.coco import COCO
-from pycocotools.cocoeval import COCOeval
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import coco_native as cn  # noqa: E402
 import fuse_eval as fe  # noqa: E402
 from ultralytics.utils import ops  # noqa: E402
 
@@ -58,39 +57,29 @@ class RecordingValidator(fe.FusedValidator):
         return tp
 
 
-def rle(m: np.ndarray) -> dict:
-    r = mask_utils.encode(np.asfortranarray(m.astype(np.uint8)))
-    r["counts"] = r["counts"].decode()
-    return r
+def coco_dets(records: list, gt: dict) -> list[dict]:
+    """The recorded predictions as COCO detections, keyed to ``gt``'s image ids by file name."""
+    ids = {im["file_name"]: im["id"] for im in gt["images"]}
+    return [{"image_id": ids[r["file"]], "category_id": int(c), "segmentation": cn.rle(m), "score": float(s)}
+            for r in records for c, s, m in zip(r["cls"], r["conf"], r["masks"])]
 
 
-def coco_map(records: list, nc: int) -> dict:
-    images, anns, dets = [], [], []
-    for i, r in enumerate(records):
-        images.append({"id": i, "file_name": r["file"], "height": r["hw"][0], "width": r["hw"][1]})
-        for c, m in zip(r["gt_cls"], r["gt"]):
-            e = rle(m)
-            anns.append({"id": len(anns) + 1, "image_id": i, "category_id": int(c), "segmentation": e,
-                         "area": float(mask_utils.area(e)), "bbox": list(mask_utils.toBbox(e)), "iscrowd": 0})
-        for c, s, m in zip(r["cls"], r["conf"], r["masks"]):
-            dets.append({"image_id": i, "category_id": int(c), "segmentation": rle(m), "score": float(s)})
-    gt = COCO()
-    gt.dataset = {"info": {}, "licenses": [], "images": images, "annotations": anns, "categories": [{"id": k} for k in range(nc)]}
-    gt.createIndex()
-    ev = COCOeval(gt, gt.loadRes(dets) if dets else COCO(), "segm")
-    ev.params.maxDets = [1, 10, 300]
-    ev.evaluate()
-    ev.accumulate()
-    # COCOeval.summarize() hard-codes maxDets=100 for its first line, so read the precision array
-    # directly at maxDets=300 (index 2), area "all" (index 0): [T iou, R recall, K class, A, M]
-    prec = ev.eval["precision"][:, :, :, 0, 2]
-    ap = lambda x: float(x[x > -1].mean()) if (x > -1).any() else 0.0  # noqa: E731
-    return {"mAP50-95": ap(prec), "mAP50": ap(prec[0])}
+def check_gt(records: list, gt: dict) -> None:
+    """The native ground truth the validator compared must equal the shared COCO ground truth."""
+    by_img = {}
+    for a in gt["annotations"]:
+        by_img.setdefault(a["image_id"], []).append(a)
+    ids = {im["file_name"]: im["id"] for im in gt["images"]}
+    for r in records:
+        mine = sorted(mask_utils.encode(np.asfortranarray(m.astype(np.uint8)))["counts"] for m in r["gt"])
+        theirs = sorted(a["segmentation"]["counts"].encode() for a in by_img.get(ids[r["file"]], []))
+        assert mine == theirs, f"ground truth differs for {r['file']}"
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--runs", nargs="+", default=DEFAULT_RUNS)
+    ap.add_argument("--tag", default="native_coco_check", help="output file stem in fusion/results/")
     a = ap.parse_args()
     rows = []
     for name in a.runs:
@@ -99,12 +88,14 @@ def main() -> None:
         RecordingValidator.records = []
         _, s = fe.evaluate([(RUNS / name / "train" / "weights" / "best.pt", None)], data, rec["imgsz"], native=True,
                            validator_cls=RecordingValidator)
-        c = coco_map(RecordingValidator.records, nc=4)
+        gt = cn.gt_dataset(fe.DATA / rec["layout"] / "test")
+        check_gt(RecordingValidator.records, gt)  # shared COCO GT == the native GT the scorer used
+        c = cn.coco_map(gt, coco_dets(RecordingValidator.records, gt))["segm"]
         rows.append({"run": name, "native_mAP50-95": s["mask_map"], "native_mAP50": s["mask_map50"],
-                     "coco_mAP50-95": c["mAP50-95"], "coco_mAP50": c["mAP50"]})
+                     "coco_mAP50-95": c["mAP50-95"], "coco_mAP50": c["mAP50"], "coco_per_class": c["per_class"]})
         print(f"{name}: native {s['mask_map'] * 100:.2f} / pycocotools {c['mAP50-95'] * 100:.2f}")
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "native_coco_check.json").write_text(json.dumps(rows, indent=2) + "\n")
+    (OUT / f"{a.tag}.json").write_text(json.dumps(rows, indent=2) + "\n")
     L = ["# Native mask metric vs pycocotools", "",
          "Same binary masks (native 1024×128 frame), two AP implementations: `fuse_eval.py` (Ultralytics matching and AP) "
          "and `pycocotools.COCOeval` (segm, maxDets 300). Test split, mask mAP in points. See `check_native_coco.py`.", "",
@@ -112,8 +103,8 @@ def main() -> None:
     for r in rows:
         L.append(f"| {r['run']} | {r['native_mAP50-95'] * 100:.2f} | {r['coco_mAP50-95'] * 100:.2f} | "
                  f"{(r['coco_mAP50-95'] - r['native_mAP50-95']) * 100:+.2f} | {r['native_mAP50'] * 100:.2f} | {r['coco_mAP50'] * 100:.2f} |")
-    (OUT / "native_coco_check.md").write_text("\n".join(L) + "\n")
-    print(f"wrote {OUT}/native_coco_check.{{md,json}}")
+    (OUT / f"{a.tag}.md").write_text("\n".join(L) + "\n")
+    print(f"wrote {OUT}/{a.tag}.{{md,json}}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,119 @@
+[
+  {
+    "run": "yolo26m-seg_IRI-mr1-p2-w64-bc_1024_s0",
+    "native_mAP50-95": 0.19299129590022046,
+    "native_mAP50": 0.5494390495502053,
+    "coco_mAP50-95": 0.1879137986424649,
+    "coco_mAP50": 0.5426589406381899,
+    "coco_per_class": {
+      "fence_pole": 0.08237165492371813,
+      "gantry_sign_pole": 0.19614218733585548,
+      "light_pole": 0.2631412222093545,
+      "traffic_pole": 0.21000013010093166
+    }
+  },
+  {
+    "run": "yolo26m-seg_IRI-mr1-p2-w64-bc_1024_s1",
+    "native_mAP50-95": 0.18494052766259517,
+    "native_mAP50": 0.5212691906867217,
+    "coco_mAP50-95": 0.1795693108213578,
+    "coco_mAP50": 0.5129525344422141,
+    "coco_per_class": {
+      "fence_pole": 0.08273433642503555,
+      "gantry_sign_pole": 0.1846982005958438,
+      "light_pole": 0.24941034851761176,
+      "traffic_pole": 0.20143435774694013
+    }
+  },
+  {
+    "run": "yolo26m-seg_IRI-mr1-p2-w64-bc_1024_s2",
+    "native_mAP50-95": 0.18982558058029464,
+    "native_mAP50": 0.5224160135096829,
+    "coco_mAP50-95": 0.18510207233931505,
+    "coco_mAP50": 0.5152636022095176,
+    "coco_per_class": {
+      "fence_pole": 0.07703337551043712,
+      "gantry_sign_pole": 0.19552492537863098,
+      "light_pole": 0.25872525187675416,
+      "traffic_pole": 0.20912473659143793
+    }
+  },
+  {
+    "run": "yolo26m-seg_IRI-mr1-p2-w256-bc_1024_s0",
+    "native_mAP50-95": 0.18835781572627303,
+    "native_mAP50": 0.5347092900052279,
+    "coco_mAP50-95": 0.18332797753463592,
+    "coco_mAP50": 0.5274185990394522,
+    "coco_per_class": {
+      "fence_pole": 0.08167831363484761,
+      "gantry_sign_pole": 0.18515617689219718,
+      "light_pole": 0.2524516538061132,
+      "traffic_pole": 0.21402576580538568
+    }
+  },
+  {
+    "run": "yolo26m-seg_IRI-mr1-p2-w256-bc_1024_s1",
+    "native_mAP50-95": 0.19561007021516794,
+    "native_mAP50": 0.5382870417847199,
+    "coco_mAP50-95": 0.1902741069007579,
+    "coco_mAP50": 0.530510891272753,
+    "coco_per_class": {
+      "fence_pole": 0.08405694069518488,
+      "gantry_sign_pole": 0.2115159248227581,
+      "light_pole": 0.2497161162563751,
+      "traffic_pole": 0.2158074458287136
+    }
+  },
+  {
+    "run": "yolo26m-seg_IRI-mr1-p2-w256-bc_1024_s2",
+    "native_mAP50-95": 0.1941499490000418,
+    "native_mAP50": 0.5214978857755981,
+    "coco_mAP50-95": 0.189045577319908,
+    "coco_mAP50": 0.5137786346451833,
+    "coco_per_class": {
+      "fence_pole": 0.08434963112602646,
+      "gantry_sign_pole": 0.18359276651749074,
+      "light_pole": 0.2551479545375177,
+      "traffic_pole": 0.23309195709859706
+    }
+  },
+  {
+    "run": "yolo26m-seg_IRI-mr1-p2-bc-g24_1024_s0",
+    "native_mAP50-95": 0.1837569321431936,
+    "native_mAP50": 0.5305272422737936,
+    "coco_mAP50-95": 0.17891761276814513,
+    "coco_mAP50": 0.52269538121191,
+    "coco_per_class": {
+      "fence_pole": 0.07333284884086572,
+      "gantry_sign_pole": 0.1873318067673013,
+      "light_pole": 0.2544358804010636,
+      "traffic_pole": 0.20056991506335
+    }
+  },
+  {
+    "run": "yolo26m-seg_IRI-mr1-p2-bc-g24-bf16_1024_s1",
+    "native_mAP50-95": 0.18583527617568665,
+    "native_mAP50": 0.5446926341365843,
+    "coco_mAP50-95": 0.1810620339405589,
+    "coco_mAP50": 0.5372722467270079,
+    "coco_per_class": {
+      "fence_pole": 0.07999829594399435,
+      "gantry_sign_pole": 0.20918253028481879,
+      "light_pole": 0.2337819477072371,
+      "traffic_pole": 0.2012853618261853
+    }
+  },
+  {
+    "run": "yolo26m-seg_IRI-mr1-p2-bc-g24_1024_s2",
+    "native_mAP50-95": 0.1898952378825912,
+    "native_mAP50": 0.5203978350191407,
+    "coco_mAP50-95": 0.18458163091205898,
+    "coco_mAP50": 0.5125234754535677,
+    "coco_per_class": {
+      "fence_pole": 0.08194580050238826,
+      "gantry_sign_pole": 0.19896535420457123,
+      "light_pole": 0.24896879063765193,
+      "traffic_pole": 0.2084465783036244
+    }
+  }
+]
