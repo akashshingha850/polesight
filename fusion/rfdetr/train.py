@@ -78,7 +78,7 @@ def evaluate(checkpoint: Path, size: str, layout: str, out: Path, square: bool =
     kw = dict(threshold=0.001, shape=shape)
     for im in gt["images"][:5]:  # warm-up outside the timed loop
         model.predict(load(im), **kw)
-    dets, t = [], 0.0
+    dets, t, boxes = [], 0.0, {}
     for im in gt["images"]:
         img = load(im)
         torch.cuda.synchronize()
@@ -86,6 +86,7 @@ def evaluate(checkpoint: Path, size: str, layout: str, out: Path, square: bool =
         r = model.predict(img, **kw)  # supervision.Detections at the original 1024x128 frame
         torch.cuda.synchronize()
         t += time.time() - t0
+        boxes[im["file_name"]] = {"boxes": r.xyxy.tolist(), "cls": r.class_id.tolist(), "conf": r.confidence.tolist()}
         for m, b, s, c in zip(r.mask, r.xyxy, r.confidence, r.class_id):
             dets.append({"image_id": im["id"], "category_id": int(c), "segmentation": cn.rle(np.asarray(m)),
                          "score": float(s), "bbox": [float(b[0]), float(b[1]), float(b[2] - b[0]), float(b[3] - b[1])]})
@@ -94,6 +95,8 @@ def evaluate(checkpoint: Path, size: str, layout: str, out: Path, square: bool =
     rec = {"checkpoint": str(checkpoint), "size": size, "shape": shape or "square",  "n_images": len(gt["images"]), "n_dets": len(dets),
            "mask": res["segm"], "box": res.get("bbox"), "ms_per_image": 1000 * t / len(gt["images"]), "params_M": params}
     out.write_text(json.dumps(rec, indent=2) + "\n")
+    # the native-frame detections (no masks), for second-stage refiners (fusion/refine_eval.py --dets)
+    (out.parent / "test_boxes.json").write_text(json.dumps(boxes) + "\n")
     print(f"{out.parent.name}: mask {res['segm']['mAP50-95'] * 100:.2f} box {res['bbox']['mAP50-95'] * 100:.2f} "
           f"(pycocotools, native GT)")
     return rec

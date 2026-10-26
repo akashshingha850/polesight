@@ -46,7 +46,9 @@ Status of the PoleSight fusion and mask-head work, what a paper still needs, and
 - [x] Non-YOLO screen: Mask2Former R50 14.68 ± 0.33 (3 seeds); RF-DETR-Seg Medium 8.34 at its stock 432² (1.88 with an aspect-preserving resize).
 - [ ] RF-DETR-Seg Medium at 1008² (frame width kept): running.
 - [x] Test-time: flip TTA +0.72 on every seed; ensembles up to 21.91 (5 m seeds + l + x, with flips, 14 passes) vs 18.94 single.
-- [ ] Second-stage crop refiner on the best detector's boxes (backlog "Crop U-Net refiner"), trained on out-of-fold predictions of the training split.
+- [x] Second-stage crop refiner (experiment 15): a 1.9 M U-Net on upsampled box crops, trained on jittered GT boxes (no out-of-fold runs). Test: YOLO26m 18.94 → **23.62 ± 0.39** (+4.68, every seed); best ensemble 21.91 → **25.58**.
+- [ ] Refiner on RF-DETR-Seg 1008² boxes (best validation box mAP, poor masks).
+- [ ] Refiner follow-ups: feed the detector's soft mask as an input (needs out-of-fold detector runs), refiner ensembles, route CV of the refiner.
 
 ## Step 4: external validity (1–2 weeks)
 
@@ -64,7 +66,7 @@ Status of the PoleSight fusion and mask-head work, what a paper still needs, and
 Ordered by the [mask-head report](../reports/Pole%20mask%20head%20bottleneck%20solutions.md) and the step-1 diagnostics. The remaining gap: prototype oracle ≈ 40 and GT-mask oracle ≈ 59, against 19.5 achieved.
 
 - [ ] **`rect` training at 1024×128.** The mosaic canvas is mostly padding; this changes augmentation, so compare as its own arm.
-- [ ] **Crop U-Net refiner** on upsampled box crops (inputs R, I, the YOLO soft mask and a box mask), trained on out-of-fold predictions. Largest estimated headroom (+3 to +15).
+- [x] ~~Crop U-Net refiner~~: done without the YOLO soft mask input (experiment 15, +4.7). The soft-mask variant is in the best-model list.
 - [ ] **Fine-tuned SAM decoder with a high-resolution branch** (ELE-SAM style). Zero-shot SAM 2.1 halves the score (8.9 vs 16.6), so only a fine-tuned decoder is worth testing.
 - [ ] **YOLO26 semantic branch (D4).** Its targets are nearest-downsampled to stride 8, which erases shafts. Test max-pool targets, or turn the branch off.
 - [ ] Re-check crop padding on the sharper heads: it still costs ≈ 1 point at 1 px on the best recipe.

@@ -59,6 +59,9 @@ class RecordingValidator(fe.FusedValidator):
             "gt_cls": batch["cls"].cpu().numpy().astype(int), "gt": batch["native_masks"].cpu().numpy().astype(bool),
             "cls": preds["cls"].cpu().numpy().astype(int), "conf": preds["conf"].cpu().numpy(),
             "masks": pm.cpu().numpy() if n else pm,
+            # boxes in the original frame (xyxy), for second-stage refiners (refine_eval.py)
+            "boxes": (ops.scale_boxes(batch["imgsz"], preds["bboxes"].clone(), (h0, w0), ratio_pad=batch["ratio_pad"]).cpu().numpy()
+                      if n else np.zeros((0, 4), np.float32)),
         })
         return tp
 
@@ -82,6 +85,26 @@ def check_gt(records: list, gt: dict) -> None:
         assert mine == theirs, f"ground truth differs for {r['file']}"
 
 
+def record(spec: str, split: str = "test") -> tuple[str, list[str], list, dict, dict]:
+    """Native scoring of a run or ensemble spec on ``split`` (a data.yaml key: train / val / test), keeping
+    the compared masks and boxes.
+
+    Returns (name, members, records, native summary, shared COCO ground truth). The recorded native
+    ground truth is checked against the shared one (``coco_native.gt_dataset``) before returning.
+    """
+    name, _, ens = spec.partition("=")
+    members = ens.split("+") if ens else [name]
+    runs = [m.removesuffix("@flip") for m in members]
+    rec = json.loads((RUNS / runs[0] / "eval.json").read_text())  # layout and imgsz are shared by the members
+    data = fe.DATA / rec["layout"] / "data.yaml"
+    RecordingValidator.records = []
+    _, s = fe.evaluate([(RUNS / r / "train" / "weights" / "best.pt", None, m.endswith("@flip")) for r, m in zip(runs, members)],
+                       data, rec["imgsz"], split=split, native=True, validator_cls=RecordingValidator)
+    gt = cn.gt_dataset(fe.DATA / rec["layout"] / {"val": "valid"}.get(split, split))  # data.yaml key -> folder
+    check_gt(RecordingValidator.records, gt)  # shared COCO GT == the native GT the scorer used
+    return name, members, RecordingValidator.records, s, gt
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--runs", nargs="+", default=DEFAULT_RUNS, help="run names, or <name>=<run>+<run>+... ensembles")
@@ -89,17 +112,8 @@ def main() -> None:
     a = ap.parse_args()
     rows = []
     for spec in a.runs:
-        name, _, ens = spec.partition("=")
-        members = ens.split("+") if ens else [name]
-        runs = [m.removesuffix("@flip") for m in members]
-        rec = json.loads((RUNS / runs[0] / "eval.json").read_text())  # layout and imgsz are shared by the members
-        data = fe.DATA / rec["layout"] / "data.yaml"
-        RecordingValidator.records = []
-        _, s = fe.evaluate([(RUNS / r / "train" / "weights" / "best.pt", None, m.endswith("@flip")) for r, m in zip(runs, members)],
-                           data, rec["imgsz"], native=True, validator_cls=RecordingValidator)
-        gt = cn.gt_dataset(fe.DATA / rec["layout"] / "test")
-        check_gt(RecordingValidator.records, gt)  # shared COCO GT == the native GT the scorer used
-        c = cn.coco_map(gt, coco_dets(RecordingValidator.records, gt))["segm"]
+        name, members, records, s, gt = record(spec)
+        c = cn.coco_map(gt, coco_dets(records, gt))["segm"]
         rows.append({"run": name, "members": members, "native_mAP50-95": s["mask_map"], "native_mAP50": s["mask_map50"],
                      "coco_mAP50-95": c["mAP50-95"], "coco_mAP50": c["mAP50"], "coco_per_class": c["per_class"]})
         print(f"{name}: native {s['mask_map'] * 100:.2f} / pycocotools {c['mAP50-95'] * 100:.2f}")

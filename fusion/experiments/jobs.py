@@ -85,6 +85,12 @@ def rfdetr(size: str, seed: int, layout: str = "IRI", square: bool = False, reso
                interpreter=".venv-rfdetr/bin/python")
 
 
+def refiner(seed: int, width: int = 32, steps: int = 3000) -> Job:
+    """One second-stage mask refiner (fusion/train_refiner.py) -> fusion/runs_refiner/refiner_w<width>_st<steps>_s<seed>."""
+    return Job(f"refiner w{width} st{steps} s{seed}",
+               ["fusion/train_refiner.py", "--width", str(width), "--steps", str(steps), "--seed", str(seed)])
+
+
 def mid(model: str, mode: str, seed: int, imgsz: int = 640, mask_ratio: int = 4, *, bf16: bool = False,
         ckpt_aux: bool = False, pool=SEEDS) -> Job:
     """One ``train_mid.py`` two-stream run; waits for the Stage 1 checkpoints it warm-starts from."""

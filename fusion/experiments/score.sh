@@ -114,3 +114,14 @@ run 13 $PY fusion/check_native_coco.py --tag coco_yolo_tta --runs "${T[@]}" "yol
 E7="$E5"; for m in l x; do E7+="$(r $m 0)+$(r $m 0)@flip+"; done
 run 13 $PY fusion/check_native_coco.py --tag coco_yolo_tta2 --runs "yolo26mlx-seg_IRI-mr1-p2-bc-ens7tta_1024_s0=${E7%+}"
 run 13 $PY fusion/compare_baselines.py   # default tags: headline, ablations, scale, ensembles(2), tta(2)
+
+# 15  Mask refiner on detector boxes (refine_eval.py): selection on the valid split, then test
+for R in fusion/runs_refiner/refiner_w32_st3000_s{0,1,2} fusion/runs_refiner/refiner_w64_st3000_s0 fusion/runs_refiner/refiner_w32_st8000_s0; do
+    run 15 $PY fusion/refine_eval.py --refiner $R --split val --runs "$(r m 0)" --tag "refiner_val_$(basename $R)"
+done
+run 15 $PY fusion/refine_eval.py --refiner fusion/runs_refiner/refiner_w32_st3000_s0 --split test --tag refiner_test \
+    --runs $(for s in 0 1 2 3 4; do r m $s; done) "yolo26mlx-seg_IRI-mr1-p2-bc-ens7tta_1024_s0=${E7%+}" \
+    --dets "rfdetr_seg_medium-sq-r1008_IRI_s0=fusion/runs_rfdetr/rfdetr_seg_medium-sq-r1008_IRI_s0/test_boxes.json"
+for s in 1 2; do
+    run 15 $PY fusion/refine_eval.py --refiner fusion/runs_refiner/refiner_w32_st3000_s$s --split test --runs "$(r m 0)" --tag refiner_test_r$s
+done

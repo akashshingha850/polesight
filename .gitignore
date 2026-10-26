@@ -52,3 +52,4 @@ TODO.md
 /fusion/cache/
 /fusion/logs/
 /fusion/runs_rfdetr/
+/fusion/runs_refiner/

@@ -4,7 +4,7 @@ Code and results for fusing the two registered PoleSight renderings, `intensity_
 
 **Question.** Does a model that sees both renderings beat the better single-modality model (range), under identical training, resolution and augmentation?
 
-**Status.** Best model so far: **yolo26m-seg, early fusion `IRI`, 1024 px, stride-2 P2 prototype head, full-resolution mask targets with the box-cropped loss: 19.43 ± 0.31 native mask mAP50-95 over 5 seeds** (yolo11m-seg: 18.88 ± 0.44). **Across held-out routes (5-fold route CV, 2 seeds) every arm drops to ≈ 10–11; the mask-head gain shrinks to +0.61 / +0.74 (significant), and intensity's fence-pole gain (+1.6 to +1.8) holds**; see [Route-grouped cross-validation](#route-grouped-cross-validation-experiment-10). **On the same pycocotools scorer it beats Mask R-CNN + PointRend (13.3) and RTMDet-Ins-m (4.5) at under half their latency, and the head's default width and box-crop grid hold up under ablation**; see [Baselines and ablations](#baselines-and-ablations-experiment-12). At the best recipe on the released split, the intensity channel's overall gain over range only is not significant (+0.6 / +0.8); it still helps fence poles (see [Five seeds, fusion at the best recipe](#five-seeds-fusion-at-the-best-recipe-metric-check-experiment-09)). The 640-px range-only baseline (mask_ratio 4) scores 3.9 on the same native metric; see [YOLO26 with the stride-2 head](#yolo26-with-the-stride-2-head-experiment-08). Every experiment is reproducible from [experiments/](experiments/) and [Reproduce](#reproduce). What a paper still needs, and the research backlog: [ROADMAP.md](ROADMAP.md). The sections below are in chronological order. The first ones (640 px, Ultralytics' coarse mask grid) are kept as run, and later sections say where they are superseded. Earlier status: Complete for `yolo11m-seg` at 640 px, 3 seeds: Stage 1 (single-modality controls, early fusion, late fusion) and Stage 2 (two-stream mid fusion and its control). Full tables with bootstrap intervals: [results/results_yolo11m-seg_640.md](results/results_yolo11m-seg_640.md) (numbers in [.json](results/results_yolo11m-seg_640.json)). Not yet run: native 1024 px, other model scales. **The same ladder was re-run with `yolo26m-seg`** (see [YOLO26m-seg vs YOLO11m-seg](#yolo26m-seg-vs-yolo11m-seg); tables in [results/compare_640.md](results/compare_640.md)). **A second-pass analysis, [ANALYSIS.md](ANALYSIS.md), qualifies findings 1–2 below** (the mid-vs-early ranking depends on the mask scoring grid; `fence_pole` is confounded with one route) and ranks the next steps.
+**Status.** Best model so far: **yolo26m-seg, early fusion `IRI`, 1024 px, stride-2 P2 prototype head, full-resolution mask targets with the box-cropped loss: 19.43 ± 0.31 native mask mAP50-95 over 5 seeds** (yolo11m-seg: 18.88 ± 0.44). **Across held-out routes (5-fold route CV, 2 seeds) every arm drops to ≈ 10–11; the mask-head gain shrinks to +0.61 / +0.74 (significant), and intensity's fence-pole gain (+1.6 to +1.8) holds**; see [Route-grouped cross-validation](#route-grouped-cross-validation-experiment-10). **A second-stage mask refiner on its boxes raises this to 23.62 ± 0.39 (pycocotools; +4.7 on every seed), and 25.58 on a 7-model ensemble's boxes; see [Mask refiner](#mask-refiner-experiment-15).** **On the same pycocotools scorer it beats Mask R-CNN + PointRend (13.3) and RTMDet-Ins-m (4.5) at under half their latency, and the head's default width and box-crop grid hold up under ablation**; see [Baselines and ablations](#baselines-and-ablations-experiment-12). At the best recipe on the released split, the intensity channel's overall gain over range only is not significant (+0.6 / +0.8); it still helps fence poles (see [Five seeds, fusion at the best recipe](#five-seeds-fusion-at-the-best-recipe-metric-check-experiment-09)). The 640-px range-only baseline (mask_ratio 4) scores 3.9 on the same native metric; see [YOLO26 with the stride-2 head](#yolo26-with-the-stride-2-head-experiment-08). Every experiment is reproducible from [experiments/](experiments/) and [Reproduce](#reproduce). What a paper still needs, and the research backlog: [ROADMAP.md](ROADMAP.md). The sections below are in chronological order. The first ones (640 px, Ultralytics' coarse mask grid) are kept as run, and later sections say where they are superseded. Earlier status: Complete for `yolo11m-seg` at 640 px, 3 seeds: Stage 1 (single-modality controls, early fusion, late fusion) and Stage 2 (two-stream mid fusion and its control). Full tables with bootstrap intervals: [results/results_yolo11m-seg_640.md](results/results_yolo11m-seg_640.md) (numbers in [.json](results/results_yolo11m-seg_640.json)). Not yet run: native 1024 px, other model scales. **The same ladder was re-run with `yolo26m-seg`** (see [YOLO26m-seg vs YOLO11m-seg](#yolo26m-seg-vs-yolo11m-seg); tables in [results/compare_640.md](results/compare_640.md)). **A second-pass analysis, [ANALYSIS.md](ANALYSIS.md), qualifies findings 1–2 below** (the mid-vs-early ranking depends on the mask scoring grid; `fence_pole` is confounded with one route) and ranks the next steps.
 
 ## Model
 
@@ -69,8 +69,10 @@ The code is split into shared modules (data, models, losses, scoring) and thin c
 | Models | `dual_stream.py` | Two-stream mid-fusion model (`DualStreamSegModel`) and trainer; optional gradient checkpointing of the aux stream |
 | | `p2_seg.py` | Shared stride-2 prototype machinery: `P2SegModel` (builds the head's stride-2 prototype module, captures P2), `ProtoP2` (YOLO11), `StrideAwareSegValidator`, `P2SegTrainer` |
 | | `p2_seg26.py` | `Proto26P2`: the same stride-2 prototypes for the YOLO26 `Segment26` head |
+| | `refiner.py` | Second-stage mask refiner: box crops (padding, bilinear upsampling to 96×96), U-Net, paste-back at the native frame |
 | Losses | `mask_loss.py` | Optional mask-loss replacements: per-instance Dice term (`enable`), box-cropped sampled loss for full-resolution targets (`enable_box_crop`) |
 | Training | `train_fused.py` | One single-model run per (layout, seed, imgsz, mask_ratio, loss, head) → `runs/<run>/eval.json`. Shared helpers: `no_batch_shrink`, `use_bf16` |
+| | `train_refiner.py` | Trains the refiner on jittered ground-truth boxes, selects on the valid split → `runs_refiner/<run>/best.pt` |
 | | `train_mid.py` | Two-stream runs (`MIDIR`, `MIDRR`) warm-started from the single-model checkpoints; fp16 or `--bf16`, `--ckpt-aux` |
 | Scoring | `fuse_eval.py` | One evaluator for every row: Ultralytics' validator pieces, late fusion (WBF with mask averaging, NMS), native-resolution scoring, oracles and diagnostics |
 | | `analyze.py` | Fusion ladder of one model: every arm and control, late fusion, paired bootstrap → `results/results_<model>[<variant>]_<imgsz>[_native][_mid<sfx>].*` |
@@ -79,13 +81,14 @@ The code is split into shared modules (data, models, losses, scoring) and thin c
 | | `analyze_extra.py` | Second pass for [ANALYSIS.md](ANALYSIS.md) (640-px yolo11 ladder) |
 | | `coco_native.py` | Shared COCO tools: native-resolution ground truth as RLE (identical to `fuse_eval`'s), pycocotools segm mAP at maxDets 300. Used by `check_native_coco.py` and `mmdet/` |
 | | `compare_baselines.py` | MMDetection and RF-DETR baselines vs YOLO cells and ablations on pycocotools, plus params and batch-1 latency → `results/baselines_ablations.*` |
+| | `refine_eval.py` | Same detections scored with the detector's masks and with refined masks (YOLO runs, ensembles, or another framework's boxes) → `results/refiner_*.*` |
 | | `cv_eval.py` | Out-of-fold scoring of CV runs: pools the 5 folds (all 1,088 frames), per-fold and per-class tables, paired bootstrap → `results/route_cv_<model>.*` |
 | | `check_native_coco.py` | Cross-check of the native metric against pycocotools on the same masks → `results/native_coco_check.*` |
 | Baselines | `mmdet/` | MMDetection baselines in their own environment (`.venv-mmdet`): `export_coco.py` (COCO JSON with native RLE ground truth), `configs/` (PointRend, RTMDet-Ins-m, Mask2Former, shared `_base_iri.py`), `train.py`, `eval_native.py` |
 | | `rfdetr/train.py` | RF-DETR-Seg in its own environment (`.venv-rfdetr`): COCO dataset view over the packed images, training with an aspect-preserving resize, native scoring → `runs_rfdetr/<run>/eval_native.json` |
 | Orchestration | `run_queue.py` | Runs an experiment's jobs, one per GPU, waiting for warm-start dependencies |
 | | `experiments/jobs.py` | `Job` and the helpers that build the exact training command lines |
-| | `experiments/NN_*.py` | One job list per experiment (01–14), each docstring pointing to its README section |
+| | `experiments/NN_*.py` | One job list per experiment (01–15), each docstring pointing to its README section |
 | | `experiments/score.sh` | Every scoring command behind every file in `results/` |
 | Legacy | `run_stage1.sh`, `run_stage2.sh` | The original 640-px sweeps (same commands as `experiments/01`) |
 | Env | `env.sh` | Interpreter selection (see below) |
@@ -157,6 +160,7 @@ python fusion/run_queue.py fusion/experiments/11_route_cv_seed1.py          # ro
 python fusion/run_queue.py fusion/experiments/12_baselines_and_ablations.py # MMDetection baselines + head ablations
 python fusion/run_queue.py fusion/experiments/13_model_screen.py --gpus 0  # yolo26l / x at the best recipe
 python fusion/run_queue.py fusion/experiments/14_nonyolo_screen.py --gpus 1 # Mask2Former, RF-DETR-Seg
+python fusion/run_queue.py fusion/experiments/15_mask_refiner.py --gpus 0   # second-stage mask refiner
 bash fusion/experiments/score.sh                                            # all tables (or: score.sh 07)
 python fusion/run_queue.py fusion/experiments/07_box_crop_yolo11.py --list  # print a job list
 ```
@@ -165,7 +169,7 @@ python fusion/run_queue.py fusion/experiments/07_box_crop_yolo11.py --list  # pr
 - Every run uses `deterministic=True` and the seed, so a rerun on the same GPU type reproduces it. The yolo11 640-px ladder was run on an RTX 4500 Ada: the range-only baseline retrained here scores 10.03 coarse against 10.21.
 - Training uses fp16 AMP except where an arm says `-bf16`. A few runs hit fp16 NaN steps that Ultralytics recovered from; the runs that were affected are named in their README sections. Because training is deterministic, a NaN reproduces exactly: yolo26 `IRG` seed 2 at 640 px diverges at epoch 25 every time.
 - `train_fused.py` and `train_mid.py` refuse to let Ultralytics halve the batch on OOM (`no_batch_shrink`), so a run that does not fit fails instead of silently changing the recipe.
-- `fusion/data`, `fusion/runs`, `fusion/runs_mmdet`, `fusion/runs_rfdetr`, `fusion/cache` and `fusion/logs` are git-ignored. `results/` holds every reported number.
+- `fusion/data`, `fusion/runs`, `fusion/runs_mmdet`, `fusion/runs_rfdetr`, `fusion/runs_refiner`, `fusion/cache` and `fusion/logs` are git-ignored. `results/` holds every reported number.
 
 `env.sh` picks `.venv/bin/python` when it works. On the original machine, where the venv symlink was dangling, it fell back to a system Python 3.10 with the venv's site-packages on `PYTHONPATH` and a shim directory for `_bz2`.
 
@@ -785,3 +789,49 @@ Goal: the best model on the **unchanged** dataset, splits and labels. Only the m
    - Ensembles give +1.5 (3 members) to +2.4 (7 members). Mixing model sizes helps a little more than adding seeds of one size.
    - Flips add +0.5 to +0.7 on top of an ensemble. Gains flatten beyond about 5 members.
    - Cost grows linearly: the 14-pass best combination is ≈ 14× the single-model latency (see `results/baselines_ablations.md`).
+
+## Mask refiner (experiment 15)
+
+The detector's boxes are good, but its masks lose most of the points: perfect masks on the same detections would score ≈ 59 ([Step 1 diagnostics](#step-1-diagnostics-where-the-mask-points-go-existing-checkpoints-no-training)). A second stage re-predicts each instance's mask from its box at a higher resolution than the frame. The dataset is unchanged. Code: [refiner.py](refiner.py) (shared crops, model, paste-back), [train_refiner.py](train_refiner.py), [refine_eval.py](refine_eval.py). Jobs: [experiments/15_mask_refiner.py](experiments/15_mask_refiner.py); scoring: `score.sh` section 15.
+
+### Method
+
+- **Input.** Each box (native frame, xyxy) is padded by 20% of its size plus 3 px per side for context. The crop is resampled bilinearly to 96×96, so a median 11×24-px box is upsampled ≈ 8× horizontally and a 3-px shaft becomes ≈ 25 px wide. Channels:
+  - I and R from the packed frame;
+  - a plane marking the unpadded box;
+  - one constant plane per class (the detector's class).
+- **Model.** A 4-level U-Net (widths 32–256, 1.93 M parameters) → 96×96 logits, resampled back onto the crop region at the native frame and thresholded at 0. A round trip of the ground truth through crop and paste reproduces it exactly (IoU 1.0).
+- **Training without detector outputs.**
+  - Ground-truth boxes of the training split (the shared native ground truth), with detector-like jitter: centre shift ~ N(0, 10% of size + 0.5 px), size × exp(N(0, 0.15)) ± 1 px, and random left-right flips.
+  - Loss: BCE + Dice on the soft native mask resampled to the crop. AdamW, lr 2e-3, cosine schedule, 256 instances per step, bf16, ≈ 4 min on one GPU.
+  - This needs no out-of-fold detector runs. The refiner never sees a detector mask, so it can be put behind any detector.
+- **Selection on the valid split only.**
+  - The best step is chosen by mean instance IoU on jittered valid boxes.
+  - The recipe is chosen by valid mask mAP on YOLO26-m seed 0 boxes, using `refine_eval.py --split val`, and was fixed before the test split was scored. The selection numbers are in `results/refiner_val_*.md`.
+
+| Refiner (valid split, YOLO26m seed 0 boxes; detector masks 19.19) | Refined mask | Δ |
+|---|---:|---:|
+| width 32, 3000 steps, seeds 0 / 1 / 2 (**chosen**) | 23.86 / 23.86 / 23.99 | +4.7 to +4.8 |
+| width 64, 3000 steps | 24.14 | +4.95 |
+| width 32, 8000 steps (valid IoU peaks at step 1500, then overfits) | 24.11 | +4.92 |
+
+The wider and longer variants are within ≈ 0.2 of the chosen recipe, so the simpler one was kept.
+
+### Results (test split, pycocotools, native GT; same detections, only the masks differ)
+
+| Detector boxes | Detector masks | Refined masks | Δ | Refiner ms / frame |
+|---|---:|---:|---:|---:|
+| YOLO26m-seg best recipe, 5 seeds | 18.94 ± 0.31 | **23.62 ± 0.39** | **+4.68** (+4.43 to +4.98, every seed) | ≈ 11.5 |
+| Same, refiner seeds 1 / 2 (YOLO26m seed 0) | 19.18 | 23.33 / 23.98 | +4.15 / +4.80 | |
+| Ensemble: 5 YOLO26m seeds + l + x, + flip TTA (14 passes) | 21.91 | **25.58** | +3.67 | ≈ 35 |
+
+Per class (YOLO26m, 5-seed means): fence 8.27 → 10.04, gantry-sign 19.39 → 21.90, light 25.43 → 34.76, traffic 22.69 → 27.80. Mask mAP50 goes from 53.4 to 57.0.
+
+### Findings
+
+1. **The refiner is the largest single gain since the stride-2 head: +4.7 mask on every detector seed, from a 1.9 M-parameter model trained in 4 minutes.**
+   - One detector plus the refiner (23.6, ≈ 18 ms per frame) beats the best 14-pass ensemble without it (21.9, ≈ 109 ms).
+   - Refiner training seeds change the result by ±0.3.
+2. **Gains stack with ensembling, but less:** +3.7 on the ensemble's boxes, 25.58 overall, the best number measured. Ensembling has already fixed part of the mask error the refiner targets.
+3. **Every class gains; light and traffic poles gain most (+9.3, +5.1).** Fence poles gain least (+1.8). Their remaining error is mostly in detection (box AP 12.3, 5-seed mean, Ultralytics scorer), not in the mask.
+4. **What it does not change:** the detections, so box mAP is untouched. The perfect-mask ceiling on the same boxes (≈ 59) is still far above 23.6: the refiner recovers ≈ 12% of that gap.
