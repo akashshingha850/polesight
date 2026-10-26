@@ -44,10 +44,11 @@ Status of the PoleSight fusion and mask-head work, what a paper still needs, and
 
 - [x] Larger YOLO26 at the best recipe: `yolo26l-seg` 18.70, `yolo26x-seg` (batch 8) 18.44 vs `yolo26m-seg` 19.18 (seed 0). No gain; no more seeds.
 - [x] Non-YOLO screen: Mask2Former R50 14.68 ± 0.33 (3 seeds); RF-DETR-Seg Medium 8.34 at its stock 432² (1.88 with an aspect-preserving resize).
-- [ ] RF-DETR-Seg Medium at 1008² (frame width kept): running.
+- [x] RF-DETR-Seg Medium at 1008²: **22.61 mask / 38.3 box** (seed 0), the best single model; seeds 1–2 running.
 - [x] Test-time: flip TTA +0.72 on every seed; ensembles up to 21.91 (5 m seeds + l + x, with flips, 14 passes) vs 18.94 single.
 - [x] Second-stage crop refiner (experiment 15): a 1.9 M U-Net on upsampled box crops, trained on jittered GT boxes (no out-of-fold runs). Test: YOLO26m 18.94 → **23.62 ± 0.39** (+4.68, every seed); best ensemble 21.91 → **25.58**.
-- [ ] Refiner on RF-DETR-Seg 1008² boxes (best validation box mAP, poor masks).
+- [x] Refiner on RF-DETR-Seg 1008² boxes: 22.61 → 25.35 (seed 0).
+- [ ] RF-DETR-Seg Large / at higher resolution; cross-framework box fusion (RF-DETR + YOLO ensemble) before the refiner.
 - [ ] Refiner follow-ups: feed the detector's soft mask as an input (needs out-of-fold detector runs), refiner ensembles, route CV of the refiner.
 
 ## Step 4: external validity (1–2 weeks)

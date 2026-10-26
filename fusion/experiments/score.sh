@@ -122,6 +122,11 @@ done
 run 15 $PY fusion/refine_eval.py --refiner fusion/runs_refiner/refiner_w32_st3000_s0 --split test --tag refiner_test \
     --runs $(for s in 0 1 2 3 4; do r m $s; done) "yolo26mlx-seg_IRI-mr1-p2-bc-ens7tta_1024_s0=${E7%+}" \
     --dets "rfdetr_seg_medium-sq-r1008_IRI_s0=fusion/runs_rfdetr/rfdetr_seg_medium-sq-r1008_IRI_s0/test_boxes.json"
+# RF-DETR-Seg 1008 boxes: its test boxes come from its train.py; the valid split is scored on request
+RF=rfdetr_seg_medium-sq-r1008_IRI_s0
+run 15 .venv-rfdetr/bin/python fusion/rfdetr/train.py --size medium --seed 0 --square --resolution 1008 --score-split valid
+run 15 $PY fusion/refine_eval.py --refiner fusion/runs_refiner/refiner_w32_st3000_s0 --split val --tag refiner_val_rfdetr \
+    --dets "$RF=fusion/runs_rfdetr/$RF/valid_boxes.json"
 for s in 1 2; do
     run 15 $PY fusion/refine_eval.py --refiner fusion/runs_refiner/refiner_w32_st3000_s$s --split test --runs "$(r m 0)" --tag refiner_test_r$s
 done

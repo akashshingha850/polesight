@@ -21,3 +21,6 @@ JOBS.append(rfdetr("medium", 0, square=True))
 # the 1024-px frame width; 1008x1008 keeps the width (mask cells ~4 px, as YOLO's stock grid).
 # Batch 16 runs out of memory at 1008, so it uses RF-DETR's published 4 x 4 accumulation (same effective batch).
 JOBS.append(rfdetr("medium", 0, square=True, resolution=1008, batch=4, accum=4))
+# 1008x1008 scores 22.61 mask / 38.27 box on test (24.13 / 39.43 on valid; RF-DETR's own validation mask
+# metric reads ~9 and is not comparable), the best single model: seeds 1-2, one per GPU.
+JOBS += [rfdetr("medium", s, square=True, resolution=1008, batch=4, accum=4) for s in (1, 2)]

@@ -77,15 +77,21 @@ def main() -> None:
         name, _, path = spec.partition("=")
         gt = cn.gt_dataset(fe.DATA / a.layout / split_dir)
         d = json.loads(Path(path).read_text())
-        records = [{"file": im["file_name"], "hw": (im["height"], im["width"]),
-                    "boxes": np.asarray(d[im["file_name"]]["boxes"], np.float32).reshape(-1, 4),
-                    "cls": np.asarray(d[im["file_name"]]["cls"], int), "conf": np.asarray(d[im["file_name"]]["conf"])}
-                   for im in gt["images"]]
+        records, dropped = [], 0
+        for im in gt["images"]:
+            r = d[im["file_name"]]
+            keep = np.asarray(r["cls"], int) < len(cn.CLASSES)  # RF-DETR also emits a class id 4 that no category has
+            dropped += int((~keep).sum())                       # (pycocotools ignores those detections anyway)
+            records.append({"file": im["file_name"], "hw": (im["height"], im["width"]),
+                            "boxes": np.asarray(r["boxes"], np.float32).reshape(-1, 4)[keep],
+                            "cls": np.asarray(r["cls"], int)[keep], "conf": np.asarray(r["conf"])[keep]})
         refined, ms = refine(records, model, a.layout, split_dir, dev)
         ref = cn.coco_map(gt, cnc.coco_dets(refined, gt))["segm"]
         rows.append({"run": name, "members": [path], "split": a.split, "refiner": str(a.refiner), "detector": None,
-                     "refined": ref, "refiner_ms_per_image": ms, "n_dets": int(sum(len(r["cls"]) for r in records))})
-        print(f"{name} [{a.split}]: refined {ref['mAP50-95'] * 100:.2f}; refiner {ms:.1f} ms/frame", flush=True)
+                     "refined": ref, "refiner_ms_per_image": ms, "n_dets": int(sum(len(r["cls"]) for r in records)),
+                     "dropped_unknown_class": dropped})
+        print(f"{name} [{a.split}]: refined {ref['mAP50-95'] * 100:.2f}; refiner {ms:.1f} ms/frame "
+              f"({dropped} detections with an unknown class dropped)", flush=True)
     for spec in a.runs:
         name, members, records, _, gt = cnc.record(spec, a.split)
         base = cn.coco_map(gt, cnc.coco_dets(records, gt))["segm"]

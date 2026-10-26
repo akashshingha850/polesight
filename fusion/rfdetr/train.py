@@ -62,7 +62,8 @@ def model_class(size: str):
                             "large": "RFDETRSegLarge", "xlarge": "RFDETRSegXLarge"}[size])
 
 
-def evaluate(checkpoint: Path, size: str, layout: str, out: Path, square: bool = False, resolution: int | None = None) -> dict:
+def evaluate(checkpoint: Path, size: str, layout: str, out: Path, square: bool = False, resolution: int | None = None,
+             split: str = "test") -> dict:
     import numpy as np
     import torch
     from PIL import Image
@@ -71,7 +72,7 @@ def evaluate(checkpoint: Path, size: str, layout: str, out: Path, square: bool =
 
     res_kw = {"resolution": resolution} if resolution else {}
     model = model_class(size)(pretrain_weights=str(checkpoint), **res_kw)
-    split = ROOT / "fusion" / "data" / layout / "test"
+    split_name, split = split, ROOT / "fusion" / "data" / layout / split
     gt = cn.gt_dataset(split)
     load = lambda im: Image.open(split / "images" / im["file_name"]).convert("RGB")  # noqa: E731
     shape = None if square else SHAPE  # None = the model's square training resolution
@@ -92,11 +93,11 @@ def evaluate(checkpoint: Path, size: str, layout: str, out: Path, square: bool =
                          "score": float(s), "bbox": [float(b[0]), float(b[1]), float(b[2] - b[0]), float(b[3] - b[1])]})
     res = cn.coco_map(gt, dets)
     params = sum(p.numel() for p in model.model.model.parameters()) / 1e6
-    rec = {"checkpoint": str(checkpoint), "size": size, "shape": shape or "square",  "n_images": len(gt["images"]), "n_dets": len(dets),
+    rec = {"split": split_name, "checkpoint": str(checkpoint), "size": size, "shape": shape or "square",  "n_images": len(gt["images"]), "n_dets": len(dets),
            "mask": res["segm"], "box": res.get("bbox"), "ms_per_image": 1000 * t / len(gt["images"]), "params_M": params}
     out.write_text(json.dumps(rec, indent=2) + "\n")
     # the native-frame detections (no masks), for second-stage refiners (fusion/refine_eval.py --dets)
-    (out.parent / "test_boxes.json").write_text(json.dumps(boxes) + "\n")
+    (out.parent / f"{split_name}_boxes.json").write_text(json.dumps(boxes) + "\n")
     print(f"{out.parent.name}: mask {res['segm']['mAP50-95'] * 100:.2f} box {res['bbox']['mAP50-95'] * 100:.2f} "
           f"(pycocotools, native GT)")
     return rec
@@ -115,11 +116,17 @@ def main() -> None:
                     help="RF-DETR's stock square resize and scale jitter (control for the aspect-preserving default; name -sq)")
     ap.add_argument("--resolution", type=int, help="square training / prediction side (default: the size's own, e.g. 432; "
                     "name -r<n>); 1008 keeps the 1024-px frame width, divisible by patch 12 x 2 windows")
+    ap.add_argument("--score-split", choices=["valid", "test"],
+                    help="only score the trained run on this split -> eval_native_<split>.json and <split>_boxes.json")
     ap.add_argument("--work-dir", help="override the run directory (smoke tests only)")
     a = ap.parse_args()
     os.environ.setdefault("CUDA_VISIBLE_DEVICES", a.device)
     name = f"rfdetr_seg_{a.size}{'-sq' if a.square else ''}{f'-r{a.resolution}' if a.resolution else ''}_{a.layout}_s{a.seed}"
     work = Path(a.work_dir) if a.work_dir else ROOT / "fusion" / "runs_rfdetr" / name
+    if a.score_split:
+        evaluate(work / "checkpoint_best_total.pth", a.size, a.layout, work / f"eval_native_{a.score_split}.json",
+                 square=a.square, resolution=a.resolution, split=a.score_split)
+        return
     if (work / "eval_native.json").exists():
         print(f"[skip] {name}: already done")
         return

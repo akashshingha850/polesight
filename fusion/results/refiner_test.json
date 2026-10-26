@@ -1,5 +1,27 @@
 [
   {
+    "run": "rfdetr_seg_medium-sq-r1008_IRI_s0",
+    "members": [
+      "fusion/runs_rfdetr/rfdetr_seg_medium-sq-r1008_IRI_s0/test_boxes.json"
+    ],
+    "split": "test",
+    "refiner": "fusion/runs_refiner/refiner_w32_st3000_s0",
+    "detector": null,
+    "refined": {
+      "mAP50-95": 0.2535464658655036,
+      "mAP50": 0.6188752367321416,
+      "per_class": {
+        "fence_pole": 0.11974532645482881,
+        "gantry_sign_pole": 0.24898917986998068,
+        "light_pole": 0.3400702962158323,
+        "traffic_pole": 0.3053810609213725
+      }
+    },
+    "refiner_ms_per_image": 196.77063521988896,
+    "n_dets": 21735,
+    "dropped_unknown_class": 65
+  },
+  {
     "run": "yolo26m-seg_IRI-mr1-p2-bc_1024_s0",
     "members": [
       "yolo26m-seg_IRI-mr1-p2-bc_1024_s0"
@@ -26,7 +48,7 @@
         "traffic_pole": 0.2814791169449767
       }
     },
-    "refiner_ms_per_image": 13.225157326514568,
+    "refiner_ms_per_image": 134.98166066790938,
     "n_dets": 6185
   },
   {
@@ -56,7 +78,7 @@
         "traffic_pole": 0.2686397940754921
       }
     },
-    "refiner_ms_per_image": 11.724076139817544,
+    "refiner_ms_per_image": 60.05397411661411,
     "n_dets": 6274
   },
   {
@@ -86,7 +108,7 @@
         "traffic_pole": 0.2789997847175223
       }
     },
-    "refiner_ms_per_image": 11.174794730790165,
+    "refiner_ms_per_image": 56.73552215646166,
     "n_dets": 6005
   },
   {
@@ -116,7 +138,7 @@
         "traffic_pole": 0.2780350043919454
       }
     },
-    "refiner_ms_per_image": 11.06685673424957,
+    "refiner_ms_per_image": 59.2730439037358,
     "n_dets": 5918
   },
   {
@@ -146,7 +168,7 @@
         "traffic_pole": 0.2830151677664033
       }
     },
-    "refiner_ms_per_image": 11.488111740952238,
+    "refiner_ms_per_image": 16.97200153945783,
     "n_dets": 6340
   },
   {
@@ -189,7 +211,7 @@
         "traffic_pole": 0.30004578215726685
       }
     },
-    "refiner_ms_per_image": 34.712566148250474,
+    "refiner_ms_per_image": 185.03873501348932,
     "n_dets": 19770
   }
 ]

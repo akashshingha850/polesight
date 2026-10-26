@@ -4,7 +4,7 @@ Code and results for fusing the two registered PoleSight renderings, `intensity_
 
 **Question.** Does a model that sees both renderings beat the better single-modality model (range), under identical training, resolution and augmentation?
 
-**Status.** Best model so far: **yolo26m-seg, early fusion `IRI`, 1024 px, stride-2 P2 prototype head, full-resolution mask targets with the box-cropped loss: 19.43 ± 0.31 native mask mAP50-95 over 5 seeds** (yolo11m-seg: 18.88 ± 0.44). **Across held-out routes (5-fold route CV, 2 seeds) every arm drops to ≈ 10–11; the mask-head gain shrinks to +0.61 / +0.74 (significant), and intensity's fence-pole gain (+1.6 to +1.8) holds**; see [Route-grouped cross-validation](#route-grouped-cross-validation-experiment-10). **A second-stage mask refiner on its boxes raises this to 23.62 ± 0.39 (pycocotools; +4.7 on every seed), and 25.58 on a 7-model ensemble's boxes; see [Mask refiner](#mask-refiner-experiment-15).** **On the same pycocotools scorer it beats Mask R-CNN + PointRend (13.3) and RTMDet-Ins-m (4.5) at under half their latency, and the head's default width and box-crop grid hold up under ablation**; see [Baselines and ablations](#baselines-and-ablations-experiment-12). At the best recipe on the released split, the intensity channel's overall gain over range only is not significant (+0.6 / +0.8); it still helps fence poles (see [Five seeds, fusion at the best recipe](#five-seeds-fusion-at-the-best-recipe-metric-check-experiment-09)). The 640-px range-only baseline (mask_ratio 4) scores 3.9 on the same native metric; see [YOLO26 with the stride-2 head](#yolo26-with-the-stride-2-head-experiment-08). Every experiment is reproducible from [experiments/](experiments/) and [Reproduce](#reproduce). What a paper still needs, and the research backlog: [ROADMAP.md](ROADMAP.md). The sections below are in chronological order. The first ones (640 px, Ultralytics' coarse mask grid) are kept as run, and later sections say where they are superseded. Earlier status: Complete for `yolo11m-seg` at 640 px, 3 seeds: Stage 1 (single-modality controls, early fusion, late fusion) and Stage 2 (two-stream mid fusion and its control). Full tables with bootstrap intervals: [results/results_yolo11m-seg_640.md](results/results_yolo11m-seg_640.md) (numbers in [.json](results/results_yolo11m-seg_640.json)). Not yet run: native 1024 px, other model scales. **The same ladder was re-run with `yolo26m-seg`** (see [YOLO26m-seg vs YOLO11m-seg](#yolo26m-seg-vs-yolo11m-seg); tables in [results/compare_640.md](results/compare_640.md)). **A second-pass analysis, [ANALYSIS.md](ANALYSIS.md), qualifies findings 1–2 below** (the mid-vs-early ranking depends on the mask scoring grid; `fence_pole` is confounded with one route) and ranks the next steps.
+**Status.** Best model so far: **yolo26m-seg, early fusion `IRI`, 1024 px, stride-2 P2 prototype head, full-resolution mask targets with the box-cropped loss: 19.43 ± 0.31 native mask mAP50-95 over 5 seeds** (yolo11m-seg: 18.88 ± 0.44). **Across held-out routes (5-fold route CV, 2 seeds) every arm drops to ≈ 10–11; the mask-head gain shrinks to +0.61 / +0.74 (significant), and intensity's fence-pole gain (+1.6 to +1.8) holds**; see [Route-grouped cross-validation](#route-grouped-cross-validation-experiment-10). **A second-stage mask refiner on its boxes raises this to 23.62 ± 0.39 (pycocotools; +4.7 on every seed), and 25.58 on a 7-model ensemble's boxes; see [Mask refiner](#mask-refiner-experiment-15). The strongest single model is RF-DETR-Seg at 1008² (22.61, seed 0; 25.35 with the refiner); see [Model screen](#model-screen-experiments-1314).** **On the same pycocotools scorer it beats Mask R-CNN + PointRend (13.3) and RTMDet-Ins-m (4.5) at under half their latency, and the head's default width and box-crop grid hold up under ablation**; see [Baselines and ablations](#baselines-and-ablations-experiment-12). At the best recipe on the released split, the intensity channel's overall gain over range only is not significant (+0.6 / +0.8); it still helps fence poles (see [Five seeds, fusion at the best recipe](#five-seeds-fusion-at-the-best-recipe-metric-check-experiment-09)). The 640-px range-only baseline (mask_ratio 4) scores 3.9 on the same native metric; see [YOLO26 with the stride-2 head](#yolo26-with-the-stride-2-head-experiment-08). Every experiment is reproducible from [experiments/](experiments/) and [Reproduce](#reproduce). What a paper still needs, and the research backlog: [ROADMAP.md](ROADMAP.md). The sections below are in chronological order. The first ones (640 px, Ultralytics' coarse mask grid) are kept as run, and later sections say where they are superseded. Earlier status: Complete for `yolo11m-seg` at 640 px, 3 seeds: Stage 1 (single-modality controls, early fusion, late fusion) and Stage 2 (two-stream mid fusion and its control). Full tables with bootstrap intervals: [results/results_yolo11m-seg_640.md](results/results_yolo11m-seg_640.md) (numbers in [.json](results/results_yolo11m-seg_640.json)). Not yet run: native 1024 px, other model scales. **The same ladder was re-run with `yolo26m-seg`** (see [YOLO26m-seg vs YOLO11m-seg](#yolo26m-seg-vs-yolo11m-seg); tables in [results/compare_640.md](results/compare_640.md)). **A second-pass analysis, [ANALYSIS.md](ANALYSIS.md), qualifies findings 1–2 below** (the mid-vs-early ranking depends on the mask scoring grid; `fence_pole` is confounded with one route) and ranks the next steps.
 
 ## Model
 
@@ -763,7 +763,7 @@ Goal: the best model on the **unchanged** dataset, splits and labels. Only the m
 | Mask2Former R50 | 3 | 14.68 ± 0.33 | 26.0 | 14.52 / 15.05 / 14.45; fence 6.7 (PointRend 1.5) |
 | RF-DETR-Seg Medium, aspect-preserving 1333×167 | 1 | 1.88 | 11.5 | own validation box 6.5: the change breaks the model |
 | RF-DETR-Seg Medium, stock square 432² | 1 | 8.34 | 28.5 | one stride-4 mask cell spans 9.5 px of frame width |
-| RF-DETR-Seg Medium, stock square 1008² (4 × 4 accumulation) | 1 | pending | | keeps the frame width; batch 16 ran out of memory |
+| **RF-DETR-Seg Medium, stock square 1008² (4 × 4 accumulation)** | 1 | **22.61** | **38.3** | valid 24.13 / 39.4; keeps the frame width; batch 16 ran out of memory; 3.3 h; seeds 1–2 running |
 
 **Test-time combinations** (YOLO26 best recipe checkpoints):
 
@@ -780,10 +780,16 @@ Goal: the best model on the **unchanged** dataset, splits and labels. Only the m
 ### Findings
 
 1. **A larger single model does not help the masks.** YOLO26-l and -x improve box mAP slightly (32.9–33.2 vs ≈ 32.7) but score 18.70 and 18.44 against 19.18 for YOLO26-m on the same seed. Model capacity is not the bottleneck, consistent with the mask-resolution findings.
-2. **No non-YOLO model comes close.**
-   - Mask2Former, the strongest, scores 14.7: above PointRend (13.3), below the stock YOLO26 head (16.2). It also produces masks at stride 4.
-   - RF-DETR-Seg detects reasonably (box 28.5) but its stock 432² square resize leaves masks far too coarse (8.3).
-   - Keeping the frame aspect ratio breaks its pretrained windowed backbone (1.9 mask, 11.5 box).
+2. **RF-DETR-Seg at 1008² is the strongest single model: 22.61 mask and 38.3 box, against 18.94 / ≈ 32.7 for YOLO26-m with the stride-2 head (seed 0; seeds 1–2 running).**
+   - The input resolution decides it:
+     - At its stock 432², one stride-4 mask cell spans 9.5 px of frame width, and it scores 8.3.
+     - At 1008² the frame width is kept (cells ≈ 4 px).
+     - The 8× vertical stretch of the 1024×128 frame does not hurt, while keeping the aspect ratio breaks its pretrained windowed backbone (1.9 mask, 11.5 box).
+   - Its box mAP (38.3, pycocotools) is ≈ 5–6 above YOLO26-m's (≈ 32.7, Ultralytics' scorer, so only roughly comparable): a larger detector gain than any change measured here. A plausible reason is its DINOv2-based backbone, pretrained on far more data, on a 870-frame training set; this was not isolated.
+   - **RF-DETR's own validation mask metric is not comparable:** it read ≈ 9 during training, while our scorer gives 24.13 on the same valid split. Box metrics agree (39.4 ours, 40.1 theirs), so RF-DETR's mask evaluation does not score at the native frame. RF-DETR picked its checkpoint (`checkpoint_best_total.pth`, the better of its regular and EMA weights) by its own validation mAP; only our scorer's numbers are reported.
+   - It emits a few detections with class id 4, which no category has (65 of 21,800 on test). pycocotools ignores them, and `refine_eval.py` drops them.
+   - Cost: 35.4 M parameters, 12–25 ms per frame (fp32, not optimised).
+   - Mask2Former (14.7) and PointRend (13.3) stay below even the stock YOLO26 head (16.2).
 3. **Test-time combination is the largest gain on the unchanged dataset: up to +3.0 mask, with no retraining.**
    - Flip TTA alone gives +0.72 on every seed at 2× inference cost.
    - Ensembles give +1.5 (3 members) to +2.4 (7 members). Mixing model sizes helps a little more than adding seeds of one size.
@@ -824,6 +830,7 @@ The wider and longer variants are within ≈ 0.2 of the chosen recipe, so the si
 | YOLO26m-seg best recipe, 5 seeds | 18.94 ± 0.31 | **23.62 ± 0.39** | **+4.68** (+4.43 to +4.98, every seed) | ≈ 11.5 |
 | Same, refiner seeds 1 / 2 (YOLO26m seed 0) | 19.18 | 23.33 / 23.98 | +4.15 / +4.80 | |
 | Ensemble: 5 YOLO26m seeds + l + x, + flip TTA (14 passes) | 21.91 | **25.58** | +3.67 | ≈ 35 |
+| RF-DETR-Seg Medium 1008², seed 0 (valid: 24.13 → 26.26) | 22.61 | **25.35** | +2.74 | ≈ 36 (200 detections a frame) |
 
 Per class (YOLO26m, 5-seed means): fence 8.27 → 10.04, gantry-sign 19.39 → 21.90, light 25.43 → 34.76, traffic 22.69 → 27.80. Mask mAP50 goes from 53.4 to 57.0.
 
@@ -832,6 +839,9 @@ Per class (YOLO26m, 5-seed means): fence 8.27 → 10.04, gantry-sign 19.39 → 2
 1. **The refiner is the largest single gain since the stride-2 head: +4.7 mask on every detector seed, from a 1.9 M-parameter model trained in 4 minutes.**
    - One detector plus the refiner (23.6, ≈ 18 ms per frame) beats the best 14-pass ensemble without it (21.9, ≈ 109 ms).
    - Refiner training seeds change the result by ±0.3.
-2. **Gains stack with ensembling, but less:** +3.7 on the ensemble's boxes, 25.58 overall, the best number measured. Ensembling has already fixed part of the mask error the refiner targets.
+2. **Gains stack with stronger detectors, but less:**
+   - +3.7 on the ensemble's boxes (25.58, the best number measured).
+   - +2.7 on RF-DETR-Seg's boxes (25.35 from one model).
+   - Better first-stage masks leave less for the refiner to fix. The refiner was trained once, without any detector, and transfers to RF-DETR's boxes unchanged.
 3. **Every class gains; light and traffic poles gain most (+9.3, +5.1).** Fence poles gain least (+1.8). Their remaining error is mostly in detection (box AP 12.3, 5-seed mean, Ultralytics scorer), not in the mask.
 4. **What it does not change:** the detections, so box mAP is untouched. The perfect-mask ceiling on the same boxes (≈ 59) is still far above 23.6: the refiner recovers ≈ 12% of that gap.
