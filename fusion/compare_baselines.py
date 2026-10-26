@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""Baselines vs YOLO, and the mask-head ablations, on one metric (experiment 12).
+"""Baselines vs YOLO, and the mask-head ablations, on one metric (experiments 12-14).
 
 Every model is scored by the official COCO evaluation (pycocotools, segm, maxDets 300) against the same
 native-resolution ground truth (``coco_native.py``):
 
     YOLO runs           fusion/check_native_coco.py --tag <...>  -> results/<tag>.json
     MMDetection runs    fusion/mmdet/train.py -> runs_mmdet/<config>_s<seed>/eval_native.json
+    RF-DETR runs        fusion/rfdetr/train.py -> runs_rfdetr/rfdetr_seg_<size>_<layout>_s<seed>/eval_native.json
 
 This script aggregates them (mean ± std over seeds, per class) and adds a cost table: parameters and
 batch-1 end-to-end latency on the 109 test frames (pre-processing, network and mask post-processing,
-fp32, GPU synchronised). YOLO latency is measured here with ``YOLO.predict``; MMDetection latency is
-measured by ``eval_native.py`` with ``inference_detector``. Writes ``results/baselines_ablations.{md,json}``.
+fp32, GPU synchronised). An
+ensemble's latency is the sum of its members' passes (WBF itself is not timed); its parameters count each
+distinct checkpoint once. YOLO latency is measured here with ``YOLO.predict``; MMDetection latency is
+measured by ``eval_native.py`` with ``inference_detector``, RF-DETR by ``rfdetr/train.py`` with ``predict``. Writes ``results/baselines_ablations.{md,json}``.
 
     python fusion/compare_baselines.py --yolo coco_yolo_headline coco_yolo_ablations
 """
@@ -32,10 +35,23 @@ CLASSES = ["fence_pole", "gantry_sign_pole", "light_pole", "traffic_pole"]
 LABELS = {  # cell -> row label, in table order
     "mmdet:pointrend_r50_iri": "Mask R-CNN R50-FPN + PointRend (MMDetection)",
     "mmdet:rtmdet_ins_m_iri": "RTMDet-Ins-m (MMDetection)",
+    "mmdet:mask2former_r50_iri": "Mask2Former R50 (MMDetection)",
+    "rfdetr:seg_medium_IRI": "RF-DETR-Seg Medium",
+    "rfdetr:seg_medium-sq_IRI": "RF-DETR-Seg Medium, stock square resize",
+    "rfdetr:seg_medium-sq-r1008_IRI": "RF-DETR-Seg Medium, stock square resize at 1008",
     "yolo11m-seg_IRI-mr2_1024": "YOLO11m-seg, stock head",
     "yolo26m-seg_IRI-mr2_1024": "YOLO26m-seg, stock head",
     "yolo11m-seg_IRI-mr1-p2-bc_1024": "YOLO11m-seg, best recipe",
     "yolo26m-seg_IRI-mr1-p2-bc_1024": "YOLO26m-seg, best recipe",
+    "yolo26l-seg_IRI-mr1-p2-bc_1024": "YOLO26l-seg, best recipe",
+    "yolo26x-seg_IRI-mr1-p2-bc_1024": "YOLO26x-seg, best recipe (batch 8)",
+    "yolo26m-seg_IRI-mr1-p2-bc-ens3_1024": "Ensemble: 3 YOLO26m seeds (WBF; 2 seed subsets)",
+    "yolo26m-seg_IRI-mr1-p2-bc-ens5_1024": "Ensemble: 5 YOLO26m seeds (WBF)",
+    "yolo26mlx-seg_IRI-mr1-p2-bc-ens3_1024": "Ensemble: YOLO26 m + l + x (WBF; 2 m seeds)",
+    "yolo26mlx-seg_IRI-mr1-p2-bc-ens7_1024": "Ensemble: 5 YOLO26m seeds + l + x (WBF)",
+    "yolo26m-seg_IRI-mr1-p2-bc-tta_1024": "YOLO26m-seg best recipe + flip TTA",
+    "yolo26m-seg_IRI-mr1-p2-bc-ens5tta_1024": "Ensemble: 5 YOLO26m seeds, + flip TTA",
+    "yolo26mlx-seg_IRI-mr1-p2-bc-ens7tta_1024": "Ensemble: 5 YOLO26m seeds + l + x, + flip TTA",
     "yolo26m-seg_IRI-mr1-p2-w64-bc_1024": "  ablation: stride-2 stage width 64 (default 128)",
     "yolo26m-seg_IRI-mr1-p2-w256-bc_1024": "  ablation: stride-2 stage width 256",
     "yolo26m-seg_IRI-mr1-p2-bc-g24_1024": "  ablation: box-crop grid 24 (default 48)",
@@ -51,11 +67,14 @@ def collect(yolo_tags: list[str]) -> dict:
             cell, seed = r["run"].rsplit("_s", 1)
             cell = cell.replace("-bf16", "")  # a bf16 rerun of a collapsed fp16 run belongs to the same arm
             cells[cell].append({"bf16": "-bf16" in r["run"],"seed": int(seed), "mask": r["coco_mAP50-95"] * 100, "mask50": r["coco_mAP50"] * 100,
-                                "per_class": {c: v * 100 for c, v in r["coco_per_class"].items()}, "run": r["run"]})
-    for f in sorted((ROOT / "fusion" / "runs_mmdet").glob("*_s*/eval_native.json")):
+                                "per_class": {c: v * 100 for c, v in r["coco_per_class"].items()}, "run": r["run"],
+                                "members": r.get("members", [r["run"]])})
+    other = [("mmdet", f, f.parent.name) for f in (ROOT / "fusion" / "runs_mmdet").glob("*_s*/eval_native.json")]
+    other += [("rfdetr", f, f.parent.name.removeprefix("rfdetr_")) for f in (ROOT / "fusion" / "runs_rfdetr").glob("*_s*/eval_native.json")]
+    for fw, f, name in sorted(other):
         r = json.loads(f.read_text())
-        cfg, seed = f.parent.name.rsplit("_s", 1)
-        cells[f"mmdet:{cfg}"].append({"seed": int(seed), "mask": r["mask"]["mAP50-95"] * 100, "mask50": r["mask"]["mAP50"] * 100,
+        cfg, seed = name.rsplit("_s", 1)
+        cells[f"{fw}:{cfg}"].append({"seed": int(seed), "mask": r["mask"]["mAP50-95"] * 100, "mask50": r["mask"]["mAP50"] * 100,
                                       "per_class": {c: v * 100 for c, v in r["mask"]["per_class"].items()},
                                       "box": r["box"]["mAP50-95"] * 100 if r.get("box") else None,
                                       "ms": r["ms_per_image"], "params_M": r["params_M"]})
@@ -89,15 +108,23 @@ def yolo_cost(run: str, device: str = "0") -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--yolo", nargs="+", default=["coco_yolo_headline", "coco_yolo_ablations"],
+    ap.add_argument("--yolo", nargs="+", default=["coco_yolo_headline", "coco_yolo_ablations", "coco_yolo_scale",
+                                                  "coco_yolo_ensembles", "coco_yolo_ensembles2", "coco_yolo_tta", "coco_yolo_tta2"],
                     help="check_native_coco.py result tags to read (missing ones are skipped)")
     ap.add_argument("--no-latency", action="store_true", help="skip the YOLO latency measurement")
     a = ap.parse_args()
     cells = collect([t for t in a.yolo if (OUT / f"{t}.json").exists()])
     if not a.no_latency:
+        cache = {}
         for cell, v in cells.items():
-            if not cell.startswith("mmdet:"):
-                cost = yolo_cost(v[0]["run"])
+            if ":" not in cell:  # MMDetection / RF-DETR latency comes from their eval_native.json
+                # an ensemble runs its members one after another: its cost is the sum of theirs
+                runs = [m.removesuffix("@flip") for m in v[0]["members"]]  # a flipped pass costs one more forward
+                for m in runs:
+                    if m not in cache:
+                        cache[m] = yolo_cost(m)
+                # latency counts every forward pass; parameters count each distinct checkpoint once
+                cost = {"ms": sum(cache[m]["ms"] for m in runs), "params_M": sum(cache[m]["params_M"] for m in set(runs))}
                 for x in v:
                     x.update(cost)
     ms = lambda xs: (float(np.mean(xs)), float(np.std(xs, ddof=1)) if len(xs) > 1 else 0.0)  # noqa: E731

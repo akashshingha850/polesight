@@ -93,3 +93,24 @@ A=""; for arm in IRI-mr1-p2-w64-bc IRI-mr1-p2-w256-bc; do for s in 0 1 2; do A="
 A="$A yolo26m-seg_IRI-mr1-p2-bc-g24_1024_s0 yolo26m-seg_IRI-mr1-p2-bc-g24-bf16_1024_s1 yolo26m-seg_IRI-mr1-p2-bc-g24_1024_s2"
 run 12 $PY fusion/check_native_coco.py --runs $A --tag coco_yolo_ablations
 run 12 $PY fusion/compare_baselines.py --yolo coco_yolo_headline coco_yolo_ablations   # MMDetection evals come from fusion/mmdet/train.py
+
+# 13-14  Model screen on the unchanged dataset: larger YOLO26 at the best recipe; Mask2Former and RF-DETR-Seg
+#        (MMDetection / RF-DETR evals come from their train.py; compare_baselines.py collects them)
+run 13 $PY fusion/check_native_coco.py --runs yolo26l-seg_IRI-mr1-p2-bc_1024_s0 yolo26x-seg_IRI-mr1-p2-bc_1024_s0 --tag coco_yolo_scale
+# Test-time ensembles of existing checkpoints (WBF with mask averaging, fuse_eval.py): <name>=<run>+<run>+...
+r() { echo "yolo26$1-seg_IRI-mr1-p2-bc_1024_s$2"; }
+run 13 $PY fusion/check_native_coco.py --tag coco_yolo_ensembles \
+    --runs "yolo26m-seg_IRI-mr1-p2-bc-ens5_1024_s0=$(r m 0)+$(r m 1)+$(r m 2)+$(r m 3)+$(r m 4)" \
+           "yolo26m-seg_IRI-mr1-p2-bc-ens3_1024_s0=$(r m 0)+$(r m 1)+$(r m 2)" \
+           "yolo26mlx-seg_IRI-mr1-p2-bc-ens3_1024_s0=$(r m 0)+$(r l 0)+$(r x 0)"
+run 13 $PY fusion/check_native_coco.py --tag coco_yolo_ensembles2 \
+    --runs "yolo26m-seg_IRI-mr1-p2-bc-ens3_1024_s1=$(r m 2)+$(r m 3)+$(r m 4)" \
+           "yolo26mlx-seg_IRI-mr1-p2-bc-ens7_1024_s0=$(r m 0)+$(r m 1)+$(r m 2)+$(r m 3)+$(r m 4)+$(r l 0)+$(r x 0)" \
+           "yolo26mlx-seg_IRI-mr1-p2-bc-ens3_1024_s1=$(r m 1)+$(r l 0)+$(r x 0)"
+# Flip test-time augmentation: <run>@flip sees the flipped frames, fused with the unflipped pass
+T=(); for s in 0 1 2 3 4; do T+=("yolo26m-seg_IRI-mr1-p2-bc-tta_1024_s$s=$(r m $s)+$(r m $s)@flip"); done
+E5=""; for s in 0 1 2 3 4; do E5+="$(r m $s)+$(r m $s)@flip+"; done
+run 13 $PY fusion/check_native_coco.py --tag coco_yolo_tta --runs "${T[@]}" "yolo26m-seg_IRI-mr1-p2-bc-ens5tta_1024_s0=${E5%+}"
+E7="$E5"; for m in l x; do E7+="$(r $m 0)+$(r $m 0)@flip+"; done
+run 13 $PY fusion/check_native_coco.py --tag coco_yolo_tta2 --runs "yolo26mlx-seg_IRI-mr1-p2-bc-ens7tta_1024_s0=${E7%+}"
+run 13 $PY fusion/compare_baselines.py   # default tags: headline, ablations, scale, ensembles(2), tta(2)

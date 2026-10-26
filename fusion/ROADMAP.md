@@ -40,6 +40,14 @@ Status of the PoleSight fusion and mask-head work, what a paper still needs, and
 - [ ] Cost table, part 2: GFLOPs (stock 112.9 vs p2 153.6 for yolo11 at 1024×160), training memory and time.
 - [ ] **Metric section:** tolerant (1-px) AP, AP@[.25:.5], skeleton-F1, width-binned AP and the label-noise ceiling next to COCO mAP50-95. Most modes already exist in `fuse_eval.py`; skeleton-F1 and width bins do not.
 
+## Best model on the unchanged dataset (experiments 13–14, README "Model screen")
+
+- [x] Larger YOLO26 at the best recipe: `yolo26l-seg` 18.70, `yolo26x-seg` (batch 8) 18.44 vs `yolo26m-seg` 19.18 (seed 0). No gain; no more seeds.
+- [x] Non-YOLO screen: Mask2Former R50 14.68 ± 0.33 (3 seeds); RF-DETR-Seg Medium 8.34 at its stock 432² (1.88 with an aspect-preserving resize).
+- [ ] RF-DETR-Seg Medium at 1008² (frame width kept): running.
+- [x] Test-time: flip TTA +0.72 on every seed; ensembles up to 21.91 (5 m seeds + l + x, with flips, 14 passes) vs 18.94 single.
+- [ ] Second-stage crop refiner on the best detector's boxes (backlog "Crop U-Net refiner"), trained on out-of-fold predictions of the training split.
+
 ## Step 4: external validity (1–2 weeks)
 
 - [ ] **A second dataset** with thin instances. Preferably LiDAR range or intensity images (pole / sign instances); otherwise a 2D thin-object set (e.g. TTPLA power lines) to show the head is not PoleSight-specific.

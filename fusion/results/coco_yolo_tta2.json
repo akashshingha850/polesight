@@ -1,0 +1,31 @@
+[
+  {
+    "run": "yolo26mlx-seg_IRI-mr1-p2-bc-ens7tta_1024_s0",
+    "members": [
+      "yolo26m-seg_IRI-mr1-p2-bc_1024_s0",
+      "yolo26m-seg_IRI-mr1-p2-bc_1024_s0@flip",
+      "yolo26m-seg_IRI-mr1-p2-bc_1024_s1",
+      "yolo26m-seg_IRI-mr1-p2-bc_1024_s1@flip",
+      "yolo26m-seg_IRI-mr1-p2-bc_1024_s2",
+      "yolo26m-seg_IRI-mr1-p2-bc_1024_s2@flip",
+      "yolo26m-seg_IRI-mr1-p2-bc_1024_s3",
+      "yolo26m-seg_IRI-mr1-p2-bc_1024_s3@flip",
+      "yolo26m-seg_IRI-mr1-p2-bc_1024_s4",
+      "yolo26m-seg_IRI-mr1-p2-bc_1024_s4@flip",
+      "yolo26l-seg_IRI-mr1-p2-bc_1024_s0",
+      "yolo26l-seg_IRI-mr1-p2-bc_1024_s0@flip",
+      "yolo26x-seg_IRI-mr1-p2-bc_1024_s0",
+      "yolo26x-seg_IRI-mr1-p2-bc_1024_s0@flip"
+    ],
+    "native_mAP50-95": 0.21956403032242583,
+    "native_mAP50": 0.5973572673161622,
+    "coco_mAP50-95": 0.21913675561978363,
+    "coco_mAP50": 0.5950060288233974,
+    "coco_per_class": {
+      "fence_pole": 0.09969234197251468,
+      "gantry_sign_pole": 0.23199823055370106,
+      "light_pole": 0.2875066415286562,
+      "traffic_pole": 0.25734980842426236
+    }
+  }
+]

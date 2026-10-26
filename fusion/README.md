@@ -78,13 +78,14 @@ The code is split into shared modules (data, models, losses, scoring) and thin c
 | | `compare_models.py` | Side-by-side of two models' `analyze.py` results → `results/compare_<imgsz>.*` |
 | | `analyze_extra.py` | Second pass for [ANALYSIS.md](ANALYSIS.md) (640-px yolo11 ladder) |
 | | `coco_native.py` | Shared COCO tools: native-resolution ground truth as RLE (identical to `fuse_eval`'s), pycocotools segm mAP at maxDets 300. Used by `check_native_coco.py` and `mmdet/` |
-| | `compare_baselines.py` | MMDetection baselines vs YOLO cells and ablations on pycocotools, plus params and batch-1 latency → `results/baselines_ablations.*` |
+| | `compare_baselines.py` | MMDetection and RF-DETR baselines vs YOLO cells and ablations on pycocotools, plus params and batch-1 latency → `results/baselines_ablations.*` |
 | | `cv_eval.py` | Out-of-fold scoring of CV runs: pools the 5 folds (all 1,088 frames), per-fold and per-class tables, paired bootstrap → `results/route_cv_<model>.*` |
 | | `check_native_coco.py` | Cross-check of the native metric against pycocotools on the same masks → `results/native_coco_check.*` |
-| Baselines | `mmdet/` | MMDetection baselines in their own environment (`.venv-mmdet`): `export_coco.py` (COCO JSON with native RLE ground truth), `configs/` (PointRend, RTMDet-Ins-m, shared `_base_iri.py`), `train.py`, `eval_native.py` |
+| Baselines | `mmdet/` | MMDetection baselines in their own environment (`.venv-mmdet`): `export_coco.py` (COCO JSON with native RLE ground truth), `configs/` (PointRend, RTMDet-Ins-m, Mask2Former, shared `_base_iri.py`), `train.py`, `eval_native.py` |
+| | `rfdetr/train.py` | RF-DETR-Seg in its own environment (`.venv-rfdetr`): COCO dataset view over the packed images, training with an aspect-preserving resize, native scoring → `runs_rfdetr/<run>/eval_native.json` |
 | Orchestration | `run_queue.py` | Runs an experiment's jobs, one per GPU, waiting for warm-start dependencies |
 | | `experiments/jobs.py` | `Job` and the helpers that build the exact training command lines |
-| | `experiments/NN_*.py` | One job list per experiment (01–08), each docstring pointing to its README section |
+| | `experiments/NN_*.py` | One job list per experiment (01–14), each docstring pointing to its README section |
 | | `experiments/score.sh` | Every scoring command behind every file in `results/` |
 | Legacy | `run_stage1.sh`, `run_stage2.sh` | The original 640-px sweeps (same commands as `experiments/01`) |
 | Env | `env.sh` | Interpreter selection (see below) |
@@ -130,6 +131,14 @@ uv pip install --python .venv-mmdet/bin/python mmdet==3.3.0 pycocotools opencv-p
 .venv-mmdet/bin/python fusion/mmdet/export_coco.py --layout IRI       # COCO JSON (native RLE ground truth)
 ```
 
+**RF-DETR-Seg** (rfdetr 1.11.2, Apache-2.0) runs in a third environment on the main environment's PyTorch. `fusion/rfdetr/train.py` builds its dataset view from the COCO files above:
+
+```bash
+uv venv .venv-rfdetr --python 3.12
+uv pip install --python .venv-rfdetr/bin/python torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cu128
+uv pip install --python .venv-rfdetr/bin/python "rfdetr[train]==1.11.2" pycocotools==2.0.10 opencv-python-headless
+```
+
 **Training and scoring, experiment by experiment.** The runs behind the README sections from "YOLO26m-seg vs YOLO11m-seg" onward were made on 2× RTX 6000 Ada (48 GB), one job per GPU (two for the 640-px sweeps).
 
 ```bash
@@ -146,6 +155,8 @@ $PY fusion/build_cv_splits.py                                               # ro
 python fusion/run_queue.py fusion/experiments/10_route_cv.py                # 2x2 (head x modality) x 5 folds
 python fusion/run_queue.py fusion/experiments/11_route_cv_seed1.py          # route CV, seed 1
 python fusion/run_queue.py fusion/experiments/12_baselines_and_ablations.py # MMDetection baselines + head ablations
+python fusion/run_queue.py fusion/experiments/13_model_screen.py --gpus 0  # yolo26l / x at the best recipe
+python fusion/run_queue.py fusion/experiments/14_nonyolo_screen.py --gpus 1 # Mask2Former, RF-DETR-Seg
 bash fusion/experiments/score.sh                                            # all tables (or: score.sh 07)
 python fusion/run_queue.py fusion/experiments/07_box_crop_yolo11.py --list  # print a job list
 ```
@@ -154,7 +165,7 @@ python fusion/run_queue.py fusion/experiments/07_box_crop_yolo11.py --list  # pr
 - Every run uses `deterministic=True` and the seed, so a rerun on the same GPU type reproduces it. The yolo11 640-px ladder was run on an RTX 4500 Ada: the range-only baseline retrained here scores 10.03 coarse against 10.21.
 - Training uses fp16 AMP except where an arm says `-bf16`. A few runs hit fp16 NaN steps that Ultralytics recovered from; the runs that were affected are named in their README sections. Because training is deterministic, a NaN reproduces exactly: yolo26 `IRG` seed 2 at 640 px diverges at epoch 25 every time.
 - `train_fused.py` and `train_mid.py` refuse to let Ultralytics halve the batch on OOM (`no_batch_shrink`), so a run that does not fit fails instead of silently changing the recipe.
-- `fusion/data`, `fusion/runs`, `fusion/cache` and `fusion/logs` are git-ignored. `results/` holds every reported number.
+- `fusion/data`, `fusion/runs`, `fusion/runs_mmdet`, `fusion/runs_rfdetr`, `fusion/cache` and `fusion/logs` are git-ignored. `results/` holds every reported number.
 
 `env.sh` picks `.venv/bin/python` when it works. On the original machine, where the venv symlink was dangling, it fell back to a system Python 3.10 with the venv's site-packages on `PYTHONPATH` and a shim directory for `_bz2`.
 
@@ -708,3 +719,69 @@ Box mAP50-95 of the baselines on the same scorer: PointRend 25.9 ± 0.4, RTMDet 
 - **Box-crop grid 24, seed 1** collapsed silently in fp16 (72 epochs with zero validation). It was rerun in bf16 (`-bf16`, zero_val 0). The table uses the rerun, labelled in `results/baselines_ablations.md`.
 - **Latency.** `eval_native.py` was first run without warm-up, which put one RTMDet seed at 480 ms/frame. All MMDetection checkpoints were re-scored after adding a 5-frame warm-up and box mAP; the mask scores were unchanged. An earlier YOLO latency of ≈ 15 ms was measured while training jobs were running; the table uses the idle-GPU numbers.
 - **Not run.** Mask2Former / Mask DINO / RF-DETR-Seg, and the head ablations stride 2 vs 1, the P2 lateral source, the number of prototypes, and mask_ratio 1 vs 2 without the box-cropped loss. These remain in [ROADMAP.md](ROADMAP.md).
+
+## Model screen (experiments 13–14)
+
+Goal: the best model on the **unchanged** dataset, splits and labels. Only the model and its training recipe change. Every row is scored by pycocotools against the shared native ground truth, as in [Baselines and ablations](#baselines-and-ablations-experiment-12), and lands in [results/baselines_ablations.md](results/baselines_ablations.md). Jobs: [experiments/13_model_screen.py](experiments/13_model_screen.py) (GPU 0) and [experiments/14_nonyolo_screen.py](experiments/14_nonyolo_screen.py) (GPU 1); scoring: `score.sh` section 13.
+
+### Setup
+
+- **Larger YOLO26** (`yolo26l-seg`, `yolo26x-seg`) at the best recipe (IRI, 1024 px, mask_ratio 1, stride-2 P2 head, box-cropped loss), seed 0 as a screen.
+  - The stride-2 head reads its input widths from a dummy forward pass, so it fits both models unchanged.
+  - `yolo26l-seg` uses 40 GB at batch 16. `yolo26x-seg` cannot fit, so it trains at batch 8. Ultralytics still accumulates gradients to its nominal batch of 64, so the optimiser steps match; only BatchNorm sees 8 images per step. The batch is recorded in `eval.json`, not in the run name.
+- **Mask2Former R50** ([mmdet/configs/mask2former_r50_iri.py](mmdet/configs/mask2former_r50_iri.py)), COCO instance-pretrained, 3 seeds.
+  - Kept as published: AdamW lr 1e-4 at batch 16, backbone lr ×0.1, 100 queries (so the pretrained query embeddings load).
+  - Changed for the data:
+    - Native 1024×128 frames with flips, as PointRend; COCO's large-scale jitter (×0.1–2.0 on a 1024² canvas) would erase 1–3 px shafts.
+    - Batches padded to 128×1024.
+    - 100 epochs (5,300 iterations), with lr ×0.1 at epochs 80 and 95.
+- **RF-DETR-Seg Medium and Large** ([rfdetr/train.py](rfdetr/train.py); rfdetr 1.11.2, DINOv2-based, COCO-pretrained), seed 0 as a screen.
+  - Kept as published: AdamW, EMA, 100 epochs, an effective batch of 16 (run as 16 × 1 instead of the default 4 × 4).
+  - Changed, both forced by the 8:1 frames:
+    - `square_resize_div_64=False`. The default squashes each frame to a square, which shrinks pole widths 1.4–2.4×. The aspect-preserving resize scales every frame to 1333×167 (×1.30).
+    - `scale_jitter=False`. Its crop branch makes 552×552 crops of a ×4.3 upscaled frame, and a batch that mixes those with full frames fails in the mask matcher: rfdetr 1.11.2 does not pad target masks to the batch shape.
+  - Prediction runs at 168×1344, the same scale, with threshold 0.001 and the model's 200 detections.
+  - Its masks come out at stride 4 (`mask_downsample_ratio`), as Mask2Former's, so its result also tests whether a strong pretrained backbone can make up for a coarse mask grid.
+
+- **Test-time combination of existing checkpoints** (no training). Members' predictions are merged by `fuse_eval.py`'s weighted box fusion with mask averaging, the late-fusion path.
+  - A member `<run>@flip` sees horizontally flipped frames. Its boxes are mapped back as x → W − x in the network-input frame, and its prototypes are flipped back: a mask is a pixelwise weighted sum of prototypes, so this un-flips every mask exactly.
+  - Check: a flipped-only member scores 18.89 against 19.18 unflipped (seed 0), so the mapping is right; a wrong mapping would score ≈ 0.
+  - Scored by `check_native_coco.py` with ensemble specs `<name>=<run>+<run>@flip+...` (`score.sh` section 13).
+
+### Results (mask mAP50-95, pycocotools, native GT)
+
+**Single models** (reference: YOLO26m-seg best recipe, 18.94 ± 0.31 over 5 seeds; seed 0: 19.18):
+
+| Model | Seeds | Mask | Box | Notes |
+|---|---:|---:|---:|---|
+| YOLO26l-seg, best recipe | 1 | 18.70 | 33.2 | native 19.16; 2.6 h |
+| YOLO26x-seg, best recipe (batch 8) | 1 | 18.44 | 32.9 | native 18.93; 3.2 h |
+| Mask2Former R50 | 3 | 14.68 ± 0.33 | 26.0 | 14.52 / 15.05 / 14.45; fence 6.7 (PointRend 1.5) |
+| RF-DETR-Seg Medium, aspect-preserving 1333×167 | 1 | 1.88 | 11.5 | own validation box 6.5: the change breaks the model |
+| RF-DETR-Seg Medium, stock square 432² | 1 | 8.34 | 28.5 | one stride-4 mask cell spans 9.5 px of frame width |
+| RF-DETR-Seg Medium, stock square 1008² (4 × 4 accumulation) | 1 | pending | | keeps the frame width; batch 16 ran out of memory |
+
+**Test-time combinations** (YOLO26 best recipe checkpoints):
+
+| Combination | Forward passes | Mask | Δ vs single (18.94) |
+|---|---:|---:|---:|
+| Flip TTA, per seed (5 seeds) | 2 | 19.66 ± 0.31 | +0.72 (paired: +0.46 to +0.92, every seed) |
+| 3 YOLO26m seeds (0–2 / 2–4) | 3 | 20.62 / 20.34 | +1.5 |
+| YOLO26 m + l + x (m seed 0 / 1) | 3 | 21.22 / 20.76 | +2.0 |
+| 5 YOLO26m seeds | 5 | 21.00 | +2.06 |
+| 5 YOLO26m seeds + flip | 10 | 21.68 | +2.74 |
+| 5 YOLO26m seeds + l + x | 7 | 21.36 | +2.42 |
+| **5 YOLO26m seeds + l + x, + flip** | 14 | **21.91** | **+2.97** (native 21.96) |
+
+### Findings
+
+1. **A larger single model does not help the masks.** YOLO26-l and -x improve box mAP slightly (32.9–33.2 vs ≈ 32.7) but score 18.70 and 18.44 against 19.18 for YOLO26-m on the same seed. Model capacity is not the bottleneck, consistent with the mask-resolution findings.
+2. **No non-YOLO model comes close.**
+   - Mask2Former, the strongest, scores 14.7: above PointRend (13.3), below the stock YOLO26 head (16.2). It also produces masks at stride 4.
+   - RF-DETR-Seg detects reasonably (box 28.5) but its stock 432² square resize leaves masks far too coarse (8.3).
+   - Keeping the frame aspect ratio breaks its pretrained windowed backbone (1.9 mask, 11.5 box).
+3. **Test-time combination is the largest gain on the unchanged dataset: up to +3.0 mask, with no retraining.**
+   - Flip TTA alone gives +0.72 on every seed at 2× inference cost.
+   - Ensembles give +1.5 (3 members) to +2.4 (7 members). Mixing model sizes helps a little more than adding seeds of one size.
+   - Flips add +0.5 to +0.7 on top of an ensemble. Gains flatten beyond about 5 members.
+   - Cost grows linearly: the 14-pass best combination is ≈ 14× the single-model latency (see `results/baselines_ablations.md`).

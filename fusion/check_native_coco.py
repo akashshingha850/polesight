@@ -14,6 +14,12 @@ Writes ``fusion/results/native_coco_check.{md,json}``.
 
     python fusion/check_native_coco.py                                     # the headline cells
     python fusion/check_native_coco.py --runs yolo11m-seg_IRI-mr2_1024_s0  # specific runs
+
+A run can also be a named ensemble, ``<name>=<run>+<run>+...``: its members' predictions are merged by
+``fuse_eval``'s weighted box fusion with mask averaging (the late-fusion path) before scoring. Name it like
+a run (e.g. ``yolo26m-seg_IRI-mr1-p2-bc-ens5_1024_s0``) so ``compare_baselines.py`` files it as a cell.
+A member ``<run>@flip`` sees the horizontally flipped frames (flip test-time augmentation), e.g.
+``yolo26m-seg_IRI-mr1-p2-bc-tta_1024_s0=<run>+<run>@flip``.
 """
 
 from __future__ import annotations
@@ -78,20 +84,23 @@ def check_gt(records: list, gt: dict) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--runs", nargs="+", default=DEFAULT_RUNS)
+    ap.add_argument("--runs", nargs="+", default=DEFAULT_RUNS, help="run names, or <name>=<run>+<run>+... ensembles")
     ap.add_argument("--tag", default="native_coco_check", help="output file stem in fusion/results/")
     a = ap.parse_args()
     rows = []
-    for name in a.runs:
-        rec = json.loads((RUNS / name / "eval.json").read_text())
+    for spec in a.runs:
+        name, _, ens = spec.partition("=")
+        members = ens.split("+") if ens else [name]
+        runs = [m.removesuffix("@flip") for m in members]
+        rec = json.loads((RUNS / runs[0] / "eval.json").read_text())  # layout and imgsz are shared by the members
         data = fe.DATA / rec["layout"] / "data.yaml"
         RecordingValidator.records = []
-        _, s = fe.evaluate([(RUNS / name / "train" / "weights" / "best.pt", None)], data, rec["imgsz"], native=True,
-                           validator_cls=RecordingValidator)
+        _, s = fe.evaluate([(RUNS / r / "train" / "weights" / "best.pt", None, m.endswith("@flip")) for r, m in zip(runs, members)],
+                           data, rec["imgsz"], native=True, validator_cls=RecordingValidator)
         gt = cn.gt_dataset(fe.DATA / rec["layout"] / "test")
         check_gt(RecordingValidator.records, gt)  # shared COCO GT == the native GT the scorer used
         c = cn.coco_map(gt, coco_dets(RecordingValidator.records, gt))["segm"]
-        rows.append({"run": name, "native_mAP50-95": s["mask_map"], "native_mAP50": s["mask_map50"],
+        rows.append({"run": name, "members": members, "native_mAP50-95": s["mask_map"], "native_mAP50": s["mask_map50"],
                      "coco_mAP50-95": c["mAP50-95"], "coco_mAP50": c["mAP50"], "coco_per_class": c["per_class"]})
         print(f"{name}: native {s['mask_map'] * 100:.2f} / pycocotools {c['mAP50-95'] * 100:.2f}")
     OUT.mkdir(parents=True, exist_ok=True)

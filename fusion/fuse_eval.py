@@ -217,11 +217,15 @@ class FusedValidator(p2_seg.StrideAwareSegValidator):
         if len(preds) == 1 and not self.native:
             return p2_seg.StrideAwareSegValidator.postprocess(self, preds[0])
         per_model = []
-        for out in preds:
+        for out, flip in zip(preds, getattr(self, "flips", None) or [False] * len(preds)):
             # Same unpacking as SegmentationValidator.postprocess.
             proto = out[0][1] if isinstance(out[0], tuple) else out[1]
             dets = DetectionValidator.postprocess(self, out[0])
             imgsz = list(self._imgsz)  # network input size of this batch (any prototype stride)
+            if flip:  # member saw the horizontally flipped batch: map its outputs back to the original frame
+                proto = proto.flip(-1)  # a mask is a pixelwise sum of prototypes, so flipping them un-flips every mask
+                for d in dets:
+                    d["bboxes"][:, [0, 2]] = imgsz[1] - d["bboxes"][:, [2, 0]]
             per_model.append((dets, proto, imgsz))
         if len(preds) == 1:  # native scoring of a single model: binary masks at input resolution
             dets, proto, imgsz = per_model[0]
@@ -476,16 +480,18 @@ def _gt_native(pb, device):
     return torch.as_tensor(ms[idx], device=device)
 
 
-def evaluate(members: list[tuple[str, int | None]], data_yaml: str | Path, imgsz: int = 640,
+def evaluate(members: list[tuple], data_yaml: str | Path, imgsz: int = 640,
              split: str = "test", fuse: str = "wbf", class_w: np.ndarray | None = None,
              device: str = "0", batch: int = 16, native: bool = False, oracle: str | None = None,
              pad: float = 0.0, tol: int = 0, iou_thrs: tuple[float, float, int] | None = None,
              validator_cls: type | None = None) -> tuple[dict, dict]:
     """Score one or more checkpoints on ``split``.
 
-    ``members`` is a list of ``(weights, channel)``. ``channel`` picks one tensor channel of
-    the dataset image and replicates it to three (so a model trained on layout ``III`` or
-    ``RRR`` can be fed from the packed ``IRI`` dataset); ``None`` feeds the image as is.
+    ``members`` is a list of ``(weights, channel)`` or ``(weights, channel, flip)``. ``channel`` picks one
+    tensor channel of the dataset image and replicates it to three (so a model trained on layout ``III``
+    or ``RRR`` can be fed from the packed ``IRI`` dataset); ``None`` feeds the image as is. ``flip=True``
+    feeds the horizontally flipped batch and maps the member's boxes and prototypes back (flip
+    test-time augmentation: list a checkpoint twice, once flipped, and the members are fused as usual).
     Returns (per-image stats dict of lists, summary incl. the frame order).
     ``validator_cls`` substitutes a ``FusedValidator`` subclass (e.g. ``check_native_coco.py``'s,
     which records the native masks for pycocotools).
@@ -499,7 +505,8 @@ def evaluate(members: list[tuple[str, int | None]], data_yaml: str | Path, imgsz
         raise ValueError("pad, tol and iou_thrs are defined for native scoring only")
     v.fuse, v.class_w, v.native, v.oracle, v.pad, v.tol = fuse, class_w, native, oracle, pad, tol
     models = []
-    for w, _ in members:
+    v.flips = [len(mb) > 2 and bool(mb[2]) for mb in members]
+    for w, *_ in members:
         m = AutoBackend(str(w), device=select_device(device), fp16=False)
         m.eval()
         models.append(m)
@@ -520,9 +527,9 @@ def evaluate(members: list[tuple[str, int | None]], data_yaml: str | Path, imgsz
             files += [Path(f).name for f in b["im_file"]]
             b = v.preprocess(b)
             outs = []
-            for m, (_, ch) in zip(models, members):
+            for m, (_, ch, *_), flip in zip(models, members, v.flips):
                 x = b["img"] if ch is None else b["img"][:, [ch, ch, ch]]
-                outs.append(m(x))
+                outs.append(m(x.flip(-1) if flip else x))
             v.update_metrics(v.postprocess(outs), b)
     stats = {k: list(val) for k, val in v.metrics.stats.items()}
     summary = score(stats, v.names)

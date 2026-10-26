@@ -34,8 +34,12 @@ def best(model: str, arm: str, imgsz: int, seed: int) -> str:
 
 def fused(model: str, layout: str, seed: int, imgsz: int = 640, mask_ratio: int = 4, *, dice: float = 0.0,
           proto: str = "stock", box_crop: bool = False, cv_fold: int | None = None, bf16: bool = False,
-          proto_width: int = 128, box_crop_grid: int = 48, deps=()) -> Job:
-    """One ``train_fused.py`` run (single model, any packed layout)."""
+          proto_width: int = 128, box_crop_grid: int = 48, batch: int = 16, deps=()) -> Job:
+    """One ``train_fused.py`` run (single model, any packed layout).
+
+    ``batch`` is not part of the run name (recorded in eval.json): Ultralytics accumulates gradients to its
+    nominal batch of 64, so a smaller batch for a model that does not fit keeps the same optimiser steps.
+    """
     args = ["fusion/train_fused.py", "--model", model, "--layouts", layout, "--seeds", str(seed), "--imgsz", str(imgsz),
             "--mask-ratio", str(mask_ratio)]
     tag = layout + ("" if mask_ratio == 4 else f"-mr{mask_ratio}")
@@ -60,6 +64,8 @@ def fused(model: str, layout: str, seed: int, imgsz: int = 640, mask_ratio: int 
     if bf16:
         args += ["--bf16"]
         tag += "-bf16"
+    if batch != 16:
+        args += ["--batch", str(batch)]
     return Job(f"{model} {tag} {imgsz} s{seed}", args, tuple(deps))
 
 
@@ -67,6 +73,16 @@ def mmdet(config: str, seed: int) -> Job:
     """One MMDetection baseline run (fusion/mmdet/train.py) in the separate .venv-mmdet environment."""
     return Job(f"mmdet {config} s{seed}", ["fusion/mmdet/train.py", f"fusion/mmdet/configs/{config}.py", "--seed", str(seed)],
                interpreter=".venv-mmdet/bin/python")
+
+
+def rfdetr(size: str, seed: int, layout: str = "IRI", square: bool = False, resolution: int | None = None,
+           batch: int = 16, accum: int = 1) -> Job:
+    """One RF-DETR-Seg run (fusion/rfdetr/train.py) in the separate .venv-rfdetr environment (batch x accum = 16)."""
+    args = ["fusion/rfdetr/train.py", "--size", size, "--layout", layout, "--seed", str(seed)]
+    args += (["--square"] if square else []) + (["--resolution", str(resolution)] if resolution else [])
+    args += ["--batch", str(batch), "--accum", str(accum)] if accum != 1 else []
+    return Job(f"rfdetr seg-{size}{'-sq' if square else ''}{f'-r{resolution}' if resolution else ''} {layout} s{seed}", args,
+               interpreter=".venv-rfdetr/bin/python")
 
 
 def mid(model: str, mode: str, seed: int, imgsz: int = 640, mask_ratio: int = 4, *, bf16: bool = False,
