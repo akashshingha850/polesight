@@ -131,3 +131,20 @@ run 15 $PY fusion/refine_eval.py --refiner fusion/runs_refiner/refiner_w32_st300
 for s in 1 2; do
     run 15 $PY fusion/refine_eval.py --refiner fusion/runs_refiner/refiner_w32_st3000_s$s --split test --runs "$(r m 0)" --tag refiner_test_r$s
 done
+
+# 16  Cross-framework box fusion before the refiner (refine_eval.py --fuse): box WBF over RF-DETR-Seg 1008
+#     seeds and YOLO runs/ensembles, then the refiner on the fused boxes. A single source is the identity
+#     (rf0 reproduces section 15). Combination chosen on the valid split, then the same set scored on test.
+RFB() { echo "rf$1=fusion/runs_rfdetr/rfdetr_seg_medium-sq-r1008_IRI_s$1/$2_boxes.json"; }
+for sp in val test; do
+    b=$([[ $sp == val ]] && echo valid || echo test)
+    f16() { local name=$1; shift; run 16 $PY fusion/refine_eval.py --refiner fusion/runs_refiner/refiner_w32_st3000_s0 \
+        --split $sp --fuse $name --tag "fusion_${sp}_$name" "$@"; }
+    f16 rf0 --dets $(RFB 0 $b)
+    f16 rf3 --dets $(RFB 0 $b) $(RFB 1 $b) $(RFB 2 $b)
+    f16 m0 --runs "$(r m 0)"
+    f16 ens7tta --runs "yolo26mlx-seg_IRI-mr1-p2-bc-ens7tta_1024_s0=${E7%+}"
+    f16 rf0_m0 --dets $(RFB 0 $b) --runs "$(r m 0)"
+    f16 rf0_ens7tta --dets $(RFB 0 $b) --runs "yolo26mlx-seg_IRI-mr1-p2-bc-ens7tta_1024_s0=${E7%+}"
+    f16 rf3_ens7tta --dets $(RFB 0 $b) $(RFB 1 $b) $(RFB 2 $b) --runs "yolo26mlx-seg_IRI-mr1-p2-bc-ens7tta_1024_s0=${E7%+}"
+done

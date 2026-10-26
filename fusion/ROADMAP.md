@@ -48,7 +48,8 @@ Status of the PoleSight fusion and mask-head work, what a paper still needs, and
 - [x] Test-time: flip TTA +0.72 on every seed; ensembles up to 21.91 (5 m seeds + l + x, with flips, 14 passes) vs 18.94 single.
 - [x] Second-stage crop refiner (experiment 15): a 1.9 M U-Net on upsampled box crops, trained on jittered GT boxes (no out-of-fold runs). Test: YOLO26m 18.94 → **23.62 ± 0.39** (+4.68, every seed); best ensemble 21.91 → **25.58**.
 - [x] Refiner on RF-DETR-Seg 1008² boxes: 22.23 → 25.12 ± 0.26 (3 seeds).
-- [ ] RF-DETR-Seg Large / at higher resolution; cross-framework box fusion (RF-DETR + YOLO ensemble) before the refiner.
+- [x] Cross-framework box fusion before the refiner (experiment 16): 3 RF-DETR seeds + YOLO ensemble → **26.83** test (27.64 valid); RF-DETR + one YOLO26m → 26.06 at 2 passes.
+- [ ] RF-DETR-Seg Large / at higher resolution.
 - [ ] Refiner follow-ups: feed the detector's soft mask as an input (needs out-of-fold detector runs), refiner ensembles, route CV of the refiner.
 
 ## Step 4: external validity (1–2 weeks)
