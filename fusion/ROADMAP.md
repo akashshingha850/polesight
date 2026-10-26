@@ -32,7 +32,7 @@ Status of the PoleSight fusion and mask-head work, what a paper still needs, and
 ## Step 3: baselines, ablations, cost (experiment 12 done; README "Baselines and ablations")
 
 - [x] **Other instance segmenters at native scoring** (experiment 12, pycocotools on shared native RLE ground truth). Mask R-CNN + PointRend 13.30 ± 0.54 and RTMDet-Ins-m 4.49 ± 0.26 (its stride-8 prototypes miss thin shafts; box 30.2), against YOLO26 best recipe 18.94 ± 0.31.
-- [ ] Mask2Former / Mask DINO or RF-DETR-Seg on the same scorer (optional; expected to need more data).
+- [x] Mask2Former / RF-DETR-Seg on the same scorer (experiment 14; Mask DINO not run).
 - [ ] Optional: RTMDet-Ins with a stride-2 mask branch, to show the head transfers beyond YOLO.
 - [x] **Head ablations, part 1** (experiment 12, yolo26, 3 seeds): stride-2 width 64 / 256 = −0.52 / −0.19 (n.s.); box-crop grid 24 = −0.79 (p = 0.02); grid 96 does not fit 48 GB. Defaults (128, 48) kept.
 - [ ] Head ablations, part 2: stride 2 vs 1; P2 lateral source; number of prototypes; mask_ratio 1 vs 2 without the box-cropped loss (07 already has the mr2 control).
@@ -44,10 +44,10 @@ Status of the PoleSight fusion and mask-head work, what a paper still needs, and
 
 - [x] Larger YOLO26 at the best recipe: `yolo26l-seg` 18.70, `yolo26x-seg` (batch 8) 18.44 vs `yolo26m-seg` 19.18 (seed 0). No gain; no more seeds.
 - [x] Non-YOLO screen: Mask2Former R50 14.68 ± 0.33 (3 seeds); RF-DETR-Seg Medium 8.34 at its stock 432² (1.88 with an aspect-preserving resize).
-- [x] RF-DETR-Seg Medium at 1008²: **22.61 mask / 38.3 box** (seed 0), the best single model; seeds 1–2 running.
+- [x] RF-DETR-Seg Medium at 1008²: **22.23 ± 0.43 mask / 38.5 ± 0.9 box** (3 seeds), the best single model.
 - [x] Test-time: flip TTA +0.72 on every seed; ensembles up to 21.91 (5 m seeds + l + x, with flips, 14 passes) vs 18.94 single.
 - [x] Second-stage crop refiner (experiment 15): a 1.9 M U-Net on upsampled box crops, trained on jittered GT boxes (no out-of-fold runs). Test: YOLO26m 18.94 → **23.62 ± 0.39** (+4.68, every seed); best ensemble 21.91 → **25.58**.
-- [x] Refiner on RF-DETR-Seg 1008² boxes: 22.61 → 25.35 (seed 0).
+- [x] Refiner on RF-DETR-Seg 1008² boxes: 22.23 → 25.12 ± 0.26 (3 seeds).
 - [ ] RF-DETR-Seg Large / at higher resolution; cross-framework box fusion (RF-DETR + YOLO ensemble) before the refiner.
 - [ ] Refiner follow-ups: feed the detector's soft mask as an input (needs out-of-fold detector runs), refiner ensembles, route CV of the refiner.
 

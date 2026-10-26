@@ -5,6 +5,8 @@ Refiner `fusion/runs_refiner/refiner_w32_st3000_s0`. Same detections, two sets o
 | Detector | Detector masks | Refined masks | Δ | fence_pole | gantry_sign_pole | light_pole | traffic_pole (refined) |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | rfdetr_seg_medium-sq-r1008_IRI_s0 | — | 25.35 | — | 11.97 | 24.90 | 34.01 | 30.54 |
+| rfdetr_seg_medium-sq-r1008_IRI_s1 | — | 25.17 | — | 10.93 | 25.21 | 34.81 | 29.71 |
+| rfdetr_seg_medium-sq-r1008_IRI_s2 | — | 24.84 | — | 11.50 | 24.82 | 35.07 | 27.99 |
 | yolo26m-seg_IRI-mr1-p2-bc_1024_s0 | 19.18 | 23.61 | +4.43 | 9.83 | 21.02 | 35.44 | 28.15 |
 | yolo26m-seg_IRI-mr1-p2-bc_1024_s1 | 18.77 | 23.52 | +4.75 | 10.65 | 21.92 | 34.64 | 26.86 |
 | yolo26m-seg_IRI-mr1-p2-bc_1024_s2 | 18.94 | 23.44 | +4.51 | 9.70 | 21.33 | 34.85 | 27.90 |

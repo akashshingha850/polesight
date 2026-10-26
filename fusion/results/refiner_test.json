@@ -17,9 +17,53 @@
         "traffic_pole": 0.3053810609213725
       }
     },
-    "refiner_ms_per_image": 196.77063521988896,
+    "refiner_ms_per_image": 36.7436562109431,
     "n_dets": 21735,
     "dropped_unknown_class": 65
+  },
+  {
+    "run": "rfdetr_seg_medium-sq-r1008_IRI_s1",
+    "members": [
+      "fusion/runs_rfdetr/rfdetr_seg_medium-sq-r1008_IRI_s1/test_boxes.json"
+    ],
+    "split": "test",
+    "refiner": "fusion/runs_refiner/refiner_w32_st3000_s0",
+    "detector": null,
+    "refined": {
+      "mAP50-95": 0.25166825083673927,
+      "mAP50": 0.6245750704422386,
+      "per_class": {
+        "fence_pole": 0.10934492701648155,
+        "gantry_sign_pole": 0.2521180964422311,
+        "light_pole": 0.34806243840981865,
+        "traffic_pole": 0.2971475414784258
+      }
+    },
+    "refiner_ms_per_image": 34.60967431374646,
+    "n_dets": 21663,
+    "dropped_unknown_class": 137
+  },
+  {
+    "run": "rfdetr_seg_medium-sq-r1008_IRI_s2",
+    "members": [
+      "fusion/runs_rfdetr/rfdetr_seg_medium-sq-r1008_IRI_s2/test_boxes.json"
+    ],
+    "split": "test",
+    "refiner": "fusion/runs_refiner/refiner_w32_st3000_s0",
+    "detector": null,
+    "refined": {
+      "mAP50-95": 0.24844443059023164,
+      "mAP50": 0.6089232652505984,
+      "per_class": {
+        "fence_pole": 0.11497029983207276,
+        "gantry_sign_pole": 0.24819000875740382,
+        "light_pole": 0.35072632384496594,
+        "traffic_pole": 0.27989108992648387
+      }
+    },
+    "refiner_ms_per_image": 33.25697041432792,
+    "n_dets": 21764,
+    "dropped_unknown_class": 36
   },
   {
     "run": "yolo26m-seg_IRI-mr1-p2-bc_1024_s0",
@@ -48,7 +92,7 @@
         "traffic_pole": 0.2814791169449767
       }
     },
-    "refiner_ms_per_image": 134.98166066790938,
+    "refiner_ms_per_image": 11.70510764515728,
     "n_dets": 6185
   },
   {
@@ -78,7 +122,7 @@
         "traffic_pole": 0.2686397940754921
       }
     },
-    "refiner_ms_per_image": 60.05397411661411,
+    "refiner_ms_per_image": 11.406655705303226,
     "n_dets": 6274
   },
   {
@@ -108,7 +152,7 @@
         "traffic_pole": 0.2789997847175223
       }
     },
-    "refiner_ms_per_image": 56.73552215646166,
+    "refiner_ms_per_image": 10.53066209915581,
     "n_dets": 6005
   },
   {
@@ -138,7 +182,7 @@
         "traffic_pole": 0.2780350043919454
       }
     },
-    "refiner_ms_per_image": 59.2730439037358,
+    "refiner_ms_per_image": 10.72493605657455,
     "n_dets": 5918
   },
   {
@@ -168,7 +212,7 @@
         "traffic_pole": 0.2830151677664033
       }
     },
-    "refiner_ms_per_image": 16.97200153945783,
+    "refiner_ms_per_image": 11.107479760406214,
     "n_dets": 6340
   },
   {
@@ -211,7 +255,7 @@
         "traffic_pole": 0.30004578215726685
       }
     },
-    "refiner_ms_per_image": 185.03873501348932,
+    "refiner_ms_per_image": 33.22377554867246,
     "n_dets": 19770
   }
 ]
