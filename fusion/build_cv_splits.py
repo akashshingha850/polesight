@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Route-grouped cross-validation folds over all 1,088 PoleSight frames (ROADMAP step 2).
 
-The released split mixes every survey route into train, valid and test. ANALYSIS.md §3.5
+The released split mixes every survey route into train, valid and test. docs/analysis_640.md §3.5
 found the test set's ``fence_pole`` instances concentrated on one route (vt7), so a class
 effect could not be told from a route effect. Here every route is held out as a whole: each
 fold's test set is all frames (whatever their released split) of the fold's routes, and the

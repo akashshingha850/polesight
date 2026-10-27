@@ -1,6 +1,6 @@
 # Foundation models (SAM / DINO / open-vocabulary) for PoleSight thin-pole instance segmentation
 
-Scope note: the earlier review (`fusion/docs/fusion_sota.md` §2.6, `literature_review.md`) already covers MM-SAM, RangeViT (16×16 patches 68.45 vs 2×8 patches 75.21 mIoU; conv stem +4.3), the existence of RangeSAM and DINOv3, and the general warning that /14–/16 patch embeddings destroy sub-patch poles. These notes add numbers and recipes that review lacks. Claims marked **[unverified]** come from my background knowledge or secondary summaries and could not be checked against a primary source in this session.
+Scope note: the earlier review (`docs/fusion_sota.md` §2.6, `literature_review.md`) already covers MM-SAM, RangeViT (16×16 patches 68.45 vs 2×8 patches 75.21 mIoU; conv stem +4.3), the existence of RangeSAM and DINOv3, and the general warning that /14–/16 patch embeddings destroy sub-patch poles. These notes add numbers and recipes that review lacks. Claims marked **[unverified]** come from my background knowledge or secondary summaries and could not be checked against a primary source in this session.
 
 ## Q1. SAM-family models on non-RGB images, adapters, and box-prompted refinement: could YOLO boxes + SAM masks beat YOLO masks?
 

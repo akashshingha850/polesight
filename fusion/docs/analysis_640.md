@@ -1,8 +1,8 @@
 # Fusion study: analysis, comparison and next steps
 
-Second-pass analysis of the intensity–range fusion experiments in this folder (`yolo11m-seg`, 640 px, seeds 0–2, 109 test frames). [README.md](README.md) reports which arm wins. This document asks why: where the gains come from, how robust they are, and what limits them. It ends with a ranked list of next steps.
+Second-pass analysis of the intensity–range fusion experiments in this folder (`yolo11m-seg`, 640 px, seeds 0–2, 109 test frames). [README.md](../README.md) reports which arm wins. This document asks why: where the gains come from, how robust they are, and what limits them. It ends with a ranked list of next steps.
 
-New numbers come from [analyze_extra.py](analyze_extra.py) → [results/extra_yolo11m-seg_640.json](results/extra_yolo11m-seg_640.json) and [results/figures/](results/figures/). That script reuses the same checkpoints, the same Ultralytics validator pieces and the same test frames as `analyze.py`. It asserts that every re-scored run reproduces the cached `analyze.py` score exactly.
+New numbers come from [analyze_extra.py](../analyze_extra.py) → [results/extra_yolo11m-seg_640.json](../results/extra_yolo11m-seg_640.json) and [results/figures/](../results/figures/). That script reuses the same checkpoints, the same Ultralytics validator pieces and the same test frames as `analyze.py`. It asserts that every re-scored run reproduces the cached `analyze.py` score exactly.
 
 ## Summary
 
@@ -29,7 +29,7 @@ New numbers come from [analyze_extra.py](analyze_extra.py) → [results/extra_yo
 | `MIDIR` | mid | two-stream: range main + intensity aux backbone, zero-initialised 1×1 fusion at P3–P5, warm-started from `RRR`/`III`, +50 epochs | 34.3 M | 1.6 ms |
 | controls | — | `MIDRR` (range in both streams), late `R+R`, late `I+I` (different seeds) | | |
 
-Training, encoding and evaluation details are in [README.md](README.md). The planning documents and literature review behind the design are in [docs/](docs/).
+Training, encoding and evaluation details are in [README.md](../README.md). The planning documents and literature review behind the design are in [docs/]().
 
 ## 2. Headline comparison
 
@@ -69,7 +69,7 @@ Bold marks intervals that exclude zero. Read together:
 
 ### 3.1 Gains are in finding poles, not in outlining them
 
-![Mask AP gain over range only by IoU threshold](results/figures/ap_by_iou.png)
+![Mask AP gain over range only by IoU threshold](../results/figures/ap_by_iou.png)
 
 | Arm | Mask AP50 | Mask AP75 | Mask AP95 | Box AP50 | Box AP75 |
 |---|---:|---:|---:|---:|---:|
@@ -98,11 +98,11 @@ Ultralytics' `SegmentationValidator` compares masks at prototype resolution, img
 
 On a 4-cell object a one-cell error moves IoU by 0.2 or more, so AP at tight IoU thresholds is close to all-or-nothing. That explains the flat high-IoU tail in §3.1, and it is also why the coarse grid is lenient. A blob that covers a pole's few cells scores well there, even if it is twice the pole's width.
 
-On the fine grid (672 × 96), every arm loses 42–57% of its mask mAP. The loss is largest for `light_pole`, the most frequent class (314 test instances), which has long thin shafts: about 14 → 3 for every arm. `traffic_pole` rises (range only 7.8 → 9.9). So the default metric hides that **most predicted light-pole masks are not pole-shaped at the resolution the network sees**. The prototype head (stride 4 relative to the 640-px input, about 6.4 native pixels per cell horizontally) cannot draw a 1–3 px shaft. The literature review flagged this as a possible mask-resolution ceiling ([docs/literature_review.md](docs/literature_review.md)), and these measurements confirm it.
+On the fine grid (672 × 96), every arm loses 42–57% of its mask mAP. The loss is largest for `light_pole`, the most frequent class (314 test instances), which has long thin shafts: about 14 → 3 for every arm. `traffic_pole` rises (range only 7.8 → 9.9). So the default metric hides that **most predicted light-pole masks are not pole-shaped at the resolution the network sees**. The prototype head (stride 4 relative to the 640-px input, about 6.4 native pixels per cell horizontally) cannot draw a 1–3 px shaft. The literature review flagged this as a possible mask-resolution ceiling ([docs/literature_review.md](literature_review.md)), and these measurements confirm it.
 
 ### 3.3 Most poles are missed by every model; fusion moves recall by 2–3 points
 
-![Recall by native mask area](results/figures/recall_by_size.png)
+![Recall by native mask area](../results/figures/recall_by_size.png)
 
 | Native mask area | n | `III` | `RRR` | `IRG` | late WBF | `MIDIR` | `MIDRR` |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -119,7 +119,7 @@ Recall in %, confidence ≥ 0.25, best same-class mask IoU ≥ 0.5, mean of 3 se
 
 ### 3.4 Intensity's unique contribution is real but small, and concentrated on `fence_pole`
 
-![Which test objects two single models find](results/figures/complementarity.png)
+![Which test objects two single models find](../results/figures/complementarity.png)
 
 For each test object, the analysis asks whether the intensity model and the range model of the same seed each find it. The same split is shown for two range models and two intensity models with different seeds, which is the level of disagreement expected from seed noise alone.
 
@@ -154,7 +154,7 @@ Mask mAP50-95 per survey route, mean of 3 seeds, default grid. Routes with few f
 
 ### 3.6 Training dynamics
 
-![Validation mask mAP per epoch](results/figures/training_curves.png)
+![Validation mask mAP per epoch](../results/figures/training_curves.png)
 
 | Arm | Epoch of peak val mask (mean) | Val mask at selected `best.pt` | Val, last 10 epochs |
 |---|---:|---:|---:|
@@ -180,7 +180,7 @@ Mask mAP50-95 per survey route, mean of 3 seeds, default grid. Routes with few f
 | Mid, `MIDIR` | Only robust mask gain; best arm | Gain over its capacity control holds on both grids (P(Δ>0) ≥ 0.97). Its lead over range and over `IRG` depends on the scoring grid. Highest recall and the most intensity-only objects recovered, at 1.5× inference cost |
 | Class-aware late | Did not help | Unchanged. Tuning per-class weights on 109 validation frames is too noisy |
 
-**How the results compare with the literature review's predictions.** The review ([docs/literature_review.md](docs/literature_review.md)) predicted a gain of one to two mask points and early fusion at least matching mid fusion at about 1k training images. Both held. It also predicted multi-stage mid fusion would be risky at small data. That risk did not materialise here, probably because `MIDIR` is the "safe" form of mid fusion: zero-initialised fusion, branches warm-started from PoleSight checkpoints, and a model identical to range-only at step 0. The review cited this ControlNet-like MCF design as one that is built never to fall below its base. Late fusion did not beat learned fusion, unlike ProbEn's results on KAIST and FLIR. The late arms here use WBF score averaging without calibration, which ProbEn reports as the failure case, so the strongest form of late fusion has not been tested yet.
+**How the results compare with the literature review's predictions.** The review ([docs/literature_review.md](literature_review.md)) predicted a gain of one to two mask points and early fusion at least matching mid fusion at about 1k training images. Both held. It also predicted multi-stage mid fusion would be risky at small data. That risk did not materialise here, probably because `MIDIR` is the "safe" form of mid fusion: zero-initialised fusion, branches warm-started from PoleSight checkpoints, and a model identical to range-only at step 0. The review cited this ControlNet-like MCF design as one that is built never to fall below its base. Late fusion did not beat learned fusion, unlike ProbEn's results on KAIST and FLIR. The late arms here use WBF score averaging without calibration, which ProbEn reports as the failure case, so the strongest form of late fusion has not been tested yet.
 
 ## 5. Things the study cannot claim yet
 
@@ -205,11 +205,11 @@ Ordered by what each step unlocks per hour of compute. Stage-1 runs take about 2
 
 ### B. Raise the resolution ceiling (the largest expected lever)
 
-57% of poles are missed by both modalities and the smallest third are found 12–19% of the time (§3.3–3.4). Fusion cannot fix that. Resolution changes moved published thin-object results by 5–15 points, against 1–3 for fusion ([docs/literature_review.md](docs/literature_review.md), "Resolution outweighs the fusion operator").
+57% of poles are missed by both modalities and the smallest third are found 12–19% of the time (§3.3–3.4). Fusion cannot fix that. Resolution changes moved published thin-object results by 5–15 points, against 1–3 for fusion ([docs/literature_review.md](literature_review.md), "Resolution outweighs the fusion operator").
 
 | # | Step | Why | Cost |
 |---|---|---|---|
-| B1 | **Native width: `imgsz=1024`, rectangular batches** for `RRR`, `IRG` and then `MIDIR`/`MIDRR`. This is the Tier 0 step in [docs/fusion_sota.md](docs/fusion_sota.md) §1.1 that was never run | Removes the 0.625× downscale. The scoring grid and prototypes go from 168 × 24 to about 256 × 32. Every fusion number should be re-measured on top of it | ≈ 6 runs × ~1 h (estimate) |
+| B1 | **Native width: `imgsz=1024`, rectangular batches** for `RRR`, `IRG` and then `MIDIR`/`MIDRR`. This is the Tier 0 step in [docs/fusion_sota.md](fusion_sota.md) §1.1 that was never run | Removes the 0.625× downscale. The scoring grid and prototypes go from 168 × 24 to about 256 × 32. Every fusion number should be re-measured on top of it | ≈ 6 runs × ~1 h (estimate) |
 | B2 | **Anisotropic upscale or horizontal tiling.** Train on 1024 × 256 (2× vertical), or on overlapping 256–512 px-wide crops tiled into a square canvas (as Casado-Coscolla et al. did for Ouster 1024 × 128) | Poles are vertical and thin, so horizontal resolution decides whether the shaft exists. 128 rows become 80 at 640 px | Data-loader change + 3–6 runs |
 | B3 | **Finer prototypes.** Train with `mask_ratio=2` or `1` (ground truth rasterised finer) and add an extra ×2 upsampling stage to the proto head, or build a stride-4 (P2) `-seg` YAML | The proto head is the hard limit on mask shape (§3.2). The installed Ultralytics ships P2 YAMLs only for detection | Custom YAML/head + 3–6 runs |
 | B4 | **Point-based mask refinement on uncertain pixels** (PointRend-style; [Mask Transfiner](https://arxiv.org/abs/2111.13673) reports +3.0 mask AP on COCO and +6.6 boundary AP on Cityscapes by refining only error-prone quadtree nodes) | Gives thin-structure masks native-resolution detail without running the whole network at high resolution. It can read both I and R at the refined points, which is a natural place for fusion | Research-level implementation |
@@ -251,7 +251,7 @@ Ordered by what each step unlocks per hour of compute. Stage-1 runs take about 2
 
 ## 8. Research basis
 
-A full `deep-research` pipeline was not re-run. [docs/literature_review.md](docs/literature_review.md), [docs/fusion_sota.md](docs/fusion_sota.md) and the six notes in [docs/research_notes/](docs/research_notes/) already cover fusion stage, range-view channels, small-object detection and training strategy, with sources checked against full text where marked. For questions these results newly raised, targeted searches added three sources:
+A full `deep-research` pipeline was not re-run. [docs/literature_review.md](literature_review.md), [docs/fusion_sota.md](fusion_sota.md) and the six notes in [docs/research_notes/](research_notes/) already cover fusion stage, range-view channels, small-object detection and training strategy, with sources checked against full text where marked. For questions these results newly raised, targeted searches added three sources:
 
 - Boundary IoU / Boundary AP, for scoring thin masks: Cheng, B., Girshick, R., Dollár, P., Berg, A. C., & Kirillov, A. (2021). *Boundary IoU: Improving object-centric image segmentation evaluation*. CVPR. https://arxiv.org/abs/2103.16562
 - Sparse mask refinement: Ke, L., Danelljan, M., Li, X., Tai, Y.-W., Tang, C.-K., & Yu, F. (2022). *Mask Transfiner for high-quality instance segmentation*. CVPR. https://arxiv.org/abs/2111.13673
@@ -261,9 +261,9 @@ A full `deep-research` pipeline was not re-run. [docs/literature_review.md](docs
 
 | File | Content |
 |---|---|
-| [analyze_extra.py](analyze_extra.py) | The analyses in this document; per-object records and fine-grid scores cached as `cache/obj_*.pkl` |
-| [results/extra_yolo11m-seg_640.json](results/extra_yolo11m-seg_640.json) | Every number above |
-| [results/figures/](results/figures/) | `ap_by_iou.png`, `recall_by_size.png`, `complementarity.png`, `training_curves.png`, `scoring_grid.png` |
-| [docs/](docs/) | The plan (`fusion.md`), method ranking (`fusion_sota.md`), literature review and research notes, moved here from the repository root |
+| [analyze_extra.py](../analyze_extra.py) | The analyses in this document; per-object records and fine-grid scores cached as `cache/obj_*.pkl` |
+| [results/extra_yolo11m-seg_640.json](../results/extra_yolo11m-seg_640.json) | Every number above |
+| [results/figures/](../results/figures/) | `ap_by_iou.png`, `recall_by_size.png`, `complementarity.png`, `training_curves.png`, `scoring_grid.png` |
+| [docs/]() | The plan (`fusion.md`), method ranking (`fusion_sota.md`), literature review and research notes, moved here from the repository root |
 
 Reproduce: `source fusion/env.sh && $PY fusion/analyze_extra.py` (after `analyze.py`; about 15 min on the RTX 4500 Ada the first time; cached afterwards).

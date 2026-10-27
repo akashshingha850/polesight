@@ -20,6 +20,7 @@ data/                 the dataset: 1,088 frames in two modalities, YOLO polygon 
 results/              evaluation records for the fifteen published baselines (no weights)
 configs/              the sweep configuration that produced those baselines, and its range_filtered twin
 scripts/              dataset preparation, analysis, training, table generation
+fusion/               intensity–range fusion and mask-head experiments (fusion branch) — see fusion/README.md
 rangegen/             the §III generation framework — see rangegen/README.md
 ```
 

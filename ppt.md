@@ -10,7 +10,7 @@ paginate: true
 
 - **Task:** instance masks for 4 pole classes (fence, gantry-sign, light, traffic) in 1024×128 range-view images. 870 train / 109 test frames.
 - **Metric:** mask mAP50-95 scored at the **native 1024×128 frame**. Ultralytics' default scores masks on an imgsz/4 grid and overstates thin-object quality about 2×. The native scorer was cross-checked against pycocotools on the same masks: 0.4–0.7 points apart, identical ranking.
-- **Result:** native mask mAP50-95 went from **3.9 to 18.9** (YOLO11) and **4.5 to 19.4** (YOLO26), 5-seed means: about 4–5× the original 640-px range-only baseline. The gain from the mask-head fix holds on 5 seeds.
+- **Result:** a second-stage refiner and RF-DETR-Seg box fusion take the best pipeline to **26.85** mask mAP50-95 on the test split (pycocotools), from 4.5 for the original range-only baseline. The YOLO line alone: native mask mAP50-95 went from **3.9 to 18.9** (YOLO11) and **4.5 to 19.4** (YOLO26), 5-seed means: about 4–5× the original 640-px range-only baseline. The gain from the mask-head fix holds on 5 seeds.
 
 ---
 
@@ -109,6 +109,22 @@ Test split, mAP50-95 in points, mean of 3 seeds (5 where marked), masks scored a
 
 ---
 
+## 2d. Model screen, refiner and box fusion (pycocotools, native ground truth)
+
+| Pipeline | Mask | Notes |
+|---|---:|---|
+| YOLO26m-seg best recipe (5 seeds) | 18.94 ± 0.31 | larger YOLO26-l / -x: no gain |
+| Mask2Former R50 / PointRend | 14.68 / 13.30 | below even the stock YOLO head |
+| RF-DETR-Seg Medium 1008² / 1248² (3 seeds) | 22.23 ± 0.43 / **24.17 ± 0.25** | resolution helps, XLarge does not |
+| YOLO26m + refiner (1.9 M-param U-Net on box crops) | **23.62 ± 0.39** | +4.7 on every seed, ≈ 18 ms |
+| RF-DETR 1248² + refiner | 25.81 ± 0.64 | |
+| 3 × 1248² + 3 × 1008² RF-DETR boxes → refiner (chosen on valid) | **26.85** | 6 passes |
+| RF-DETR + YOLO26m boxes → refiner, top-100 boxes | 26.0 | ≈ 63 ms per frame |
+
+Details: `fusion/RESULTS.md` (experiments 13–17).
+
+---
+
 ## 3. Future approaches
 
 | Category | Approach | Target | Evidence |
@@ -119,7 +135,7 @@ Test split, mAP50-95 in points, mean of 3 seeds (5 where marked), masks scored a
 | | Mobile-mapping point clouds with pole classes | Same sensor type as PoleSight (MLS) | [Roynard et al., *Paris-Lille-3D*, IJRR 2018](https://doi.org/10.1177/0278364918767506); [Tan et al., *Toronto-3D*, CVPRW 2020](https://doi.org/10.1109/CVPRW50498.2020.00109) |
 | | 2D thin-object instance dataset (power lines) | Whether the head is a thin-object fix, not LiDAR-specific | [Abdelfattah et al., *TTPLA*, ACCV 2020](https://doi.org/10.1007/978-3-030-69544-6_36) |
 | | 3D evaluation: back-project masks to points, per-pole 3D F1 | Ties the result to the mapping use case | [Milioto et al., *RangeNet++*, IROS 2019](https://doi.org/10.1109/IROS40897.2019.8967762) (range image ↔ point projection) |
-| **Non-YOLO models** | Query-based segmenters: Mask2Former, Mask DINO | Transformer segmenters on the same native metric (known to need more data) | [Cheng et al., *Mask2Former*, CVPR 2022](https://doi.org/10.1109/CVPR52688.2022.00135); [Li et al., *Mask DINO*, CVPR 2023](https://doi.org/10.1109/CVPR52729.2023.00297) |
+| **Non-YOLO models** | Query-based segmenters: Mask DINO (Mask2Former and RF-DETR-Seg are done, slide 2d) | Transformer segmenters on the same native metric (known to need more data) | [Cheng et al., *Mask2Former*, CVPR 2022](https://doi.org/10.1109/CVPR52688.2022.00135); [Li et al., *Mask DINO*, CVPR 2023](https://doi.org/10.1109/CVPR52729.2023.00297) |
 | | RTMDet-Ins with a stride-2 mask branch | Whether the head fix transfers beyond YOLO (RTMDet masks fail at stride 8, slide 2c) | [21] |
 | | Range-view LiDAR segmenter: RangeFormer | Positions the 2D result against range-view segmentation (semantic) | [Kong et al., *Rethinking range view representation for LiDAR segmentation*, ICCV 2023](https://doi.org/10.1109/ICCV51070.2023.00028) |
 | | Second-stage mask refiners on YOLO boxes: fine-tuned HQ-SAM / high-resolution SAM decoder, boundary-patch / crop U-Net | The mask-prediction gap (19.5 vs a ceiling of about 59) | [Ke et al., *HQ-SAM*, NeurIPS 2023](https://doi.org/10.52202/075280-1303); [Chen et al., *Adapting SAM for power transmission corridor hazard segmentation* (ELE-SAM), Pattern Recognition 2027](https://doi.org/10.1016/j.patcog.2026.114742); [Tang et al., *Boundary Patch Refinement*, CVPR 2021](https://doi.org/10.1109/CVPR46437.2021.01371); [Ronneberger et al., *U-Net*, MICCAI 2015](https://doi.org/10.1007/978-3-319-24574-4_28) |

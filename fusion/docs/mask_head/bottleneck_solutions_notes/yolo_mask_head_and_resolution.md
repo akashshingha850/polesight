@@ -1,6 +1,6 @@
 # YOLO-seg prototype mask head for thin objects, and resolution / aspect-ratio handling for wide, short range images
 
-Scope: these notes add to `research_notes/Advanced pole segmentation methods/thin_object_instance_segmentation.md` and `range_view_architectures_training.md`. Those files already cover several points, which are not repeated here: BCE-only box-cropped loss, issue #26436 numbers, the TTPLA/YOLACT power-line result, PointRend/BMask boundary-AP numbers, FMVNet/CENet stems, and RangeNet++ kNN gains.
+Scope: these notes add to `advanced_methods_notes/thin_object_instance_segmentation.md` and `range_view_architectures_training.md`. Those files already cover several points, which are not repeated here: BCE-only box-cropped loss, issue #26436 numbers, the TTPLA/YOLACT power-line result, PointRend/BMask boundary-AP numbers, FMVNet/CENet stems, and RangeNet++ kNN gains.
 
 New here:
 1. A line-by-line audit of the **installed Ultralytics 8.4.19** mask pipeline (`/home/akashshingha/polesight/.venv/lib/python3.12/site-packages/ultralytics/`). It turns up five concrete thin-object failure modes.

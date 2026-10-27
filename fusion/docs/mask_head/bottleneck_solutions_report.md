@@ -80,7 +80,7 @@ Every PoleSight mask result should report the following, all at native 1024×128
 - **Bins and classes.** AP binned by GT width (1–2, 3–5, >5 px) and per class.
 - **Ceilings.** The GT-mask oracle and the ±1 px label-noise ceiling, so readers see the reachable range.
 
-Ultralytics' own validation should not be used for model selection. Its imgsz/4 grid has already ranked mask_ratio settings and Dice in the wrong direction on this project. Sub-two-point effects need three or more seeds, paired bootstrap intervals over test frames and bf16 training, given the fp16 NaN seeds already seen ([fusion README](../fusion/README.md)).
+Ultralytics' own validation should not be used for model selection. Its imgsz/4 grid has already ranked mask_ratio settings and Dice in the wrong direction on this project. Sub-two-point effects need three or more seeds, paired bootstrap intervals over test frames and bf16 training, given the fp16 NaN seeds already seen ([fusion README](../../RESULTS.md)).
 
 ## Ranked experiment plan
 

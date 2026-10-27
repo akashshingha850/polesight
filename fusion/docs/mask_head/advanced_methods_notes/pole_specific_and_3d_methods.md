@@ -1,6 +1,6 @@
 # Pole-specific detection/segmentation in MLS/LiDAR, and 3D point/voxel/panoptic alternatives to 2D range-image segmentation
 
-Scope note: this file adds to the earlier notes in `/home/akashshingha/polesight/fusion/docs/research_notes/`. Those notes already cover Dong et al. 2023 (range-image pole extractor, P/R/F1), Pole-NN, the ITC Twente rule-based work, Plachetka 2021, 2DPASS distillation, the LaserMix range-view pole numbers, and FMVNet hole filling. Those items are repeated here only where needed for comparison. Tags: [FT] = numbers read from the full text or PDF table; [ABS] = abstract or search snippet only; [UNVERIFIED] = secondary or partial source.
+Scope note: this file adds to the earlier notes in `docs/research_notes/`. Those notes already cover Dong et al. 2023 (range-image pole extractor, P/R/F1), Pole-NN, the ITC Twente rule-based work, Plachetka 2021, 2DPASS distillation, the LaserMix range-view pole numbers, and FMVNet hole filling. Those items are repeated here only where needed for comparison. Tags: [FT] = numbers read from the full text or PDF table; [ABS] = abstract or search snippet only; [UNVERIFIED] = secondary or partial source.
 
 Important caveat for every comparison below: SemanticKITTI, nuScenes and Toronto-3D numbers are **point-level semantic IoU** (or PQ). PoleSight reports **instance mask mAP50-95** on tiny 2D masks with 4 fine-grained pole classes. The two scales cannot be compared directly. A pole IoU of 60 on SemanticKITTI does not mean a 3D model would score "6x better" than mAP 10.
 

@@ -1,6 +1,6 @@
 # Cross-modal feature-fusion modules for two pixel-registered modalities (candidates for LiDAR intensity + range fusion in PoleSight)
 
-Scope and provenance. These notes add to the earlier review in `/home/akashshingha/polesight/fusion/docs/` (`literature_review.md`, `fusion_sota.md`, `research_notes/fusion_architectures.md`, `research_notes/fusion_training_strategies.md`). Numbers the earlier notes already give (CMX Tables VIII/IX/XI, CMNeXt/DeLiVER Table 1, GeminiFusion Table 1, DFormerv2 Tables 1–3, Sigma, TokenFusion concat baseline, ProbEn, SuperYOLO, RSDet, ICAFusion, DAMSDet, Fusion-Mamba, YOLOv11-RGBT, ConD, UniBEV, PDMP) are only summarised here, with a pointer. **New in this file:**
+Scope and provenance. These notes add to the earlier review in `fusion/docs/` (`literature_review.md`, `fusion_sota.md`, `research_notes/fusion_architectures.md`, `research_notes/fusion_training_strategies.md`). Numbers the earlier notes already give (CMX Tables VIII/IX/XI, CMNeXt/DeLiVER Table 1, GeminiFusion Table 1, DFormerv2 Tables 1–3, Sigma, TokenFusion concat baseline, ProbEn, SuperYOLO, RSDet, ICAFusion, DAMSDet, Fusion-Mamba, YOLOv11-RGBT, ConD, UniBEV, PDMP) are only summarised here, with a pointer. **New in this file:**
 - C²Former tables, read from the PDF text.
 - CFT README ablation.
 - DPLNet, StitchFusion, AsymFormer, MultiMAE and IAM numbers. IAM is the only RGB-D *instance-segmentation* fusion benchmark found.
