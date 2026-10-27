@@ -89,6 +89,21 @@ def fuse(sources: list[list], gt: dict) -> list:
     return out
 
 
+def top_k(records: list, k: int | None) -> list:
+    """Keep each frame's ``k`` highest-scoring detections (all when ``k`` is None): the refiner's cost is linear
+    in the number of boxes, while low-score boxes add little to mAP."""
+    if k is None:
+        return records
+    out = []
+    for r in records:
+        if len(r["conf"]) <= k:
+            out.append(r)
+            continue
+        i = np.argsort(-np.asarray(r["conf"]), kind="stable")[:k]
+        out.append({**r, **{f: np.asarray(r[f])[i] for f in ("boxes", "cls", "conf", "masks") if f in r}})
+    return out
+
+
 def coco_dets_with_boxes(records: list, gt: dict) -> list[dict]:
     """``check_native_coco.coco_dets`` plus each detection's native xywh box, so box mAP is scored too."""
     dets = cnc.coco_dets(records, gt)
@@ -106,6 +121,7 @@ def main() -> None:
                     " box-only detections, so only the refined masks are scored (test split)")
     ap.add_argument("--fuse", metavar="NAME", help="instead of scoring each detector, fuse all --dets and --runs boxes"
                     " (box WBF) into one detector called NAME and refine that")
+    ap.add_argument("--max-det", type=int, help="refine only each frame's top-k detections (default: all, up to 300)")
     ap.add_argument("--split", default="val", choices=["val", "test"])
     ap.add_argument("--layout", default="IRI")
     ap.add_argument("--tag", help="write fusion/results/<tag>.{md,json}")
@@ -121,7 +137,7 @@ def main() -> None:
     if a.fuse:  # one fused detector from every source: refine it, score its masks and boxes
         dets = [load_dets(spec.partition("=")[2], gt)[0] for spec in a.dets]
         sources = dets + [cnc.record(spec, a.split)[2] for spec in a.runs]
-        records = fuse(sources, gt)
+        records = top_k(fuse(sources, gt), a.max_det)
         refined, ms = refine(records, model, a.layout, split_dir, dev)
         res = cn.coco_map(gt, coco_dets_with_boxes(refined, gt))
         rows.append({"run": a.fuse, "members": a.dets + a.runs, "split": a.split, "refiner": str(a.refiner),
@@ -132,6 +148,7 @@ def main() -> None:
     for spec in [] if a.fuse else a.dets:  # another framework's boxes: there are no detector masks to compare
         name, _, path = spec.partition("=")
         records, dropped = load_dets(path, gt)
+        records = top_k(records, a.max_det)
         refined, ms = refine(records, model, a.layout, split_dir, dev)
         ref = cn.coco_map(gt, cnc.coco_dets(refined, gt))["segm"]
         rows.append({"run": name, "members": [path], "split": a.split, "refiner": str(a.refiner), "detector": None,
@@ -141,6 +158,7 @@ def main() -> None:
               f"({dropped} detections with an unknown class dropped)", flush=True)
     for spec in [] if a.fuse else a.runs:
         name, members, records, _, gt = cnc.record(spec, a.split)
+        records = top_k(records, a.max_det)
         base = cn.coco_map(gt, cnc.coco_dets(records, gt))["segm"]
         refined, ms = refine(records, model, a.layout, split_dir, dev)
         ref = cn.coco_map(gt, cnc.coco_dets(refined, gt))["segm"]

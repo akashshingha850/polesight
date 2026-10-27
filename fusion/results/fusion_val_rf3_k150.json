@@ -1,0 +1,35 @@
+[
+  {
+    "run": "rf3_k150",
+    "members": [
+      "rf0=fusion/runs_rfdetr/rfdetr_seg_medium-sq-r1008_IRI_s0/valid_boxes.json",
+      "rf1=fusion/runs_rfdetr/rfdetr_seg_medium-sq-r1008_IRI_s1/valid_boxes.json",
+      "rf2=fusion/runs_rfdetr/rfdetr_seg_medium-sq-r1008_IRI_s2/valid_boxes.json"
+    ],
+    "split": "val",
+    "refiner": "fusion/runs_refiner/refiner_w32_st3000_s0",
+    "detector": null,
+    "refined": {
+      "mAP50-95": 0.27501700111481414,
+      "mAP50": 0.6192818233449472,
+      "per_class": {
+        "fence_pole": 0.0795795375888009,
+        "gantry_sign_pole": 0.3417790873988101,
+        "light_pole": 0.3329144100241992,
+        "traffic_pole": 0.3457949694474466
+      }
+    },
+    "box": {
+      "mAP50-95": 0.4204470394229348,
+      "mAP50": 0.6759791059699687,
+      "per_class": {
+        "fence_pole": 0.14538990449705086,
+        "gantry_sign_pole": 0.5601918661624964,
+        "light_pole": 0.5999550729917452,
+        "traffic_pole": 0.37625131404044704
+      }
+    },
+    "refiner_ms_per_image": 28.165734142338465,
+    "n_dets": 16350
+  }
+]

@@ -860,14 +860,31 @@ The refiner re-predicts every mask from its box, so a better set of boxes is wor
 | RF-DETR seed 0 + YOLO26m seed 0 | 2 | 26.20 | 40.24 | 26.06 | 46 + 41 |
 | 3 RF-DETR seeds | 3 | 27.54 | 40.93 | 26.35 | 117 + 56 |
 | RF-DETR seed 0 + YOLO ensemble | 15 | 27.07 | 41.66 | 26.66 | 138 + ≈ 50 |
-| **3 RF-DETR seeds + YOLO ensemble (chosen on valid)** | 17 | **27.64** | **42.59** | **26.83** | 216 + ≈ 56 |
+| **3 RF-DETR seeds + YOLO ensemble (chosen on valid)** | 17 | **27.64** | **42.59** | **26.83** | 216 + 55 |
 
-Per class, chosen combination (test): fence 12.36, gantry-sign 26.95, light 35.69, traffic 32.32. Timings: batch 1, fp32; detector times from `results/baselines_ablations.md`; refiner times on an idle GPU for the RF-DETR rows and seed-0 YOLO, ≈ for the rest (measured with both GPUs busy, scaled by detection count). The refiner's cost grows with the number of boxes (≈ 300 a frame after fusion, against ≈ 57 for YOLO26m alone).
+Per class, chosen combination (test): fence 12.36, gantry-sign 26.95, light 35.69, traffic 32.32. Timings: batch 1, fp32; detector times from `results/baselines_ablations.md`; refiner times on an idle GPU, except the YOLO-ensemble and RF-DETR + YOLO-ensemble rows (≈: measured with both GPUs busy, scaled by detection count). The refiner's cost grows with the number of boxes (≈ 300 a frame after fusion, against ≈ 57 for YOLO26m alone).
 
 ### Findings
 
 1. **Fusing boxes across frameworks gives the best result measured: 26.83 test mask (27.64 valid), +1.25 over the best YOLO-only pipeline (25.58) and +1.48 over one RF-DETR plus the refiner (25.35).** Box mAP rises to 42.6, against 38.3 for one RF-DETR and 36.1 for the 14-pass YOLO ensemble.
 2. **The two frameworks are complementary.** One RF-DETR plus one YOLO26m (2 passes, 26.06) beats the 14-pass YOLO ensemble with the refiner (25.58), and adding RF-DETR to that ensemble (+1.1) helps more than any YOLO member did.
 3. **Returns flatten.** Three RF-DETR seeds alone reach 26.35; adding the 14-pass YOLO ensemble on top adds +0.5 at more than twice the detector cost. The valid-split margin between the two (0.1) is within seed noise, so the cheaper one is the practical choice when latency matters.
-4. **Cost/accuracy points:** 23.6 at ≈ 18 ms (YOLO26m + refiner), 25.4 at ≈ 74 ms (RF-DETR + refiner), 26.1 at ≈ 87 ms (both + refiner), 26.8 at ≈ 270 ms (17 passes + refiner). None of the code is optimised (fp32, no TensorRT, refiner at up to 300 boxes a frame).
+4. **Cost/accuracy points:** 23.6 at ≈ 18 ms (YOLO26m + refiner), 25.4 at ≈ 74 ms (RF-DETR + refiner), 26.1 at ≈ 87 ms (both + refiner), 26.8 at ≈ 270 ms (17 passes + refiner). None of the code is optimised (fp32, no TensorRT). Capping the refiner at 100 boxes a frame cuts these to ≈ 58, 63 and 234 ms at ≤ 0.1 mask (below).
 5. **Caveat:** single-seed refiner, one test split of 109 frames, and seed spread of ≈ 0.3–0.4; differences under ≈ 0.5 between rows are not resolved.
+
+### Capping the refiner's boxes (`refine_eval.py --max-det`)
+
+The refiner's time is linear in the boxes it refines, and after fusion that is the 300-a-frame maximum, mostly low-score boxes that barely move mAP. `--max-det k` keeps each frame's `k` highest-scoring detections before refining (the dropped ones are dropped from scoring too). `k` was chosen on the valid split: from all (≤ 300) down to 150 / 100 / 50 / 25, the mask mAP lost is 0.01 / 0.03 / 0.13 / 0.22 for RF-DETR seed 0 and 0.04 / 0.06 / 0.15 / 0.30 for 3 RF-DETR seeds. **k = 100 was fixed** (loss ≤ 0.1).
+
+| Boxes → refiner (test) | All boxes: mask / refiner ms | Top 100: mask / refiner ms | Top 50: mask / refiner ms | Pipeline ms, top 100 |
+|---|---:|---:|---:|---:|
+| YOLO26m seed 0 | 23.61 / 13 | 23.60 / 12 | — | ≈ 18 |
+| YOLO ensemble (14 passes) | 25.58 / ≈ 35 | 25.51 / 16 | — | ≈ 115 |
+| RF-DETR seed 0 | 25.35 / 37 | 25.32 / 19 | 25.26 / 10 | ≈ 58 |
+| RF-DETR seed 0 + YOLO26m seed 0 | 26.06 / 41 | 26.00 / 17 | 25.87 / 9 | ≈ 63 |
+| 3 RF-DETR seeds | 26.35 / 56 | 26.28 / 19 | 26.19 / 10 | ≈ 136 |
+| 3 RF-DETR seeds + YOLO ensemble | 26.83 / 55 | 26.74 / 18 | — | ≈ 234 |
+
+Refiner times are on an idle GPU (one job at a time, batch 1, fp32), except the uncapped YOLO-ensemble row. Box mAP moves by ≤ 0.15 with the cap.
+
+**Finding: the cap cuts the refiner's cost by half to two thirds at ≤ 0.1 mask.** The refiner's share of the RF-DETR pipelines falls from ≈ 35–55 ms to ≈ 18 ms, leaving the detectors as the cost. The best two-model pipeline (RF-DETR + YOLO26m + refiner) is now 26.0 at ≈ 63 ms, and one RF-DETR + refiner is 25.3 at ≈ 58 ms.

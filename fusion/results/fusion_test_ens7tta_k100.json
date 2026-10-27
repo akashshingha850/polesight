@@ -1,0 +1,33 @@
+[
+  {
+    "run": "ens7tta_k100",
+    "members": [
+      "yolo26mlx-seg_IRI-mr1-p2-bc-ens7tta_1024_s0=yolo26m-seg_IRI-mr1-p2-bc_1024_s0+yolo26m-seg_IRI-mr1-p2-bc_1024_s0@flip+yolo26m-seg_IRI-mr1-p2-bc_1024_s1+yolo26m-seg_IRI-mr1-p2-bc_1024_s1@flip+yolo26m-seg_IRI-mr1-p2-bc_1024_s2+yolo26m-seg_IRI-mr1-p2-bc_1024_s2@flip+yolo26m-seg_IRI-mr1-p2-bc_1024_s3+yolo26m-seg_IRI-mr1-p2-bc_1024_s3@flip+yolo26m-seg_IRI-mr1-p2-bc_1024_s4+yolo26m-seg_IRI-mr1-p2-bc_1024_s4@flip+yolo26l-seg_IRI-mr1-p2-bc_1024_s0+yolo26l-seg_IRI-mr1-p2-bc_1024_s0@flip+yolo26x-seg_IRI-mr1-p2-bc_1024_s0+yolo26x-seg_IRI-mr1-p2-bc_1024_s0@flip"
+    ],
+    "split": "test",
+    "refiner": "fusion/runs_refiner/refiner_w32_st3000_s0",
+    "detector": null,
+    "refined": {
+      "mAP50-95": 0.25511283642942073,
+      "mAP50": 0.6146397477163065,
+      "per_class": {
+        "fence_pole": 0.11784231340733096,
+        "gantry_sign_pole": 0.24450193359040548,
+        "light_pole": 0.3594960179553459,
+        "traffic_pole": 0.2986110807646005
+      }
+    },
+    "box": {
+      "mAP50-95": 0.36064246875634504,
+      "mAP50": 0.6433678233424317,
+      "per_class": {
+        "fence_pole": 0.12788957606970053,
+        "gantry_sign_pole": 0.387675564956549,
+        "light_pole": 0.5897999579902188,
+        "traffic_pole": 0.33720477600891213
+      }
+    },
+    "refiner_ms_per_image": 16.300087675042107,
+    "n_dets": 9634
+  }
+]
