@@ -1,0 +1,33 @@
+[
+  {
+    "run": "r1248_2",
+    "members": [
+      "q2=fusion/runs_rfdetr/rfdetr_seg_medium-sq-r1248_IRI_s2/valid_boxes.json"
+    ],
+    "split": "val",
+    "refiner": "fusion/runs_refiner/refiner_w32_st3000_s0",
+    "detector": null,
+    "refined": {
+      "mAP50-95": 0.2692112001793699,
+      "mAP50": 0.6089800524755321,
+      "per_class": {
+        "fence_pole": 0.07577548267927012,
+        "gantry_sign_pole": 0.3387919709154691,
+        "light_pole": 0.327747017806397,
+        "traffic_pole": 0.3345303293163434
+      }
+    },
+    "box": {
+      "mAP50-95": 0.40412786531172834,
+      "mAP50": 0.6616842409777199,
+      "per_class": {
+        "fence_pole": 0.1442430041916072,
+        "gantry_sign_pole": 0.5299657731084995,
+        "light_pole": 0.5803985896271,
+        "traffic_pole": 0.36190409431970644
+      }
+    },
+    "refiner_ms_per_image": 44.33271425579666,
+    "n_dets": 21662
+  }
+]

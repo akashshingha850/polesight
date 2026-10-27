@@ -165,3 +165,23 @@ done
 k16 100 m0 --runs "$(r m 0)"
 k16 100 ens7tta --runs "yolo26mlx-seg_IRI-mr1-p2-bc-ens7tta_1024_s0=${E7%+}"
 k16 100 rf3_ens7tta --dets $(RFB 0 test) $(RFB 1 test) $(RFB 2 test) --runs "yolo26mlx-seg_IRI-mr1-p2-bc-ens7tta_1024_s0=${E7%+}"
+
+# 17  RF-DETR-Seg scale: XLarge 1008 and Medium 1248 (test boxes/eval from train.py; valid on request), then the
+#     refiner and box fusion with the 1248 seeds (valid first, then test)
+for spec in "xlarge 0 1008" "medium 0 1248" "medium 1 1248" "medium 2 1248"; do set -- $spec
+    run 17 .venv-rfdetr/bin/python fusion/rfdetr/train.py --size $1 --seed $2 --square --resolution $3 --score-split valid
+done
+run 17 $PY fusion/compare_baselines.py
+QB() { echo "q$1=fusion/runs_rfdetr/rfdetr_seg_medium-sq-r1248_IRI_s$1/$2_boxes.json"; }
+for sp in val test; do
+    b=$([[ $sp == val ]] && echo valid || echo test)
+    f17() { local name=$1; shift; run 17 $PY fusion/refine_eval.py --refiner fusion/runs_refiner/refiner_w32_st3000_s0 \
+        --split $sp --fuse $name --tag "fusion_${sp}_$name" "$@"; }
+    for s in 0 1 2; do f17 r1248_$s --dets $(QB $s $b); done
+    f17 q3 --dets $(QB 0 $b) $(QB 1 $b) $(QB 2 $b)
+    f17 q0_m0 --dets $(QB 0 $b) --runs "$(r m 0)"
+    f17 q3_rf3 --dets $(QB 0 $b) $(QB 1 $b) $(QB 2 $b) $(RFB 0 $b) $(RFB 1 $b) $(RFB 2 $b)
+    f17 q3_ens7tta --dets $(QB 0 $b) $(QB 1 $b) $(QB 2 $b) --runs "yolo26mlx-seg_IRI-mr1-p2-bc-ens7tta_1024_s0=${E7%+}"
+    f17 q3_rf3_ens7tta --dets $(QB 0 $b) $(QB 1 $b) $(QB 2 $b) $(RFB 0 $b) $(RFB 1 $b) $(RFB 2 $b) \
+        --runs "yolo26mlx-seg_IRI-mr1-p2-bc-ens7tta_1024_s0=${E7%+}"
+done

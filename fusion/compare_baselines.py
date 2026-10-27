@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Baselines vs YOLO, and the mask-head ablations, on one metric (experiments 12-14).
+"""Baselines vs YOLO, and the mask-head ablations, on one metric (experiments 12-14, 17).
 
 Every model is scored by the official COCO evaluation (pycocotools, segm, maxDets 300) against the same
 native-resolution ground truth (``coco_native.py``):
@@ -39,6 +39,8 @@ LABELS = {  # cell -> row label, in table order
     "rfdetr:seg_medium_IRI": "RF-DETR-Seg Medium",
     "rfdetr:seg_medium-sq_IRI": "RF-DETR-Seg Medium, stock square resize",
     "rfdetr:seg_medium-sq-r1008_IRI": "RF-DETR-Seg Medium, stock square resize at 1008",
+    "rfdetr:seg_xlarge-sq-r1008_IRI": "RF-DETR-Seg XLarge, stock square resize at 1008",
+    "rfdetr:seg_medium-sq-r1248_IRI": "RF-DETR-Seg Medium, stock square resize at 1248",
     "yolo11m-seg_IRI-mr2_1024": "YOLO11m-seg, stock head",
     "yolo26m-seg_IRI-mr2_1024": "YOLO26m-seg, stock head",
     "yolo11m-seg_IRI-mr1-p2-bc_1024": "YOLO11m-seg, best recipe",

@@ -14,3 +14,6 @@ from jobs import rfdetr
 
 JOBS = [rfdetr("xlarge", 0, square=True, resolution=1008, batch=4, accum=4),
         rfdetr("medium", 0, square=True, resolution=1248, batch=2, accum=8)]
+# Screen (seed 0; test mask / box, valid mask): XLarge 1008 22.10 / 38.66, valid 24.41 (Medium 1008: 22.23 ± 0.43,
+# valid 24.34): the larger model adds nothing. Medium 1248 23.91 / 39.79, valid 25.39: resolution helps -> seeds 1-2.
+JOBS += [rfdetr("medium", s, square=True, resolution=1248, batch=2, accum=8) for s in (1, 2)]

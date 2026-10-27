@@ -50,7 +50,8 @@ Status of the PoleSight fusion and mask-head work, what a paper still needs, and
 - [x] Refiner on RF-DETR-Seg 1008² boxes: 22.23 → 25.12 ± 0.26 (3 seeds).
 - [x] Cross-framework box fusion before the refiner (experiment 16): 3 RF-DETR seeds + YOLO ensemble → **26.83** test (27.64 valid); RF-DETR + one YOLO26m → 26.06 at 2 passes.
 - [x] Refiner box cap (`--max-det 100`, chosen on valid): refiner ≈ 18 ms instead of 35–55 at ≤ 0.1 mask; RF-DETR + YOLO26m + refiner 26.0 at ≈ 63 ms.
-- [ ] RF-DETR-Seg Large / at higher resolution.
+- [x] RF-DETR-Seg scale (experiment 17): XLarge at 1008 level with Medium (22.10); Medium at 1248 **24.17 ± 0.25** (3 seeds), 25.81 with the refiner; fused with 1008 seeds 26.85 test (28.01 valid).
+- [ ] Medium at an even higher resolution (e.g. 1488), only if the 1248 gain after the refiner (+0.7) justifies ≈ 2× more latency.
 - [ ] Refiner follow-ups: feed the detector's soft mask as an input (needs out-of-fold detector runs), refiner ensembles, route CV of the refiner.
 
 ## Step 4: external validity (1–2 weeks)
