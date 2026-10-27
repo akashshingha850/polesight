@@ -1,0 +1,68 @@
+[
+  {
+    "run": "md0",
+    "members": [
+      "fusion/runs_maskdino/maskdino_r50_IRI_s0/test_boxes.json"
+    ],
+    "split": "test",
+    "refiner": "fusion/runs_refiner/refiner_w32_st3000_s0",
+    "detector": null,
+    "refined": {
+      "mAP50-95": 0.24477413439954845,
+      "mAP50": 0.5802366287564644,
+      "per_class": {
+        "fence_pole": 0.10036602868115847,
+        "gantry_sign_pole": 0.22538873839486676,
+        "light_pole": 0.34562141725376894,
+        "traffic_pole": 0.30772035326839947
+      }
+    },
+    "refiner_ms_per_image": 55.64424532269119,
+    "n_dets": 32700,
+    "dropped_unknown_class": 0
+  },
+  {
+    "run": "md1",
+    "members": [
+      "fusion/runs_maskdino/maskdino_r50_IRI_s1/test_boxes.json"
+    ],
+    "split": "test",
+    "refiner": "fusion/runs_refiner/refiner_w32_st3000_s0",
+    "detector": null,
+    "refined": {
+      "mAP50-95": 0.22233946209483413,
+      "mAP50": 0.5376916479541961,
+      "per_class": {
+        "fence_pole": 0.08513254610950412,
+        "gantry_sign_pole": 0.202093682637212,
+        "light_pole": 0.33107907935246367,
+        "traffic_pole": 0.27105254028015674
+      }
+    },
+    "refiner_ms_per_image": 57.59735719873271,
+    "n_dets": 32700,
+    "dropped_unknown_class": 0
+  },
+  {
+    "run": "md2",
+    "members": [
+      "fusion/runs_maskdino/maskdino_r50_IRI_s2/test_boxes.json"
+    ],
+    "split": "test",
+    "refiner": "fusion/runs_refiner/refiner_w32_st3000_s0",
+    "detector": null,
+    "refined": {
+      "mAP50-95": 0.22176109865424984,
+      "mAP50": 0.5518941527651368,
+      "per_class": {
+        "fence_pole": 0.07397757350852324,
+        "gantry_sign_pole": 0.20842023092859455,
+        "light_pole": 0.33966598011545596,
+        "traffic_pole": 0.2649806100644256
+      }
+    },
+    "refiner_ms_per_image": 54.157460501434606,
+    "n_dets": 32700,
+    "dropped_unknown_class": 0
+  }
+]

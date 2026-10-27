@@ -1,6 +1,6 @@
 # Baselines and mask-head ablations (pycocotools, native ground truth)
 
-Test split (109 frames), packed early-fusion `IRI` input, native 1024×128. Mask mAP in points, mean ± std over seeds, scored by pycocotools (segm, maxDets 300) against the same native ground truth for every framework (`fusion/coco_native.py`; pycocotools is ≈ 0.5 below `fuse_eval.py`'s native score, `results/native_coco_check.md`). Δ is against YOLO26m-seg best recipe (unpaired seed means). Latency: batch 1, end to end, fp32. See `fusion/compare_baselines.py`.
+Test split (109 frames), packed early-fusion `IRI` input, native 1024×128. Mask mAP in points, mean ± std over seeds, scored by pycocotools (segm, maxDets 300) against the same native ground truth for every framework (`fusion/coco_native.py`; pycocotools is ≈ 0.5 below `fuse_eval.py`'s native score, `results/mask_head/native_coco_check.md`). Δ is against YOLO26m-seg best recipe (unpaired seed means). Latency: batch 1, end to end, fp32. See `fusion/compare_baselines.py`.
 
 | Model | Seeds | Mask mAP50-95 | Δ vs YOLO26 best | Mask mAP50 | fence_pole | gantry_sign_pole | light_pole | traffic_pole | Params (M) | ms / image |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|

@@ -108,7 +108,7 @@ def record(spec: str, split: str = "test") -> tuple[str, list[str], list, dict, 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--runs", nargs="+", default=DEFAULT_RUNS, help="run names, or <name>=<run>+<run>+... ensembles")
-    ap.add_argument("--tag", default="native_coco_check", help="output file stem in fusion/results/")
+    ap.add_argument("--tag", default="mask_head/native_coco_check", help="output file stem in fusion/results/")
     a = ap.parse_args()
     rows = []
     for spec in a.runs:
@@ -117,7 +117,7 @@ def main() -> None:
         rows.append({"run": name, "members": members, "native_mAP50-95": s["mask_map"], "native_mAP50": s["mask_map50"],
                      "coco_mAP50-95": c["mAP50-95"], "coco_mAP50": c["mAP50"], "coco_per_class": c["per_class"]})
         print(f"{name}: native {s['mask_map'] * 100:.2f} / pycocotools {c['mAP50-95'] * 100:.2f}")
-    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / a.tag).parent.mkdir(parents=True, exist_ok=True)  # --tag may carry a subfolder, e.g. baselines/coco_yolo_scale
     (OUT / f"{a.tag}.json").write_text(json.dumps(rows, indent=2) + "\n")
     L = ["# Native mask metric vs pycocotools", "",
          "Same binary masks (native 1024×128 frame), two AP implementations: `fuse_eval.py` (Ultralytics matching and AP) "

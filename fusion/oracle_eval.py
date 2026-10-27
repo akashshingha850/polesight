@@ -109,8 +109,8 @@ def main() -> None:
 
     out = {"model": a.model, "seeds": a.seeds, "ref": ref, "cells": res, "native_comparisons": comps,
            "bootstrap_draws": a.draws}
-    an.OUT.mkdir(parents=True, exist_ok=True)
-    stem = an.OUT / f"{a.tag}_{a.model}"
+    stem = an.OUT / f"{a.tag}_{a.model}"  # --tag may carry a subfolder, e.g. mask_head/p2head
+    stem.parent.mkdir(parents=True, exist_ok=True)
     stem.with_suffix(".json").write_text(json.dumps(out, indent=2) + "\n")
     write_md(out, stem.with_suffix(".md"), a.modes)
     print(f"wrote {stem}.{{json,md}}")

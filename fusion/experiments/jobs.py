@@ -85,6 +85,11 @@ def rfdetr(size: str, seed: int, layout: str = "IRI", square: bool = False, reso
                interpreter=".venv-rfdetr/bin/python")
 
 
+def maskdino(seed: int, layout: str = "IRI") -> Job:
+    """One Mask DINO R50 run (fusion/maskdino/train.py) in the separate .venv-maskdino environment."""
+    return Job(f"maskdino r50 {layout} s{seed}", ["fusion/maskdino/train.py", "--layout", layout, "--seed", str(seed)],
+               interpreter=".venv-maskdino/bin/python")
+
 def refiner(seed: int, width: int = 32, steps: int = 3000) -> Job:
     """One second-stage mask refiner (fusion/train_refiner.py) -> fusion/runs_refiner/refiner_w<width>_st<steps>_s<seed>."""
     return Job(f"refiner w{width} st{steps} s{seed}",

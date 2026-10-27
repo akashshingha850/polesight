@@ -18,7 +18,7 @@ Status of the PoleSight fusion and mask-head work, what a paper still needs, and
 
 ## Step 1: robustness of the headline (done; RESULTS.md "Five seeds, fusion at the best recipe")
 
-- [x] Native metric vs pycocotools on the same masks (`check_native_coco.py` → `results/native_coco_check.md`).
+- [x] Native metric vs pycocotools on the same masks (`check_native_coco.py` → `results/mask_head/native_coco_check.md`).
 - [x] Intensity contribution at the best recipe (experiment 09). IRI − RRR = +0.56 [−0.43, +1.54] (yolo11) / +0.80 [−0.46, +2.02] (yolo26): **not significant overall**, but fence_pole +2.6 / +3.7. Fusion becomes a per-class claim.
 - [x] 5 seeds for the headline cells (experiment 09). Best − stock = +2.16 [+1.08, +3.34] (yolo11) / +2.74 [+1.71, +3.43] (yolo26); best cells 18.88 ± 0.44 / 19.43 ± 0.31.
 - [x] RESULTS.md section and this file updated with the results.
@@ -37,7 +37,7 @@ Status of the PoleSight fusion and mask-head work, what a paper still needs, and
 - [ ] Optional: RTMDet-Ins with a stride-2 mask branch, to show the head transfers beyond YOLO.
 - [x] **Head ablations, part 1** (experiment 12, yolo26, 3 seeds): stride-2 width 64 / 256 = −0.52 / −0.19 (n.s.); box-crop grid 24 = −0.79 (p = 0.02); grid 96 does not fit 48 GB. Defaults (128, 48) kept.
 - [ ] Head ablations, part 2: stride 2 vs 1; P2 lateral source; number of prototypes; mask_ratio 1 vs 2 without the box-cropped loss (07 already has the mr2 control).
-- [x] **Cost table, part 1:** parameters and batch-1 end-to-end latency (`results/baselines_ablations.md`): YOLO26 best 23.9 M / 6.5 ms vs stock 23.5 M / 6.2 ms; PointRend 55.9 M / 14.7 ms; RTMDet-Ins-m 27.5 M / 15.6 ms.
+- [x] **Cost table, part 1:** parameters and batch-1 end-to-end latency (`results/baselines/baselines_ablations.md`): YOLO26 best 23.9 M / 6.5 ms vs stock 23.5 M / 6.2 ms; PointRend 55.9 M / 14.7 ms; RTMDet-Ins-m 27.5 M / 15.6 ms.
 - [ ] Cost table, part 2: GFLOPs (stock 112.9 vs p2 153.6 for yolo11 at 1024×160), training memory and time.
 - [ ] **Metric section:** tolerant (1-px) AP, AP@[.25:.5], skeleton-F1, width-binned AP and the label-noise ceiling next to COCO mAP50-95. Most modes already exist in `fuse_eval.py`; skeleton-F1 and width bins do not.
 

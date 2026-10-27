@@ -2,7 +2,7 @@
 
 Second-pass analysis of the intensity–range fusion experiments in this folder (`yolo11m-seg`, 640 px, seeds 0–2, 109 test frames). [README.md](../README.md) reports which arm wins. This document asks why: where the gains come from, how robust they are, and what limits them. It ends with a ranked list of next steps.
 
-New numbers come from [analyze_extra.py](../analyze_extra.py) → [results/extra_yolo11m-seg_640.json](../results/extra_yolo11m-seg_640.json) and [results/figures/](../results/figures/). That script reuses the same checkpoints, the same Ultralytics validator pieces and the same test frames as `analyze.py`. It asserts that every re-scored run reproduces the cached `analyze.py` score exactly.
+New numbers come from [analyze_extra.py](../analyze_extra.py) → [results/ladder_640/extra_yolo11m-seg_640.json](../results/ladder_640/extra_yolo11m-seg_640.json) and [results/figures/](../results/ladder_640/figures/). That script reuses the same checkpoints, the same Ultralytics validator pieces and the same test frames as `analyze.py`. It asserts that every re-scored run reproduces the cached `analyze.py` score exactly.
 
 ## Summary
 
@@ -69,7 +69,7 @@ Bold marks intervals that exclude zero. Read together:
 
 ### 3.1 Gains are in finding poles, not in outlining them
 
-![Mask AP gain over range only by IoU threshold](../results/figures/ap_by_iou.png)
+![Mask AP gain over range only by IoU threshold](../results/ladder_640/figures/ap_by_iou.png)
 
 | Arm | Mask AP50 | Mask AP75 | Mask AP95 | Box AP50 | Box AP75 |
 |---|---:|---:|---:|---:|---:|
@@ -102,7 +102,7 @@ On the fine grid (672 × 96), every arm loses 42–57% of its mask mAP. The loss
 
 ### 3.3 Most poles are missed by every model; fusion moves recall by 2–3 points
 
-![Recall by native mask area](../results/figures/recall_by_size.png)
+![Recall by native mask area](../results/ladder_640/figures/recall_by_size.png)
 
 | Native mask area | n | `III` | `RRR` | `IRG` | late WBF | `MIDIR` | `MIDRR` |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -119,7 +119,7 @@ Recall in %, confidence ≥ 0.25, best same-class mask IoU ≥ 0.5, mean of 3 se
 
 ### 3.4 Intensity's unique contribution is real but small, and concentrated on `fence_pole`
 
-![Which test objects two single models find](../results/figures/complementarity.png)
+![Which test objects two single models find](../results/ladder_640/figures/complementarity.png)
 
 For each test object, the analysis asks whether the intensity model and the range model of the same seed each find it. The same split is shown for two range models and two intensity models with different seeds, which is the level of disagreement expected from seed noise alone.
 
@@ -154,7 +154,7 @@ Mask mAP50-95 per survey route, mean of 3 seeds, default grid. Routes with few f
 
 ### 3.6 Training dynamics
 
-![Validation mask mAP per epoch](../results/figures/training_curves.png)
+![Validation mask mAP per epoch](../results/ladder_640/figures/training_curves.png)
 
 | Arm | Epoch of peak val mask (mean) | Val mask at selected `best.pt` | Val, last 10 epochs |
 |---|---:|---:|---:|
@@ -262,8 +262,8 @@ A full `deep-research` pipeline was not re-run. [docs/literature_review.md](lite
 | File | Content |
 |---|---|
 | [analyze_extra.py](../analyze_extra.py) | The analyses in this document; per-object records and fine-grid scores cached as `cache/obj_*.pkl` |
-| [results/extra_yolo11m-seg_640.json](../results/extra_yolo11m-seg_640.json) | Every number above |
-| [results/figures/](../results/figures/) | `ap_by_iou.png`, `recall_by_size.png`, `complementarity.png`, `training_curves.png`, `scoring_grid.png` |
+| [results/ladder_640/extra_yolo11m-seg_640.json](../results/ladder_640/extra_yolo11m-seg_640.json) | Every number above |
+| [results/figures/](../results/ladder_640/figures/) | `ap_by_iou.png`, `recall_by_size.png`, `complementarity.png`, `training_curves.png`, `scoring_grid.png` |
 | [docs/]() | The plan (`fusion.md`), method ranking (`fusion_sota.md`), literature review and research notes, moved here from the repository root |
 
 Reproduce: `source fusion/env.sh && $PY fusion/analyze_extra.py` (after `analyze.py`; about 15 min on the RTX 4500 Ada the first time; cached afterwards).

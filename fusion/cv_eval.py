@@ -132,7 +132,8 @@ def main() -> None:
         bad = {k: n for k, n in z.items() if n}
         if bad:
             print(f"WARNING {arm}: zero-validation epochs {bad} (collapsed fp16 training?)")
-    out = an.OUT / (f"route_cv_{a.model}" + (f"_{a.tag}" if a.tag else ""))
+    out = an.OUT / "route_cv" / (f"route_cv_{a.model}" + (f"_{a.tag}" if a.tag else ""))
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.with_suffix(".json").write_text(json.dumps(res, indent=2) + "\n")
     write_md(res, out.with_suffix(".md"))
     print(f"wrote {out}.{{md,json}}")

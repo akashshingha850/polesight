@@ -247,11 +247,12 @@ def main() -> None:
               "comparisons": comparisons, "per_class_comparisons": perclass,
               "class_alphas_I_weight_per_seed": alphas if not a.no_late and "III" in arms else None,
               "bootstrap_draws": a.draws}
-    OUT.mkdir(parents=True, exist_ok=True)
     tag = f"{m}{VARIANT}_{sz}" + ("_native" if NATIVE else "") + (f"_mid{a.mid_suffix}" if a.mid_suffix else "")
-    (OUT / f"results_{tag}.json").write_text(json.dumps(result, indent=2) + "\n")
-    write_md(result, OUT / f"results_{tag}.md")
-    print(f"wrote {OUT}/results_{tag}.{{json,md}}")
+    out = OUT / ("ladder_640" if sz == 640 else "resolution_dice")  # subfolders of results/ by experiment group
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"results_{tag}.json").write_text(json.dumps(result, indent=2) + "\n")
+    write_md(result, out / f"results_{tag}.md")
+    print(f"wrote {out}/results_{tag}.{{json,md}}")
 
 
 def write_md(r: dict, path: Path) -> None:

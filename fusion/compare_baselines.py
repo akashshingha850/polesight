@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Baselines vs YOLO, and the mask-head ablations, on one metric (experiments 12-14, 17).
+"""Baselines vs YOLO, and the mask-head ablations, on one metric (experiments 12-14, 17, 18).
 
 Every model is scored by the official COCO evaluation (pycocotools, segm, maxDets 300) against the same
 native-resolution ground truth (``coco_native.py``):
@@ -7,6 +7,7 @@ native-resolution ground truth (``coco_native.py``):
     YOLO runs           fusion/check_native_coco.py --tag <...>  -> results/<tag>.json
     MMDetection runs    fusion/mmdet/train.py -> runs_mmdet/<config>_s<seed>/eval_native.json
     RF-DETR runs        fusion/rfdetr/train.py -> runs_rfdetr/rfdetr_seg_<size>_<layout>_s<seed>/eval_native.json
+    Mask DINO runs      fusion/maskdino/train.py -> runs_maskdino/maskdino_r50_<layout>_s<seed>/eval_native.json
 
 This script aggregates them (mean ± std over seeds, per class) and adds a cost table: parameters and
 batch-1 end-to-end latency on the 109 test frames (pre-processing, network and mask post-processing,
@@ -36,6 +37,7 @@ LABELS = {  # cell -> row label, in table order
     "mmdet:pointrend_r50_iri": "Mask R-CNN R50-FPN + PointRend (MMDetection)",
     "mmdet:rtmdet_ins_m_iri": "RTMDet-Ins-m (MMDetection)",
     "mmdet:mask2former_r50_iri": "Mask2Former R50 (MMDetection)",
+    "maskdino:r50_IRI": "Mask DINO R50 (official code)",
     "rfdetr:seg_medium_IRI": "RF-DETR-Seg Medium",
     "rfdetr:seg_medium-sq_IRI": "RF-DETR-Seg Medium, stock square resize",
     "rfdetr:seg_medium-sq-r1008_IRI": "RF-DETR-Seg Medium, stock square resize at 1008",
@@ -73,6 +75,7 @@ def collect(yolo_tags: list[str]) -> dict:
                                 "members": r.get("members", [r["run"]])})
     other = [("mmdet", f, f.parent.name) for f in (ROOT / "fusion" / "runs_mmdet").glob("*_s*/eval_native.json")]
     other += [("rfdetr", f, f.parent.name.removeprefix("rfdetr_")) for f in (ROOT / "fusion" / "runs_rfdetr").glob("*_s*/eval_native.json")]
+    other += [("maskdino", f, f.parent.name.removeprefix("maskdino_")) for f in (ROOT / "fusion" / "runs_maskdino").glob("*_s*/eval_native.json")]
     for fw, f, name in sorted(other):
         r = json.loads(f.read_text())
         cfg, seed = name.rsplit("_s", 1)
@@ -110,8 +113,7 @@ def yolo_cost(run: str, device: str = "0") -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--yolo", nargs="+", default=["coco_yolo_headline", "coco_yolo_ablations", "coco_yolo_scale",
-                                                  "coco_yolo_ensembles", "coco_yolo_ensembles2", "coco_yolo_tta", "coco_yolo_tta2"],
+    ap.add_argument("--yolo", nargs="+", default=[f"baselines/coco_yolo_{s}" for s in ("headline", "ablations", "scale", "ensembles", "ensembles2", "tta", "tta2")],
                     help="check_native_coco.py result tags to read (missing ones are skipped)")
     ap.add_argument("--no-latency", action="store_true", help="skip the YOLO latency measurement")
     a = ap.parse_args()
@@ -119,7 +121,7 @@ def main() -> None:
     if not a.no_latency:
         cache = {}
         for cell, v in cells.items():
-            if ":" not in cell:  # MMDetection / RF-DETR latency comes from their eval_native.json
+            if ":" not in cell:  # MMDetection / RF-DETR / Mask DINO latency comes from their eval_native.json
                 # an ensemble runs its members one after another: its cost is the sum of theirs
                 runs = [m.removesuffix("@flip") for m in v[0]["members"]]  # a flipped pass costs one more forward
                 for m in runs:
@@ -138,12 +140,12 @@ def main() -> None:
                        "ms": v[0].get("ms"), "params_M": v[0].get("params_M"), "per_seed": [x["mask"] for x in v],
                        "bf16_seeds": [x["seed"] for x in v if x.get("bf16")]}
     ref = table.get(REF, {}).get("mask", (None,))[0]
-    (OUT / "baselines_ablations.json").write_text(json.dumps(table, indent=2) + "\n")
+    (OUT / "baselines" / "baselines_ablations.json").write_text(json.dumps(table, indent=2) + "\n")
     f = lambda t: f"{t[0]:.2f} ± {t[1]:.2f}"  # noqa: E731
     L = ["# Baselines and mask-head ablations (pycocotools, native ground truth)", "",
          "Test split (109 frames), packed early-fusion `IRI` input, native 1024×128. Mask mAP in points, mean ± std over seeds, "
          "scored by pycocotools (segm, maxDets 300) against the same native ground truth for every framework "
-         "(`fusion/coco_native.py`; pycocotools is ≈ 0.5 below `fuse_eval.py`'s native score, `results/native_coco_check.md`). "
+         "(`fusion/coco_native.py`; pycocotools is ≈ 0.5 below `fuse_eval.py`'s native score, `results/mask_head/native_coco_check.md`). "
          "Δ is against YOLO26m-seg best recipe (unpaired seed means). Latency: batch 1, end to end, fp32. See `fusion/compare_baselines.py`.", "",
          "| Model | Seeds | Mask mAP50-95 | Δ vs YOLO26 best | Mask mAP50 | " + " | ".join(CLASSES) + " | Params (M) | ms / image |",
          "|---|---:|---:|---:|---:|" + "---:|" * len(CLASSES) + "---:|---:|"]
@@ -153,8 +155,8 @@ def main() -> None:
         L.append(f"| {label} | {t['n_seeds']} | {f(t['mask'])} | {d} | {t['mask50'][0]:.2f} | "
                  + " | ".join(f"{t['per_class'][c][0]:.2f}" for c in CLASSES) + " | "
                  + (f"{t['params_M']:.1f}" if t["params_M"] else "—") + " | " + (f"{t['ms']:.1f}" if t["ms"] else "—") + " |")
-    (OUT / "baselines_ablations.md").write_text("\n".join(L) + "\n")
-    print(f"wrote {OUT}/baselines_ablations.{{md,json}}")
+    (OUT / "baselines" / "baselines_ablations.md").write_text("\n".join(L) + "\n")
+    print(f"wrote {OUT}/baselines/baselines_ablations.{{md,json}}")
 
 
 if __name__ == "__main__":

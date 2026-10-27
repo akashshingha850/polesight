@@ -42,7 +42,7 @@ from ultralytics.utils.metrics import SegmentMetrics, box_iou, mask_iou  # noqa:
 from ultralytics.utils.torch_utils import select_device  # noqa: E402
 
 ROOT = an.ROOT
-OUT = an.OUT
+OUT = an.OUT / "ladder_640"
 FIG = OUT / "figures"
 CLASSES = an.CLASSES
 NATIVE_WH = (1024, 128)

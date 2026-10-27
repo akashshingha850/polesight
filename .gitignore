@@ -53,3 +53,6 @@ TODO.md
 /fusion/logs/
 /fusion/runs_rfdetr/
 /fusion/runs_refiner/
+/fusion/runs_maskdino/
+# Mask DINO code (cloned at a pinned commit, see fusion/maskdino/train.py) and its COCO checkpoint
+/fusion/third_party/

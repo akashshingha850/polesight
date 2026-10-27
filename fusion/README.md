@@ -39,7 +39,7 @@ The best test number, 27.53, comes from adding the YOLO ensemble (20 passes); it
 | [ROADMAP.md](ROADMAP.md) | Done and open work toward a paper, research backlog, known issues |
 | [docs/README.md](docs/README.md) | Index of the plans, literature reviews, research notes and the 640-px analysis |
 | [experiments/](experiments/) | The job list of each experiment; `experiments/score.sh` holds every scoring command |
-| [results/](results/) | Every reported table (`.md`) with its numbers (`.json`) |
+| [results/](results/) | Every reported table (`.md`) with its numbers (`.json`), in subfolders: `ladder_640/` (exp 01), `resolution_dice/` (02–05), `diagnostics/`, `mask_head/` (06–09), `route_cv/` (10–11), `baselines/` (12–14), `refiner/` (15), `box_fusion/` (16–17) |
 
 The recipe of the best single model:
 
@@ -75,9 +75,10 @@ The code is split into shared modules (data, models, losses, scoring) and thin c
 | | `check_native_coco.py` | Cross-check of the native metric against pycocotools on the same masks → `results/native_coco_check.*` |
 | Baselines | `mmdet/` | MMDetection baselines in their own environment (`.venv-mmdet`): `export_coco.py` (COCO JSON with native RLE ground truth), `configs/` (PointRend, RTMDet-Ins-m, Mask2Former, shared `_base_iri.py`), `train.py`, `eval_native.py` |
 | | `rfdetr/train.py` | RF-DETR-Seg in its own environment (`.venv-rfdetr`): COCO dataset view over the packed images, training (stock square resize, optionally at a higher `--resolution`, or aspect-preserving), native scoring → `runs_rfdetr/<run>/eval_native.json` |
+| | `maskdino/train.py` | Mask DINO R50 in its own environment (`.venv-maskdino`, official code in the git-ignored `third_party/`): native frames with flip, model selection on valid with the shared scorer, native scoring → `runs_maskdino/<run>/eval_native.json` |
 | Orchestration | `run_queue.py` | Runs an experiment's jobs, one per GPU, waiting for warm-start dependencies |
 | | `experiments/jobs.py` | `Job` and the helpers that build the exact training command lines |
-| | `experiments/NN_*.py` | One job list per experiment (01–15 and 17; experiment 16 is scoring only), each docstring pointing to its README section |
+| | `experiments/NN_*.py` | One job list per experiment (01–15, 17 and 18; experiment 16 is scoring only), each docstring pointing to its README section |
 | | `experiments/score.sh` | Every scoring command behind every file in `results/` |
 | Legacy | `run_stage1.sh`, `run_stage2.sh` | The original 640-px sweeps (same commands as `experiments/01`) |
 | Env | `env.sh` | Interpreter selection (see below) |
@@ -131,6 +132,24 @@ uv pip install --python .venv-rfdetr/bin/python torch==2.10.0 torchvision==0.25.
 uv pip install --python .venv-rfdetr/bin/python "rfdetr[train]==1.11.2" pycocotools==2.0.10 opencv-python-headless
 ```
 
+**Mask DINO** (official IDEA-Research/MaskDINO, Apache-2.0) runs in a fourth environment on detectron2 and the main environment's PyTorch. Its deformable-attention CUDA op is compiled locally with CUDA 12.8; one line of it uses an API that PyTorch 2.10 removed (`tensor.type()` in the dispatch macro), patched to `scalar_type()` with no change in behaviour (the op's own test matches the PyTorch reference):
+
+```bash
+export CUDA_HOME=/usr/local/cuda-12.8 TORCH_CUDA_ARCH_LIST=8.9
+git clone https://github.com/IDEA-Research/MaskDINO fusion/third_party/MaskDINO
+git -C fusion/third_party/MaskDINO checkout 3831d8514a3728535ace8d4ecc7d28044c42dd14
+uv venv .venv-maskdino --python 3.12
+uv pip install --python .venv-maskdino/bin/python torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cu128
+uv pip install --python .venv-maskdino/bin/python setuptools wheel ninja "numpy<2.3" cython scipy shapely timm h5py submitit scikit-image opencv-python-headless pycocotools fvcore iopath
+uv pip install --python .venv-maskdino/bin/python --no-build-isolation "git+https://github.com/facebookresearch/detectron2@247691a1c292654867deb35cabb27f18d75a1363"
+cd fusion/third_party/MaskDINO/maskdino/modeling/pixel_decoder/ops
+sed -i 's/AT_DISPATCH_FLOATING_TYPES(value.type(),/AT_DISPATCH_FLOATING_TYPES(value.scalar_type(),/' src/cuda/ms_deform_attn_cuda.cu
+../../../../../../../.venv-maskdino/bin/python setup.py build install && cd -
+mkdir -p fusion/third_party/weights && curl -L -o fusion/third_party/weights/maskdino_r50_50ep_300q_hid1024_3sd1_instance_maskenhanced_mask46.1ap_box51.5ap.pth \
+  https://github.com/IDEA-Research/detrex-storage/releases/download/maskdino-v0.1.0/maskdino_r50_50ep_300q_hid1024_3sd1_instance_maskenhanced_mask46.1ap_box51.5ap.pth
+# sha256 a1c612ed81e32ebee3a7156b7b4e2125c0415c9469abbcf44906bd6d58d072f0
+```
+
 **Training and scoring, experiment by experiment.** The runs behind the [RESULTS.md](RESULTS.md) sections from "YOLO26m-seg vs YOLO11m-seg" onward were made on 2× RTX 6000 Ada (48 GB), one job per GPU (two for the 640-px sweeps).
 
 ```bash
@@ -152,6 +171,7 @@ python fusion/run_queue.py fusion/experiments/14_nonyolo_screen.py --gpus 1 # Ma
 python fusion/run_queue.py fusion/experiments/15_mask_refiner.py --gpus 0   # second-stage mask refiner
 # experiment 16 (box fusion before the refiner) has no training: score.sh section 16
 python fusion/run_queue.py fusion/experiments/17_rfdetr_scale.py            # RF-DETR-Seg XLarge 1008 and Medium 1248
+python fusion/run_queue.py fusion/experiments/18_maskdino.py                # Mask DINO R50, 3 seeds
 bash fusion/experiments/score.sh                                            # all tables (or: score.sh 07)
 python fusion/run_queue.py fusion/experiments/07_box_crop_yolo11.py --list  # print a job list
 ```
@@ -160,7 +180,7 @@ python fusion/run_queue.py fusion/experiments/07_box_crop_yolo11.py --list  # pr
 - Every run uses `deterministic=True` and the seed, so a rerun on the same GPU type reproduces it. The yolo11 640-px ladder was run on an RTX 4500 Ada: the range-only baseline retrained here scores 10.03 coarse against 10.21.
 - Training uses fp16 AMP except where an arm says `-bf16`. A few runs hit fp16 NaN steps that Ultralytics recovered from; the runs that were affected are named in their [RESULTS.md](RESULTS.md) sections. Because training is deterministic, a NaN reproduces exactly: yolo26 `IRG` seed 2 at 640 px diverges at epoch 25 every time.
 - `train_fused.py` and `train_mid.py` refuse to let Ultralytics halve the batch on OOM (`no_batch_shrink`), so a run that does not fit fails instead of silently changing the recipe.
-- `fusion/data`, `fusion/runs`, `fusion/runs_mmdet`, `fusion/runs_rfdetr`, `fusion/runs_refiner`, `fusion/cache` and `fusion/logs` are git-ignored. `results/` holds every reported number.
+- `fusion/data`, `fusion/runs`, `fusion/runs_mmdet`, `fusion/runs_rfdetr`, `fusion/runs_refiner`, `fusion/runs_maskdino`, `fusion/third_party`, `fusion/cache` and `fusion/logs` are git-ignored. `results/` holds every reported number.
 
 `env.sh` picks `.venv/bin/python` when it works. On the original machine, where the venv symlink was dangling, it fell back to a system Python 3.10 with the venv's site-packages on `PYTHONPATH` and a shim directory for `_bz2`.
 

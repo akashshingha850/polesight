@@ -135,7 +135,7 @@ Inference time is the Ultralytics validator's per-image model time on an RTX 450
 
 ## YOLO26m-seg vs YOLO11m-seg
 
-The whole ladder was re-run with `yolo26m-seg` (Ultralytics 8.4.19, COCO checkpoint `yolo26m-seg.pt`, NMS-free end-to-end head). The data, encoding, recipe, seeds and evaluator are all unchanged. `optimizer=auto` resolves to AdamW for both families, because 5.5k iterations is below the 10k MuSGD threshold. The two-stream model needs no change, because YOLO26's backbone exposes P3/P4/P5 at the same layer indices (4, 6, 10). It has 38.9 M parameters, and with zero-initialised fusers it again matches the range model exactly at step 0. Full tables: [results/compare_640.md](results/compare_640.md), and per model [results/results_yolo26m-seg_640.md](results/results_yolo26m-seg_640.md).
+The whole ladder was re-run with `yolo26m-seg` (Ultralytics 8.4.19, COCO checkpoint `yolo26m-seg.pt`, NMS-free end-to-end head). The data, encoding, recipe, seeds and evaluator are all unchanged. `optimizer=auto` resolves to AdamW for both families, because 5.5k iterations is below the 10k MuSGD threshold. The two-stream model needs no change, because YOLO26's backbone exposes P3/P4/P5 at the same layer indices (4, 6, 10). It has 38.9 M parameters, and with zero-initialised fusers it again matches the range model exactly at step 0. Full tables: [results/ladder_640/compare_640.md](results/ladder_640/compare_640.md), and per model [results/ladder_640/results_yolo26m-seg_640.md](results/ladder_640/results_yolo26m-seg_640.md).
 
 | Arm | Mask, YOLO11 | Mask, YOLO26 | Box, YOLO11 | Box, YOLO26 |
 |---|---:|---:|---:|---:|
@@ -178,7 +178,7 @@ Ultralytics scores masks on an imgsz/4 grid (160×20 for a 1024×128 frame at 64
 - WBF/NMS fusion of a model with itself returns the single-model score at native resolution;
 - ground-truth boxes and polygon bounds coincide to the pixel.
 
-All numbers below are range-only (`RRR`), 3 seeds, test split, mask mAP50-95 in points. They come from [oracle_eval.py](oracle_eval.py) → [results/oracle_yolo26m-seg.md](results/oracle_yolo26m-seg.md), [results/resolution_yolo11m-seg.md](results/resolution_yolo11m-seg.md) and [results/resolution_yolo26m-seg.md](results/resolution_yolo26m-seg.md).
+All numbers below are range-only (`RRR`), 3 seeds, test split, mask mAP50-95 in points. They come from [oracle_eval.py](oracle_eval.py) → [results/resolution_dice/oracle_yolo26m-seg.md](results/resolution_dice/oracle_yolo26m-seg.md), [results/resolution_dice/resolution_yolo11m-seg.md](results/resolution_dice/resolution_yolo11m-seg.md) and [results/resolution_dice/resolution_yolo26m-seg.md](results/resolution_dice/resolution_yolo26m-seg.md).
 
 ### The mask head is the bottleneck (yolo26m-seg, 640 px)
 
@@ -223,7 +223,7 @@ All runs are at native width (`imgsz=1024`) with `mask_ratio=2`, 3 seeds. Masks 
 
 ### Dice term in the mask loss (`train_fused.py --dice 1`, [mask_loss.py](mask_loss.py))
 
-The Dice term is computed inside the same box crop as the BCE term and added to it at weight 1. Results are in [results/dice_yolo11m-seg.md](results/dice_yolo11m-seg.md) and [results/dice_yolo26m-seg.md](results/dice_yolo26m-seg.md).
+The Dice term is computed inside the same box crop as the BCE term and added to it at weight 1. Results are in [results/resolution_dice/dice_yolo11m-seg.md](results/resolution_dice/dice_yolo11m-seg.md) and [results/resolution_dice/dice_yolo26m-seg.md](results/resolution_dice/dice_yolo26m-seg.md).
 
 | Range only | Native mask, BCE | Native mask, BCE + Dice | Δ [95% CI] | Box Δ [95% CI] |
 |---|---:|---:|---|---|
@@ -232,7 +232,7 @@ The Dice term is computed inside the same box crop as the BCE term and added to 
 
 Dice is a small but consistent gain, and it makes YOLO26 much more stable across seeds (std 2.35 → 0.24). Coarse scoring again ranks it the wrong way (yolo26 11.97 → 11.39).
 
-### Fusion ladder at 1024 / mr2, yolo11m-seg ([results/results_yolo11m-seg-mr2_1024_native.md](results/results_yolo11m-seg-mr2_1024_native.md))
+### Fusion ladder at 1024 / mr2, yolo11m-seg ([results/resolution_dice/results_yolo11m-seg-mr2_1024_native.md](results/resolution_dice/results_yolo11m-seg-mr2_1024_native.md))
 
 Run as `analyze.py --imgsz 1024 --variant=-mr2 --native --layouts III RRR IRI`.
 
@@ -261,7 +261,7 @@ The GT-mask oracle is still about 57, so most of the headroom remains in the mas
 
 ## Round 3 at 1024 px / mask_ratio 2: early fusion + Dice, and bf16 mid fusion
 
-Native mask mAP50-95, 3 seeds, paired 95% bootstrap intervals over test frames. Results are in [results/best_vs_RRR-mr2_yolo11m-seg.md](results/best_vs_RRR-mr2_yolo11m-seg.md), [results/best_vs_IRI-mr2_yolo11m-seg.md](results/best_vs_IRI-mr2_yolo11m-seg.md), [results/best_vs_RRR-mr2_yolo26m-seg.md](results/best_vs_RRR-mr2_yolo26m-seg.md) and [results/results_yolo11m-seg-mr2_1024_native_mid-bf16.md](results/results_yolo11m-seg-mr2_1024_native_mid-bf16.md).
+Native mask mAP50-95, 3 seeds, paired 95% bootstrap intervals over test frames. Results are in [results/resolution_dice/best_vs_RRR-mr2_yolo11m-seg.md](results/resolution_dice/best_vs_RRR-mr2_yolo11m-seg.md), [results/resolution_dice/best_vs_IRI-mr2_yolo11m-seg.md](results/resolution_dice/best_vs_IRI-mr2_yolo11m-seg.md), [results/resolution_dice/best_vs_RRR-mr2_yolo26m-seg.md](results/resolution_dice/best_vs_RRR-mr2_yolo26m-seg.md) and [results/resolution_dice/results_yolo11m-seg-mr2_1024_native_mid-bf16.md](results/resolution_dice/results_yolo11m-seg-mr2_1024_native_mid-bf16.md).
 
 | Arm (1024 / mr2) | yolo11m-seg | yolo26m-seg |
 |---|---:|---:|
@@ -290,7 +290,7 @@ The GT-mask oracle for that cell is 59.9, so the mask head is still the main bot
 
 ## Round 4: the yolo26m-seg column at 1024 / mr2
 
-These runs fill the yolo26 cells marked "not run" in Round 3: III, IRI, and bf16 mid fusion. The aux stream is gradient-checkpointed (`train_mid.py --ckpt-aux`), which is numerically identical (0.0 difference in outputs and gradients) and drops peak memory from 47.8 to 38.2 GB. Results are in [results/results_yolo26m-seg-mr2_1024_native_mid-bf16.md](results/results_yolo26m-seg-mr2_1024_native_mid-bf16.md) and [results/best_vs_IRI-mr2_yolo26m-seg.md](results/best_vs_IRI-mr2_yolo26m-seg.md).
+These runs fill the yolo26 cells marked "not run" in Round 3: III, IRI, and bf16 mid fusion. The aux stream is gradient-checkpointed (`train_mid.py --ckpt-aux`), which is numerically identical (0.0 difference in outputs and gradients) and drops peak memory from 47.8 to 38.2 GB. Results are in [results/resolution_dice/results_yolo26m-seg-mr2_1024_native_mid-bf16.md](results/resolution_dice/results_yolo26m-seg-mr2_1024_native_mid-bf16.md) and [results/resolution_dice/best_vs_IRI-mr2_yolo26m-seg.md](results/resolution_dice/best_vs_IRI-mr2_yolo26m-seg.md).
 
 Native mask mAP50-95, 1024 px, `mask_ratio=2`, 3 seeds:
 
@@ -326,7 +326,7 @@ Paired comparisons that isolate the intensity modality (seed-mean Δ, 95% CI):
 
 ## Step 1 diagnostics: where the mask points go (existing checkpoints, no training)
 
-This implements D1–D3, D5 and D6 from the [mask-head report](docs/mask_head/bottleneck_solutions_report.md). New native modes in `fuse_eval.py`, run through [oracle_eval.py](oracle_eval.py) `--tag diag`. Results are in [results/diag_yolo11m-seg.md](results/diag_yolo11m-seg.md), [results/diag_yolo26m-seg.md](results/diag_yolo26m-seg.md) and [results/diag_sam_yolo11m-seg.md](results/diag_sam_yolo11m-seg.md).
+This implements D1–D3, D5 and D6 from the [mask-head report](docs/mask_head/bottleneck_solutions_report.md). New native modes in `fuse_eval.py`, run through [oracle_eval.py](oracle_eval.py) `--tag diag`. Results are in [results/diagnostics/diag_yolo11m-seg.md](results/diagnostics/diag_yolo11m-seg.md), [results/diagnostics/diag_yolo26m-seg.md](results/diagnostics/diag_yolo26m-seg.md) and [results/diagnostics/diag_sam_yolo11m-seg.md](results/diagnostics/diag_sam_yolo11m-seg.md).
 
 Setup: early fusion `IRI`, 1024 px, `mask_ratio=2`, 3 seeds, native mask mAP50-95. Each oracle row keeps the model's detections and scores and replaces only the masks of predictions matched to a ground truth (box IoU ≥ 0.5, same class).
 
@@ -376,7 +376,7 @@ D4 (the YOLO26 semantic head) and the trained refiners (steps 5–7) come after.
 
 Ultralytics' validator hard-codes a prototype stride of 4. `StrideAwareSegValidator` takes the stride from the batch, so training-time validation (and `best.pt` selection) and the post-training `val()` score stride-2 masks correctly. `fuse_eval.FusedValidator` now builds on it; every earlier coarse, native and late-fusion score reproduces exactly.
 
-Setup: yolo11m-seg, `IRI`, 1024 px, `mask_ratio=2`, stock BCE, 3 seeds, native scoring. Results are in [results/p2head_yolo11m-seg.md](results/p2head_yolo11m-seg.md) and [results/p2head_vs_s2_yolo11m-seg.md](results/p2head_vs_s2_yolo11m-seg.md).
+Setup: yolo11m-seg, `IRI`, 1024 px, `mask_ratio=2`, stock BCE, 3 seeds, native scoring. Results are in [results/mask_head/p2head_yolo11m-seg.md](results/mask_head/p2head_yolo11m-seg.md) and [results/mask_head/p2head_vs_s2_yolo11m-seg.md](results/mask_head/p2head_vs_s2_yolo11m-seg.md).
 
 | Head | Native mask | Δ vs stock [95% CI] | Box | Prototype oracle | Per seed |
 |---|---:|---|---:|---:|---|
@@ -398,7 +398,7 @@ Two notes on the result:
 - **Checked against the stock loss on synthetic smooth prototypes:** the loss value is within 2.55%, with gradient cosine 0.997.
 - **Cost:** at `mask_ratio=1`, the stock-style first version took about 300 s/epoch at 45 GB. This version takes **83 s/epoch at 32.8 GB**, about 2.4 h per run.
 
-Setup: yolo11m-seg, `IRI`, 1024 px, p2 head, 3 seeds, native scoring. Results are in [results/boxcrop_yolo11m-seg.md](results/boxcrop_yolo11m-seg.md).
+Setup: yolo11m-seg, `IRI`, 1024 px, p2 head, 3 seeds, native scoring. Results are in [results/mask_head/boxcrop_yolo11m-seg.md](results/mask_head/boxcrop_yolo11m-seg.md).
 
 | Arm | Native mask | Δ vs p2 [95% CI] | Box | Per seed |
 |---|---:|---|---:|---|
@@ -420,7 +420,7 @@ Setup: yolo11m-seg, `IRI`, 1024 px, p2 head, 3 seeds, native scoring. Results ar
 - **Kept, COCO-pretrained:** the multi-scale P3–P5 fusion, the shared prototype layers and the training-only semantic branch (stride 8, unchanged).
 - **Added:** a P2 lateral and a 2× stage to stride-2 prototypes.
 
-That is 27.32 M parameters. It is built by the same `p2_seg.P2SegModel` and scored by the same `StrideAwareSegValidator`. Setup: `IRI`, 1024 px, 3 seeds, native scoring. Peak memory is 37.8 GB at batch 16. Epochs take 33 s (mr2, stock BCE) and 89 s (mr1, box-crop loss). Results are in [results/p2head26_yolo26m-seg.md](results/p2head26_yolo26m-seg.md) and [results/p2head26_vs_p2_yolo26m-seg.md](results/p2head26_vs_p2_yolo26m-seg.md).
+That is 27.32 M parameters. It is built by the same `p2_seg.P2SegModel` and scored by the same `StrideAwareSegValidator`. Setup: `IRI`, 1024 px, 3 seeds, native scoring. Peak memory is 37.8 GB at batch 16. Epochs take 33 s (mr2, stock BCE) and 89 s (mr1, box-crop loss). Results are in [results/mask_head/p2head26_yolo26m-seg.md](results/mask_head/p2head26_yolo26m-seg.md) and [results/mask_head/p2head26_vs_p2_yolo26m-seg.md](results/mask_head/p2head26_vs_p2_yolo26m-seg.md).
 
 | yolo26m-seg arm | Native mask | Δ [95% CI] | Box | Prototype oracle | Per seed |
 |---|---:|---|---:|---:|---|
@@ -458,7 +458,7 @@ python fusion/train_fused.py --model yolo26m-seg --layouts IRI --seeds 0 --imgsz
 
 ## Five seeds, fusion at the best recipe, metric check (experiment 09)
 
-Native mask mAP50-95, 1024 px, **5 seeds (0–4)**. Paired 95% bootstrap CIs over the test frames. "Best recipe" = stride-2 P2 head, full-resolution targets (`mask_ratio=1`) and box-cropped loss. Results are in [results/seeds5_yolo11m-seg.md](results/seeds5_yolo11m-seg.md), [results/seeds5_yolo26m-seg.md](results/seeds5_yolo26m-seg.md), [results/fusion_best_recipe_yolo11m-seg.md](results/fusion_best_recipe_yolo11m-seg.md), [results/fusion_best_recipe_yolo26m-seg.md](results/fusion_best_recipe_yolo26m-seg.md) and [results/native_coco_check.md](results/native_coco_check.md).
+Native mask mAP50-95, 1024 px, **5 seeds (0–4)**. Paired 95% bootstrap CIs over the test frames. "Best recipe" = stride-2 P2 head, full-resolution targets (`mask_ratio=1`) and box-cropped loss. Results are in [results/mask_head/seeds5_yolo11m-seg.md](results/mask_head/seeds5_yolo11m-seg.md), [results/mask_head/seeds5_yolo26m-seg.md](results/mask_head/seeds5_yolo26m-seg.md), [results/mask_head/fusion_best_recipe_yolo11m-seg.md](results/mask_head/fusion_best_recipe_yolo11m-seg.md), [results/mask_head/fusion_best_recipe_yolo26m-seg.md](results/mask_head/fusion_best_recipe_yolo26m-seg.md) and [results/mask_head/native_coco_check.md](results/mask_head/native_coco_check.md).
 
 | Arm (5 seeds) | yolo11m-seg | yolo26m-seg |
 |---|---:|---:|
@@ -505,7 +505,7 @@ The released split mixes every survey route into train, valid and test. [build_c
 | 3 | x200go + isko–university | 173 | 0 |
 | 4 | vt22 + Knuutilanranta | 191 | 45 |
 
-For fold k, the other routes' released train and test frames train the model, and their released valid frames select `best.pt`. Setup: yolo26m-seg, 1024 px, seed 0 per fold, a 2×2 design (stock head `mr2` vs best recipe `mr1-p2-bc`, × `RRR` vs `IRI`): 20 runs ([experiments/10_route_cv.py](experiments/10_route_cv.py)). [cv_eval.py](cv_eval.py) pools the out-of-fold predictions, scores all 1,088 frames at native resolution, and bootstraps paired comparisons over them. Results: [results/route_cv_yolo26m-seg.md](results/route_cv_yolo26m-seg.md), and the sensitivity run without the replaced folds, [results/route_cv_yolo26m-seg_folds014.md](results/route_cv_yolo26m-seg_folds014.md).
+For fold k, the other routes' released train and test frames train the model, and their released valid frames select `best.pt`. Setup: yolo26m-seg, 1024 px, seed 0 per fold, a 2×2 design (stock head `mr2` vs best recipe `mr1-p2-bc`, × `RRR` vs `IRI`): 20 runs ([experiments/10_route_cv.py](experiments/10_route_cv.py)). [cv_eval.py](cv_eval.py) pools the out-of-fold predictions, scores all 1,088 frames at native resolution, and bootstraps paired comparisons over them. Results: [results/route_cv/route_cv_yolo26m-seg.md](results/route_cv/route_cv_yolo26m-seg.md), and the sensitivity run without the replaced folds, [results/route_cv/route_cv_yolo26m-seg_folds014.md](results/route_cv/route_cv_yolo26m-seg_folds014.md).
 
 **Two fp16 runs collapsed silently.** One NaN epoch was followed by a validation mask mAP of exactly 0 for the rest of training, while the training loss recovered: `RRR-mr1-p2-bc` fold 3 from epoch 33, and `RRR-mr2` fold 2 from epoch 12. Ultralytics did not trigger its NaN recovery. Both were rerun in bf16 (precision only, same recipe) and used via `cv_eval.py --replace-bf16`. `train_fused.py` now records `zero_val_epochs` in every `eval.json`, and `cv_eval.py` warns on any non-zero count. In the fold models used here it is 0.
 
@@ -549,7 +549,7 @@ Per fold, native mask mAP50-95 (held-out routes):
 
 ### Second seed (experiment 11): the route CV with 2 seeds
 
-The same 20 runs with seed 1, under the same protocol. One fp16 run diverged loudly (`IRI-mr2` fold 0: NaN from epoch 29, and Ultralytics' NaN recovery failed on a corrupted `last.pt`). It was rerun in bf16; the failed tree is in `fusion/logs/failed/`. Across both seeds, 3 of 40 fold models needed a bf16 rerun, and all fold models used have 0 zero-validation epochs. Results are in [results/route_cv_yolo26m-seg.md](results/route_cv_yolo26m-seg.md) (both seeds), [results/route_cv_yolo26m-seg_seed0.md](results/route_cv_yolo26m-seg_seed0.md) and [results/route_cv_yolo26m-seg_seed1.md](results/route_cv_yolo26m-seg_seed1.md). The single-seed tables above are seed 0.
+The same 20 runs with seed 1, under the same protocol. One fp16 run diverged loudly (`IRI-mr2` fold 0: NaN from epoch 29, and Ultralytics' NaN recovery failed on a corrupted `last.pt`). It was rerun in bf16; the failed tree is in `fusion/logs/failed/`. Across both seeds, 3 of 40 fold models needed a bf16 rerun, and all fold models used have 0 zero-validation epochs. Results are in [results/route_cv/route_cv_yolo26m-seg.md](results/route_cv/route_cv_yolo26m-seg.md) (both seeds), [results/route_cv/route_cv_yolo26m-seg_seed0.md](results/route_cv/route_cv_yolo26m-seg_seed0.md) and [results/route_cv/route_cv_yolo26m-seg_seed1.md](results/route_cv/route_cv_yolo26m-seg_seed1.md). The single-seed tables above are seed 0.
 
 | Arm (pooled over 1,088 frames) | Mask, seed mean | Seed 0, seed 1 | Box |
 |---|---:|---|---:|
@@ -585,7 +585,7 @@ Per fold, native mask, seed 0 / seed 1:
 
 ## Baselines and ablations (experiment 12)
 
-Two MMDetection instance segmenters are trained on the same packed `IRI` images and splits. Four ablations of the best yolo26m-seg recipe use 3 seeds each. **Every row is scored by pycocotools (segm, maxDets 300) against the same native-resolution ground truth** ([coco_native.py](coco_native.py)). pycocotools runs ≈ 0.5 below `fuse_eval.py --native`: YOLO26 best recipe 18.94 here vs 19.43 native. Table: [results/baselines_ablations.md](results/baselines_ablations.md) ([.json](results/baselines_ablations.json)), built by [compare_baselines.py](compare_baselines.py). Jobs: [experiments/12_baselines_and_ablations.py](experiments/12_baselines_and_ablations.py); scoring: `score.sh` section 12.
+Two MMDetection instance segmenters are trained on the same packed `IRI` images and splits. Four ablations of the best yolo26m-seg recipe use 3 seeds each. **Every row is scored by pycocotools (segm, maxDets 300) against the same native-resolution ground truth** ([coco_native.py](coco_native.py)). pycocotools runs ≈ 0.5 below `fuse_eval.py --native`: YOLO26 best recipe 18.94 here vs 19.43 native. Table: [results/baselines/baselines_ablations.md](results/baselines/baselines_ablations.md) ([.json](results/baselines/baselines_ablations.json)), built by [compare_baselines.py](compare_baselines.py). Jobs: [experiments/12_baselines_and_ablations.py](experiments/12_baselines_and_ablations.py); scoring: `score.sh` section 12.
 
 ### Setup
 
@@ -637,13 +637,13 @@ Box mAP50-95 of the baselines on the same scorer: PointRend 25.9 ± 0.4, RTMDet 
   - The fix is RTMDet's own recipe: polygon training annotations (`train_poly.json`, the same deduplicated rows as the RLE file). Validation and test still use the RLE ground truth.
   - With real ground truth, batch 16 ran out of memory, so the rerun uses batch 8 with 2-step gradient accumulation (same effective batch and learning rate).
   - An intermediate bitmap-mask attempt was stopped after being misread as a data-loading stall: the wait loop matched `loss_mask` in the config dump, not in a training line. With polygons it trains at 0.36–0.47 s/iter with data time ≈ 0.02 s.
-- **Box-crop grid 24, seed 1** collapsed silently in fp16 (72 epochs with zero validation). It was rerun in bf16 (`-bf16`, zero_val 0). The table uses the rerun, labelled in `results/baselines_ablations.md`.
+- **Box-crop grid 24, seed 1** collapsed silently in fp16 (72 epochs with zero validation). It was rerun in bf16 (`-bf16`, zero_val 0). The table uses the rerun, labelled in `results/baselines/baselines_ablations.md`.
 - **Latency.** `eval_native.py` was first run without warm-up, which put one RTMDet seed at 480 ms/frame. All MMDetection checkpoints were re-scored after adding a 5-frame warm-up and box mAP; the mask scores were unchanged. An earlier YOLO latency of ≈ 15 ms was measured while training jobs were running; the table uses the idle-GPU numbers.
 - **Not run here.** Mask DINO (Mask2Former and RF-DETR-Seg are in the next section), and the head ablations stride 2 vs 1, the P2 lateral source, the number of prototypes, and mask_ratio 1 vs 2 without the box-cropped loss. These remain in [ROADMAP.md](ROADMAP.md).
 
 ## Model screen (experiments 13–14)
 
-Goal: the best model on the **unchanged** dataset, splits and labels. Only the model and its training recipe change. Every row is scored by pycocotools against the shared native ground truth, as in [Baselines and ablations](#baselines-and-ablations-experiment-12), and lands in [results/baselines_ablations.md](results/baselines_ablations.md). Jobs: [experiments/13_model_screen.py](experiments/13_model_screen.py) (GPU 0) and [experiments/14_nonyolo_screen.py](experiments/14_nonyolo_screen.py) (GPU 1); scoring: `score.sh` section 13.
+Goal: the best model on the **unchanged** dataset, splits and labels. Only the model and its training recipe change. Every row is scored by pycocotools against the shared native ground truth, as in [Baselines and ablations](#baselines-and-ablations-experiment-12), and lands in [results/baselines/baselines_ablations.md](results/baselines/baselines_ablations.md). Jobs: [experiments/13_model_screen.py](experiments/13_model_screen.py) (GPU 0) and [experiments/14_nonyolo_screen.py](experiments/14_nonyolo_screen.py) (GPU 1); scoring: `score.sh` section 13.
 
 ### Setup
 
@@ -711,7 +711,7 @@ Goal: the best model on the **unchanged** dataset, splits and labels. Only the m
    - Flip TTA alone gives +0.72 on every seed at 2× inference cost.
    - Ensembles give +1.5 (3 members) to +2.4 (7 members). Mixing model sizes helps a little more than adding seeds of one size.
    - Flips add +0.5 to +0.7 on top of an ensemble. Gains flatten beyond about 5 members.
-   - Cost grows linearly: the 14-pass best combination is ≈ 14× the single-model latency (see `results/baselines_ablations.md`).
+   - Cost grows linearly: the 14-pass best combination is ≈ 14× the single-model latency (see `results/baselines/baselines_ablations.md`).
 
 ## Mask refiner (experiment 15)
 
@@ -779,7 +779,7 @@ The refiner re-predicts every mask from its box, so a better set of boxes is wor
 | RF-DETR seed 0 + YOLO ensemble | 15 | 27.07 | 41.66 | 26.66 | 138 + ≈ 50 |
 | **3 RF-DETR seeds + YOLO ensemble (chosen on valid)** | 17 | **27.64** | **42.59** | **26.83** | 216 + 55 |
 
-Per class, chosen combination (test): fence 12.36, gantry-sign 26.95, light 35.69, traffic 32.32. Timings: batch 1, fp32; detector times from `results/baselines_ablations.md`; refiner times on an idle GPU, except the YOLO-ensemble and RF-DETR + YOLO-ensemble rows (≈: measured with both GPUs busy, scaled by detection count). The refiner's cost grows with the number of boxes (≈ 300 a frame after fusion, against ≈ 57 for YOLO26m alone).
+Per class, chosen combination (test): fence 12.36, gantry-sign 26.95, light 35.69, traffic 32.32. Timings: batch 1, fp32; detector times from `results/baselines/baselines_ablations.md`; refiner times on an idle GPU, except the YOLO-ensemble and RF-DETR + YOLO-ensemble rows (≈: measured with both GPUs busy, scaled by detection count). The refiner's cost grows with the number of boxes (≈ 300 a frame after fusion, against ≈ 57 for YOLO26m alone).
 
 ### Findings
 
@@ -821,7 +821,7 @@ The winner on the valid split got seeds 1–2.
 | XLarge 1008² | 1 | 24.41 | 22.10 | 38.7 | 39.5 | 45 |
 | **Medium 1248²** | 3 | **25.41** (25.39 / 25.53 / 25.31) | **24.17 ± 0.25** (23.91 / 24.41 / 24.18) | **40.2 ± 0.4** | 39.0 | 80 |
 
-Per class, Medium 1248² (test, 3-seed means): fence 10.92, gantry-sign 28.24, light 31.67, traffic 25.85. Latency: batch 1, fp32, idle GPU (`results/baselines_ablations.md`).
+Per class, Medium 1248² (test, 3-seed means): fence 10.92, gantry-sign 28.24, light 31.67, traffic 25.85. Latency: batch 1, fp32, idle GPU (`results/baselines/baselines_ablations.md`).
 
 **With the refiner and box fusion** (the experiment 16 pipeline; refiner `refiner_w32_st3000_s0`, all boxes). Combinations were scored on valid first:
 

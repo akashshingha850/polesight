@@ -23,7 +23,7 @@ import argparse
 import json
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent / "results"
+OUT = Path(__file__).resolve().parent / "results" / "ladder_640"
 CLASSES = ["fence_pole", "gantry_sign_pole", "light_pole", "traffic_pole"]
 GAINS = [("IRI", "RRR"), ("IRG", "RRR"), ("MIDIR", "RRR"), ("MIDIR", "MIDRR"), ("MIDRR", "RRR"),
          ("late-wbf I+R", "RRR"), ("late-wbf I+R", "late-wbf R+R (ctrl)"), ("late-nms I+R", "RRR"),

@@ -168,6 +168,7 @@ def main() -> None:
         print(f"{name} [{a.split}]: detector masks {base['mAP50-95'] * 100:.2f} -> refined {ref['mAP50-95'] * 100:.2f}"
               f"  ({(ref['mAP50-95'] - base['mAP50-95']) * 100:+.2f}); refiner {ms:.1f} ms/frame", flush=True)
     if a.tag:
+        (OUT / a.tag).parent.mkdir(parents=True, exist_ok=True)  # --tag may carry a subfolder, e.g. refiner/refiner_test
         (OUT / f"{a.tag}.json").write_text(json.dumps(rows, indent=2) + "\n")
         L = [f"# Mask refiner on detector boxes ({a.split} split)", "",
              f"Refiner `{a.refiner}`. Same detections, two sets of masks: the detector's own and the refiner's. "
