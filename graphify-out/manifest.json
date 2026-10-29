@@ -6,16 +6,16 @@
     "semantic_hash": "db88b5847dbcb28d01ff1abb1b79a964"
   },
   "fusion/analyze.py": {
-    "mtime": 1792420484.3291287,
-    "seen": 1793098848.1411097,
-    "ast_hash": "0276336063877c5f2e2b87e5823cb189",
-    "semantic_hash": "0276336063877c5f2e2b87e5823cb189"
+    "mtime": 1793099617.4072192,
+    "seen": 1793100965.630068,
+    "ast_hash": "8a2e50c678e3755f0dc3e8e489124fe9",
+    "semantic_hash": "8a2e50c678e3755f0dc3e8e489124fe9"
   },
   "fusion/analyze_extra.py": {
-    "mtime": 1792152550.806494,
-    "seen": 1792259836.7324913,
-    "ast_hash": "b416d81032dc7dd0ed77b973d63bdd53",
-    "semantic_hash": "b416d81032dc7dd0ed77b973d63bdd53"
+    "mtime": 1793099617.4077032,
+    "seen": 1793100965.6300714,
+    "ast_hash": "a3a3e26f330fb09d813a0380c6428db3",
+    "semantic_hash": "a3a3e26f330fb09d813a0380c6428db3"
   },
   "fusion/build_fusion_data.py": {
     "mtime": 1792152550.8065538,
@@ -24,10 +24,10 @@
     "semantic_hash": "ac0fdb5f3011fb68d201082faf7be890"
   },
   "fusion/compare_models.py": {
-    "mtime": 1792163441.6701539,
-    "seen": 1792259836.7324924,
-    "ast_hash": "9a7ca638e06fa96cdf691798c1f5dbbd",
-    "semantic_hash": "9a7ca638e06fa96cdf691798c1f5dbbd"
+    "mtime": 1793099617.4075508,
+    "seen": 1793100965.6300755,
+    "ast_hash": "25f3a938ded7b2ebb93f4cebae0c80ba",
+    "semantic_hash": "25f3a938ded7b2ebb93f4cebae0c80ba"
   },
   "fusion/data/encoding.json": {
     "mtime": 1792152903.578189,
@@ -60,70 +60,10 @@
     "semantic_hash": "0360d75f5763758bcea0137959ff9760"
   },
   "fusion/oracle_eval.py": {
-    "mtime": 1792490856.0589218,
-    "seen": 1793098848.1411462,
-    "ast_hash": "335d58b354161a08bbe7e8b6dc24dd99",
-    "semantic_hash": "335d58b354161a08bbe7e8b6dc24dd99"
-  },
-  "fusion/results/compare_640.json": {
-    "mtime": 1792163442.7288587,
-    "seen": 1792259836.7324972,
-    "ast_hash": "8b64f7bdf6c93b570489e311190e4acb",
-    "semantic_hash": "8b64f7bdf6c93b570489e311190e4acb"
-  },
-  "fusion/results/dice_yolo11m-seg.json": {
-    "mtime": 1792254477.9798133,
-    "seen": 1792259836.7324977,
-    "ast_hash": "93efffb6c4d2f174bcbbb652eb862b02",
-    "semantic_hash": "93efffb6c4d2f174bcbbb652eb862b02"
-  },
-  "fusion/results/dice_yolo26m-seg.json": {
-    "mtime": 1792254495.2153955,
-    "seen": 1792259836.7324986,
-    "ast_hash": "7ee9b03506d15373b1cabb34649c541c",
-    "semantic_hash": "7ee9b03506d15373b1cabb34649c541c"
-  },
-  "fusion/results/extra_yolo11m-seg_640.json": {
-    "mtime": 1792152550.807793,
-    "seen": 1792259836.7324994,
-    "ast_hash": "0c3e446e4ea8ef8fbb250ebbbdd17281",
-    "semantic_hash": "0c3e446e4ea8ef8fbb250ebbbdd17281"
-  },
-  "fusion/results/oracle_yolo26m-seg.json": {
-    "mtime": 1792177437.4476268,
-    "seen": 1792259836.7325,
-    "ast_hash": "5d45972b5aa36a85d9594dbdbf3cc200",
-    "semantic_hash": "5d45972b5aa36a85d9594dbdbf3cc200"
-  },
-  "fusion/results/resolution_yolo11m-seg.json": {
-    "mtime": 1792196458.9616055,
-    "seen": 1792259836.7325006,
-    "ast_hash": "5be12ed92a3a61896163194961bee36b",
-    "semantic_hash": "5be12ed92a3a61896163194961bee36b"
-  },
-  "fusion/results/resolution_yolo26m-seg.json": {
-    "mtime": 1792203746.2649825,
-    "seen": 1792259836.732501,
-    "ast_hash": "44131174587a90b9def7fd3207fce5f1",
-    "semantic_hash": "44131174587a90b9def7fd3207fce5f1"
-  },
-  "fusion/results/results_yolo11m-seg-mr2_1024_native.json": {
-    "mtime": 1792254622.9908621,
-    "seen": 1792259836.7325015,
-    "ast_hash": "3116f67b6b60beb84463ef08a0015adb",
-    "semantic_hash": "3116f67b6b60beb84463ef08a0015adb"
-  },
-  "fusion/results/results_yolo11m-seg_640.json": {
-    "mtime": 1792152550.809076,
-    "seen": 1792259836.7325025,
-    "ast_hash": "00ce9d3031d2eaa24bcbcbc145c186f3",
-    "semantic_hash": "00ce9d3031d2eaa24bcbcbc145c186f3"
-  },
-  "fusion/results/results_yolo26m-seg_640.json": {
-    "mtime": 1792163426.494529,
-    "seen": 1792259836.732503,
-    "ast_hash": "021143401678fb719aed23e9ba5e9157",
-    "semantic_hash": "021143401678fb719aed23e9ba5e9157"
+    "mtime": 1793099617.4073594,
+    "seen": 1793100965.6300778,
+    "ast_hash": "ed39034353aec7a563a266dc79cef53c",
+    "semantic_hash": "ed39034353aec7a563a266dc79cef53c"
   },
   "fusion/run_stage1.sh": {
     "mtime": 1792153052.2342653,
@@ -755,60 +695,6 @@
     "ast_hash": "b40e6539faf6d1877df4e24725976b0e",
     "semantic_hash": "b40e6539faf6d1877df4e24725976b0e"
   },
-  "fusion/results/compare_640.md": {
-    "mtime": 1792163442.728331,
-    "seen": 1792259836.7325647,
-    "ast_hash": "a80c30e9406fc9da0ecf31c2c741cdaf",
-    "semantic_hash": "a80c30e9406fc9da0ecf31c2c741cdaf"
-  },
-  "fusion/results/dice_yolo11m-seg.md": {
-    "mtime": 1792254477.9799192,
-    "seen": 1792259836.7325652,
-    "ast_hash": "f44921934556a49441f08225d54e5045",
-    "semantic_hash": "f44921934556a49441f08225d54e5045"
-  },
-  "fusion/results/dice_yolo26m-seg.md": {
-    "mtime": 1792254495.2155247,
-    "seen": 1792259836.7325656,
-    "ast_hash": "b8a96616bd61b39db75d4e8eac070be3",
-    "semantic_hash": "b8a96616bd61b39db75d4e8eac070be3"
-  },
-  "fusion/results/oracle_yolo26m-seg.md": {
-    "mtime": 1792177437.4477985,
-    "seen": 1792259836.7325664,
-    "ast_hash": "9c11c9aa9ee9eb48171382420b944347",
-    "semantic_hash": "9c11c9aa9ee9eb48171382420b944347"
-  },
-  "fusion/results/resolution_yolo11m-seg.md": {
-    "mtime": 1792196458.961772,
-    "seen": 1792259836.7325668,
-    "ast_hash": "291b81dbb5d2793be163aae24444c000",
-    "semantic_hash": "291b81dbb5d2793be163aae24444c000"
-  },
-  "fusion/results/resolution_yolo26m-seg.md": {
-    "mtime": 1792203746.2651591,
-    "seen": 1792259836.7325673,
-    "ast_hash": "ef706311ca412fae63ceb1614bcbfd18",
-    "semantic_hash": "ef706311ca412fae63ceb1614bcbfd18"
-  },
-  "fusion/results/results_yolo11m-seg-mr2_1024_native.md": {
-    "mtime": 1792254622.9911249,
-    "seen": 1792259836.7325678,
-    "ast_hash": "b9968ba9462147a41cb9aa78fda167c5",
-    "semantic_hash": "b9968ba9462147a41cb9aa78fda167c5"
-  },
-  "fusion/results/results_yolo11m-seg_640.md": {
-    "mtime": 1792152550.8091283,
-    "seen": 1792259836.7325683,
-    "ast_hash": "7980c9d0a77b4fef2281d8524803cf37",
-    "semantic_hash": "7980c9d0a77b4fef2281d8524803cf37"
-  },
-  "fusion/results/results_yolo26m-seg_640.md": {
-    "mtime": 1792163426.4948633,
-    "seen": 1792259836.7325687,
-    "ast_hash": "de2b0930db84fbd23dd7123aff1ba09c",
-    "semantic_hash": "de2b0930db84fbd23dd7123aff1ba09c"
-  },
   "rangegen/README.md": {
     "mtime": 1792152550.8093088,
     "seen": 1792259836.7325695,
@@ -1049,36 +935,6 @@
     "ast_hash": "8045e86e90289965aff8445edcfd5161",
     "semantic_hash": "8045e86e90289965aff8445edcfd5161"
   },
-  "fusion/results/figures/ap_by_iou.png": {
-    "mtime": 1792152550.808119,
-    "seen": 1792259836.732593,
-    "ast_hash": "5662283ac9cc9757fdb33b224abee97d",
-    "semantic_hash": "5662283ac9cc9757fdb33b224abee97d"
-  },
-  "fusion/results/figures/complementarity.png": {
-    "mtime": 1792152550.8082416,
-    "seen": 1792259836.7325938,
-    "ast_hash": "c56d26ef1e0c4b612cbbdd13033beb5c",
-    "semantic_hash": "c56d26ef1e0c4b612cbbdd13033beb5c"
-  },
-  "fusion/results/figures/recall_by_size.png": {
-    "mtime": 1792152550.8084064,
-    "seen": 1792259836.7325943,
-    "ast_hash": "75a13c2e339570aa33a9746f7b38ce5f",
-    "semantic_hash": "75a13c2e339570aa33a9746f7b38ce5f"
-  },
-  "fusion/results/figures/scoring_grid.png": {
-    "mtime": 1792152550.8085318,
-    "seen": 1792259836.7325947,
-    "ast_hash": "0c78c9ac1b18afce3bae5721465c297b",
-    "semantic_hash": "0c78c9ac1b18afce3bae5721465c297b"
-  },
-  "fusion/results/figures/training_curves.png": {
-    "mtime": 1792152550.8089924,
-    "seen": 1792259836.7325952,
-    "ast_hash": "214a245bc30e37f25b9c94c541fc4bae",
-    "semantic_hash": "214a245bc30e37f25b9c94c541fc4bae"
-  },
   "fusion/build_cv_splits.py": {
     "mtime": 1793098616.4630542,
     "seen": 1793098848.1411135,
@@ -1086,10 +942,10 @@
     "semantic_hash": "81dd7d81e8023f26a77225ea185325c9"
   },
   "fusion/check_native_coco.py": {
-    "mtime": 1792998173.671641,
-    "seen": 1793098848.1411164,
-    "ast_hash": "f0b3277dbb6f3107a76183abafa9288d",
-    "semantic_hash": "f0b3277dbb6f3107a76183abafa9288d"
+    "mtime": 1793099646.1112628,
+    "seen": 1793100965.630073,
+    "ast_hash": "3a365a0326cac8cc070c45f71a580814",
+    "semantic_hash": "3a365a0326cac8cc070c45f71a580814"
   },
   "fusion/coco_native.py": {
     "mtime": 1792875313.7370346,
@@ -1098,16 +954,16 @@
     "semantic_hash": "ab608ecdd82d1b16093c735ce7bd2447"
   },
   "fusion/compare_baselines.py": {
-    "mtime": 1793090584.634915,
-    "seen": 1793098848.141118,
-    "ast_hash": "9343f6061e011dfeac3c32cbd53cd9f7",
-    "semantic_hash": "9343f6061e011dfeac3c32cbd53cd9f7"
+    "mtime": 1793099653.8104749,
+    "seen": 1793100965.6300743,
+    "ast_hash": "084f16f984aa7a682d644741f89ca8f2",
+    "semantic_hash": "084f16f984aa7a682d644741f89ca8f2"
   },
   "fusion/cv_eval.py": {
-    "mtime": 1792805228.1037266,
-    "seen": 1793098848.1411202,
-    "ast_hash": "0296f133847fc157c2d806c193f89d07",
-    "semantic_hash": "0296f133847fc157c2d806c193f89d07"
+    "mtime": 1793099617.4074545,
+    "seen": 1793100965.6300762,
+    "ast_hash": "b5d81fef2e72e399efe0fcf9a04be455",
+    "semantic_hash": "b5d81fef2e72e399efe0fcf9a04be455"
   },
   "fusion/experiments/01_fusion_ladder_640.py": {
     "mtime": 1792536784.1101236,
@@ -1212,10 +1068,10 @@
     "semantic_hash": "28c09eebd6138afd9662a369ffbe1508"
   },
   "fusion/experiments/score.sh": {
-    "mtime": 1793090636.9082637,
-    "seen": 1793098848.1411376,
-    "ast_hash": "44864abcc872c9869b26574d23d7ec50",
-    "semantic_hash": "44864abcc872c9869b26574d23d7ec50"
+    "mtime": 1793099637.0269938,
+    "seen": 1793100965.6300771,
+    "ast_hash": "436d30ae2f2d0687b41d4b5b4d35b15f",
+    "semantic_hash": "436d30ae2f2d0687b41d4b5b4d35b15f"
   },
   "fusion/mmdet/configs/_base_iri.py": {
     "mtime": 1792810583.5661516,
@@ -1272,550 +1128,16 @@
     "semantic_hash": "023f6ac4c171ad3b2eeaa62a04bb9668"
   },
   "fusion/refine_eval.py": {
-    "mtime": 1793059503.4894655,
-    "seen": 1793098848.141148,
-    "ast_hash": "4236c8cd7e3ff2c4c6f13b2b8c0f3393",
-    "semantic_hash": "4236c8cd7e3ff2c4c6f13b2b8c0f3393"
+    "mtime": 1793099627.7366138,
+    "seen": 1793100965.630079,
+    "ast_hash": "7c2a9026dd45e83431f717458972f3ba",
+    "semantic_hash": "7c2a9026dd45e83431f717458972f3ba"
   },
   "fusion/refiner.py": {
     "mtime": 1792997539.6197448,
     "seen": 1793098848.1411486,
     "ast_hash": "c3600e0f42a0c4a93f82b0f49c12e0a0",
     "semantic_hash": "c3600e0f42a0c4a93f82b0f49c12e0a0"
-  },
-  "fusion/results/baselines_ablations.json": {
-    "mtime": 1793090598.2280324,
-    "seen": 1793098848.1411498,
-    "ast_hash": "28e4c52ede1ed279c8be8e109e402725",
-    "semantic_hash": "28e4c52ede1ed279c8be8e109e402725"
-  },
-  "fusion/results/best_vs_IRI-mr2_yolo11m-seg.json": {
-    "mtime": 1792420441.3340042,
-    "seen": 1793098848.1411502,
-    "ast_hash": "e372095c9936e716c9ccec6827dee32c",
-    "semantic_hash": "e372095c9936e716c9ccec6827dee32c"
-  },
-  "fusion/results/best_vs_IRI-mr2_yolo26m-seg.json": {
-    "mtime": 1792451383.699784,
-    "seen": 1793098848.1411507,
-    "ast_hash": "9afa248859188a9c8f4e5be5985b9957",
-    "semantic_hash": "9afa248859188a9c8f4e5be5985b9957"
-  },
-  "fusion/results/best_vs_RRR-mr2_yolo11m-seg.json": {
-    "mtime": 1792420426.9729402,
-    "seen": 1793098848.1411514,
-    "ast_hash": "2278edb25a5aa57dde4d111cb1ce5958",
-    "semantic_hash": "2278edb25a5aa57dde4d111cb1ce5958"
-  },
-  "fusion/results/best_vs_RRR-mr2_yolo26m-seg.json": {
-    "mtime": 1792420459.7749586,
-    "seen": 1793098848.1411521,
-    "ast_hash": "b6eec31feec40bddbfa94d6303d6348e",
-    "semantic_hash": "b6eec31feec40bddbfa94d6303d6348e"
-  },
-  "fusion/results/boxcrop_yolo11m-seg.json": {
-    "mtime": 1792528982.0587165,
-    "seen": 1793098848.141153,
-    "ast_hash": "09ce47abcae2d2410cf91e8e1babc471",
-    "semantic_hash": "09ce47abcae2d2410cf91e8e1babc471"
-  },
-  "fusion/results/coco_yolo_ablations.json": {
-    "mtime": 1792878584.4711971,
-    "seen": 1793098848.1411536,
-    "ast_hash": "b5b24a5fe54699a9b04f2860bfb6aa98",
-    "semantic_hash": "b5b24a5fe54699a9b04f2860bfb6aa98"
-  },
-  "fusion/results/coco_yolo_ensembles.json": {
-    "mtime": 1792997120.1115155,
-    "seen": 1793098848.1411543,
-    "ast_hash": "6888475cc6f06588a0822f322eb5f576",
-    "semantic_hash": "6888475cc6f06588a0822f322eb5f576"
-  },
-  "fusion/results/coco_yolo_ensembles2.json": {
-    "mtime": 1792997157.5019634,
-    "seen": 1793098848.1411552,
-    "ast_hash": "77231d32f9ded047c2575e38cc233655",
-    "semantic_hash": "77231d32f9ded047c2575e38cc233655"
-  },
-  "fusion/results/coco_yolo_headline.json": {
-    "mtime": 1792810959.9420998,
-    "seen": 1793098848.141156,
-    "ast_hash": "279fde474b8ddcfee5496b2ea7bf656e",
-    "semantic_hash": "279fde474b8ddcfee5496b2ea7bf656e"
-  },
-  "fusion/results/coco_yolo_scale.json": {
-    "mtime": 1792997043.8409944,
-    "seen": 1793098848.1411567,
-    "ast_hash": "51e4837e445b755ba783c3be81e73710",
-    "semantic_hash": "51e4837e445b755ba783c3be81e73710"
-  },
-  "fusion/results/coco_yolo_tta.json": {
-    "mtime": 1792997279.5479531,
-    "seen": 1793098848.141157,
-    "ast_hash": "f232d6c6ac463c1e021f90ae79feaf4e",
-    "semantic_hash": "f232d6c6ac463c1e021f90ae79feaf4e"
-  },
-  "fusion/results/coco_yolo_tta2.json": {
-    "mtime": 1792997310.9353445,
-    "seen": 1793098848.1411576,
-    "ast_hash": "e475f3bcb26abfa986ef623ab98821ec",
-    "semantic_hash": "e475f3bcb26abfa986ef623ab98821ec"
-  },
-  "fusion/results/diag_sam_yolo11m-seg.json": {
-    "mtime": 1792491075.7105184,
-    "seen": 1793098848.1411598,
-    "ast_hash": "ca89f981237b43f2f34ec7128e5d0949",
-    "semantic_hash": "ca89f981237b43f2f34ec7128e5d0949"
-  },
-  "fusion/results/diag_yolo11m-seg.json": {
-    "mtime": 1792490799.9371,
-    "seen": 1793098848.1411605,
-    "ast_hash": "65ea0a9cbcc8bb9df40d57918c0447a1",
-    "semantic_hash": "65ea0a9cbcc8bb9df40d57918c0447a1"
-  },
-  "fusion/results/diag_yolo26m-seg.json": {
-    "mtime": 1792490801.9890995,
-    "seen": 1793098848.1411612,
-    "ast_hash": "c3e33da8d368af710c69df351304a912",
-    "semantic_hash": "c3e33da8d368af710c69df351304a912"
-  },
-  "fusion/results/fusion_best_recipe_yolo11m-seg.json": {
-    "mtime": 1792648746.741177,
-    "seen": 1793098848.1411655,
-    "ast_hash": "83a10f7778588565348496bf1af3ed33",
-    "semantic_hash": "83a10f7778588565348496bf1af3ed33"
-  },
-  "fusion/results/fusion_best_recipe_yolo26m-seg.json": {
-    "mtime": 1792648795.8181555,
-    "seen": 1793098848.141166,
-    "ast_hash": "c752bc4b4a31c06b6c8cb7d0089d2833",
-    "semantic_hash": "c752bc4b4a31c06b6c8cb7d0089d2833"
-  },
-  "fusion/results/fusion_test_ens7tta.json": {
-    "mtime": 1793030205.141266,
-    "seen": 1793098848.141167,
-    "ast_hash": "c6cc335f017897043a5645262cffc5a1",
-    "semantic_hash": "c6cc335f017897043a5645262cffc5a1"
-  },
-  "fusion/results/fusion_test_ens7tta_k100.json": {
-    "mtime": 1793059632.8400028,
-    "seen": 1793098848.1411674,
-    "ast_hash": "d3ba65b19a32d8530dfbacdb22c430a9",
-    "semantic_hash": "d3ba65b19a32d8530dfbacdb22c430a9"
-  },
-  "fusion/results/fusion_test_m0.json": {
-    "mtime": 1793030243.075771,
-    "seen": 1793098848.1411684,
-    "ast_hash": "6a9381d21d3d5b803ab0f333b1f49c3c",
-    "semantic_hash": "6a9381d21d3d5b803ab0f333b1f49c3c"
-  },
-  "fusion/results/fusion_test_m0_k100.json": {
-    "mtime": 1793059611.3787694,
-    "seen": 1793098848.1411688,
-    "ast_hash": "87561cca5d1029a76760328e2b75fb6c",
-    "semantic_hash": "87561cca5d1029a76760328e2b75fb6c"
-  },
-  "fusion/results/fusion_test_q0_m0.json": {
-    "mtime": 1793090547.174282,
-    "seen": 1793098848.1411693,
-    "ast_hash": "87c8c4f5d050dff529a7adeaed85b28e",
-    "semantic_hash": "87c8c4f5d050dff529a7adeaed85b28e"
-  },
-  "fusion/results/fusion_test_q3.json": {
-    "mtime": 1793090528.29225,
-    "seen": 1793098848.1411703,
-    "ast_hash": "f3856af68d145e26d6ec5453c5852f55",
-    "semantic_hash": "f3856af68d145e26d6ec5453c5852f55"
-  },
-  "fusion/results/fusion_test_q3_ens7tta.json": {
-    "mtime": 1793090520.3293152,
-    "seen": 1793098848.1411707,
-    "ast_hash": "e77c5eba8ccedffd695b2a001da5adca",
-    "semantic_hash": "e77c5eba8ccedffd695b2a001da5adca"
-  },
-  "fusion/results/fusion_test_q3_rf3.json": {
-    "mtime": 1793090572.4258225,
-    "seen": 1793098848.1411715,
-    "ast_hash": "b282a2c0764a1c87b6d0064d0deea0c5",
-    "semantic_hash": "b282a2c0764a1c87b6d0064d0deea0c5"
-  },
-  "fusion/results/fusion_test_q3_rf3_ens7tta.json": {
-    "mtime": 1793090566.7490363,
-    "seen": 1793098848.1411724,
-    "ast_hash": "0d5932b2a7b814fe4cecc752f08e19cc",
-    "semantic_hash": "0d5932b2a7b814fe4cecc752f08e19cc"
-  },
-  "fusion/results/fusion_test_r1248_0.json": {
-    "mtime": 1793075038.0273874,
-    "seen": 1793098848.141173,
-    "ast_hash": "ff5f18ae32f690df6372978779d72bd9",
-    "semantic_hash": "ff5f18ae32f690df6372978779d72bd9"
-  },
-  "fusion/results/fusion_test_r1248_1.json": {
-    "mtime": 1793090495.8787997,
-    "seen": 1793098848.1411738,
-    "ast_hash": "d3bc7bad04f3e7975a7534793d9c6f89",
-    "semantic_hash": "d3bc7bad04f3e7975a7534793d9c6f89"
-  },
-  "fusion/results/fusion_test_r1248_2.json": {
-    "mtime": 1793090508.9063137,
-    "seen": 1793098848.1411746,
-    "ast_hash": "720483182d91db57396c74309bec101a",
-    "semantic_hash": "720483182d91db57396c74309bec101a"
-  },
-  "fusion/results/fusion_test_rf0.json": {
-    "mtime": 1793030189.5669036,
-    "seen": 1793098848.141175,
-    "ast_hash": "ddf4acebbe54d34e634bcac5b646aaf2",
-    "semantic_hash": "ddf4acebbe54d34e634bcac5b646aaf2"
-  },
-  "fusion/results/fusion_test_rf0_ens7tta.json": {
-    "mtime": 1793030240.5240908,
-    "seen": 1793098848.1411757,
-    "ast_hash": "f56537ecdd519a680437c62a6192a922",
-    "semantic_hash": "f56537ecdd519a680437c62a6192a922"
-  },
-  "fusion/results/fusion_test_rf0_k100.json": {
-    "mtime": 1793059583.7629733,
-    "seen": 1793098848.1411762,
-    "ast_hash": "9c2cba30698c8eae225579c6c98c2116",
-    "semantic_hash": "9c2cba30698c8eae225579c6c98c2116"
-  },
-  "fusion/results/fusion_test_rf0_k50.json": {
-    "mtime": 1793059560.1618056,
-    "seen": 1793098848.141177,
-    "ast_hash": "6b6fb5d07bf94d633d0718d1ed6e3f7d",
-    "semantic_hash": "6b6fb5d07bf94d633d0718d1ed6e3f7d"
-  },
-  "fusion/results/fusion_test_rf0_m0.json": {
-    "mtime": 1793030337.4442656,
-    "seen": 1793098848.1411774,
-    "ast_hash": "52c606f77b3d65fb4200735c261a832a",
-    "semantic_hash": "52c606f77b3d65fb4200735c261a832a"
-  },
-  "fusion/results/fusion_test_rf0_m0_k100.json": {
-    "mtime": 1793059603.9432502,
-    "seen": 1793098848.1411781,
-    "ast_hash": "ca2df3b3030c4854f29d168fb36e482e",
-    "semantic_hash": "ca2df3b3030c4854f29d168fb36e482e"
-  },
-  "fusion/results/fusion_test_rf0_m0_k50.json": {
-    "mtime": 1793059576.1071162,
-    "seen": 1793098848.1411788,
-    "ast_hash": "48aaed9c602735a047b208cf2b77833f",
-    "semantic_hash": "48aaed9c602735a047b208cf2b77833f"
-  },
-  "fusion/results/fusion_test_rf1.json": {
-    "mtime": 1793030202.5075173,
-    "seen": 1793098848.141179,
-    "ast_hash": "8a59d0c253f10672ac6da7012342c196",
-    "semantic_hash": "8a59d0c253f10672ac6da7012342c196"
-  },
-  "fusion/results/fusion_test_rf2.json": {
-    "mtime": 1793030214.4545658,
-    "seen": 1793098848.1411796,
-    "ast_hash": "81fca863f9d39bbaa4e2fd98c1c8d25d",
-    "semantic_hash": "81fca863f9d39bbaa4e2fd98c1c8d25d"
-  },
-  "fusion/results/fusion_test_rf3.json": {
-    "mtime": 1793030321.6861684,
-    "seen": 1793098848.1411803,
-    "ast_hash": "8de35cc7450070a04ed1f8e26ed37c81",
-    "semantic_hash": "8de35cc7450070a04ed1f8e26ed37c81"
-  },
-  "fusion/results/fusion_test_rf3_ens7tta.json": {
-    "mtime": 1793059694.4232783,
-    "seen": 1793098848.141181,
-    "ast_hash": "deecf66acb43c7f00291aee80a65e380",
-    "semantic_hash": "deecf66acb43c7f00291aee80a65e380"
-  },
-  "fusion/results/fusion_test_rf3_ens7tta_k100.json": {
-    "mtime": 1793059659.2100117,
-    "seen": 1793098848.1411812,
-    "ast_hash": "772cf3006a742877e7eefdad9702a858",
-    "semantic_hash": "772cf3006a742877e7eefdad9702a858"
-  },
-  "fusion/results/fusion_test_rf3_k100.json": {
-    "mtime": 1793059594.054387,
-    "seen": 1793098848.1411817,
-    "ast_hash": "7fdf9935d3d89bc5fb20d75567f246ef",
-    "semantic_hash": "7fdf9935d3d89bc5fb20d75567f246ef"
-  },
-  "fusion/results/fusion_test_rf3_k50.json": {
-    "mtime": 1793059568.2737637,
-    "seen": 1793098848.1411824,
-    "ast_hash": "7f485b7404b08dd4bcc3b93812a9ddfc",
-    "semantic_hash": "7f485b7404b08dd4bcc3b93812a9ddfc"
-  },
-  "fusion/results/fusion_val_ens7tta.json": {
-    "mtime": 1793030096.9145749,
-    "seen": 1793098848.141183,
-    "ast_hash": "ac65e6d63a25448676dd31154aa97068",
-    "semantic_hash": "ac65e6d63a25448676dd31154aa97068"
-  },
-  "fusion/results/fusion_val_m0.json": {
-    "mtime": 1793030111.7688508,
-    "seen": 1793098848.141184,
-    "ast_hash": "ea68b2001b45764e7ec2ccdfa1ed53c5",
-    "semantic_hash": "ea68b2001b45764e7ec2ccdfa1ed53c5"
-  },
-  "fusion/results/fusion_val_q0_m0.json": {
-    "mtime": 1793090456.380055,
-    "seen": 1793098848.1411846,
-    "ast_hash": "55e7d9d58edcc06d4e22bfffddfb4b60",
-    "semantic_hash": "55e7d9d58edcc06d4e22bfffddfb4b60"
-  },
-  "fusion/results/fusion_val_q3.json": {
-    "mtime": 1793090438.4640272,
-    "seen": 1793098848.1411853,
-    "ast_hash": "e4373ccf8401f56998d1e9aedf22cdf2",
-    "semantic_hash": "e4373ccf8401f56998d1e9aedf22cdf2"
-  },
-  "fusion/results/fusion_val_q3_ens7tta.json": {
-    "mtime": 1793090429.5287623,
-    "seen": 1793098848.141186,
-    "ast_hash": "fd9ef401fc50e79ffa2fb002b1b8f7ca",
-    "semantic_hash": "fd9ef401fc50e79ffa2fb002b1b8f7ca"
-  },
-  "fusion/results/fusion_val_q3_rf3.json": {
-    "mtime": 1793090481.775952,
-    "seen": 1793098848.1411865,
-    "ast_hash": "676669071ab3ec178a1ea2584a496f64",
-    "semantic_hash": "676669071ab3ec178a1ea2584a496f64"
-  },
-  "fusion/results/fusion_val_q3_rf3_ens7tta.json": {
-    "mtime": 1793090474.180999,
-    "seen": 1793098848.1411874,
-    "ast_hash": "044d708270072ec85f0dd59322af24c2",
-    "semantic_hash": "044d708270072ec85f0dd59322af24c2"
-  },
-  "fusion/results/fusion_val_r1248_0.json": {
-    "mtime": 1793075010.3379247,
-    "seen": 1793098848.141188,
-    "ast_hash": "b7548baf2b8d9b60153f617c68def961",
-    "semantic_hash": "b7548baf2b8d9b60153f617c68def961"
-  },
-  "fusion/results/fusion_val_r1248_1.json": {
-    "mtime": 1793090405.2534862,
-    "seen": 1793098848.1411884,
-    "ast_hash": "0959feb1a306e36bc6c729aa62857304",
-    "semantic_hash": "0959feb1a306e36bc6c729aa62857304"
-  },
-  "fusion/results/fusion_val_r1248_2.json": {
-    "mtime": 1793090418.2745283,
-    "seen": 1793098848.1411893,
-    "ast_hash": "4719c037f4835eb818dc264909b6e12b",
-    "semantic_hash": "4719c037f4835eb818dc264909b6e12b"
-  },
-  "fusion/results/fusion_val_rf0.json": {
-    "mtime": 1793030083.183253,
-    "seen": 1793098848.1411898,
-    "ast_hash": "c9ccee00958b6048f31ca2ac0e11d032",
-    "semantic_hash": "c9ccee00958b6048f31ca2ac0e11d032"
-  },
-  "fusion/results/fusion_val_rf0_ens7tta.json": {
-    "mtime": 1793030130.152695,
-    "seen": 1793098848.1411903,
-    "ast_hash": "42000208ace932b9f4eb94e1d4b60c62",
-    "semantic_hash": "42000208ace932b9f4eb94e1d4b60c62"
-  },
-  "fusion/results/fusion_val_rf0_k100.json": {
-    "mtime": 1793059521.8935435,
-    "seen": 1793098848.141191,
-    "ast_hash": "2afd0949e56db76fa70393a3cfc6af8c",
-    "semantic_hash": "2afd0949e56db76fa70393a3cfc6af8c"
-  },
-  "fusion/results/fusion_val_rf0_k150.json": {
-    "mtime": 1793059531.5666342,
-    "seen": 1793098848.1411917,
-    "ast_hash": "16a990eb36210b6304cccd47212da8e3",
-    "semantic_hash": "16a990eb36210b6304cccd47212da8e3"
-  },
-  "fusion/results/fusion_val_rf0_k25.json": {
-    "mtime": 1793059508.7965736,
-    "seen": 1793098848.1411922,
-    "ast_hash": "e47b21f11619f3286d32de0ebd9c642f",
-    "semantic_hash": "e47b21f11619f3286d32de0ebd9c642f"
-  },
-  "fusion/results/fusion_val_rf0_k50.json": {
-    "mtime": 1793059514.2800245,
-    "seen": 1793098848.1411927,
-    "ast_hash": "c3d98c82e7d7a98069431f9ddd607e92",
-    "semantic_hash": "c3d98c82e7d7a98069431f9ddd607e92"
-  },
-  "fusion/results/fusion_val_rf0_m0.json": {
-    "mtime": 1793030127.9952505,
-    "seen": 1793098848.1411934,
-    "ast_hash": "18bae59d6a447991c38583bb92f436fc",
-    "semantic_hash": "18bae59d6a447991c38583bb92f436fc"
-  },
-  "fusion/results/fusion_val_rf3.json": {
-    "mtime": 1793030103.255329,
-    "seen": 1793098848.1411943,
-    "ast_hash": "11373ed8d082e8123256e027507403bd",
-    "semantic_hash": "11373ed8d082e8123256e027507403bd"
-  },
-  "fusion/results/fusion_val_rf3_ens7tta.json": {
-    "mtime": 1793030165.1985052,
-    "seen": 1793098848.1411946,
-    "ast_hash": "3229f6a1e2e5314fb4666eef20ec9314",
-    "semantic_hash": "3229f6a1e2e5314fb4666eef20ec9314"
-  },
-  "fusion/results/fusion_val_rf3_k100.json": {
-    "mtime": 1793059531.4020863,
-    "seen": 1793098848.141195,
-    "ast_hash": "7da16498c43c9b0c5cf9b99905352357",
-    "semantic_hash": "7da16498c43c9b0c5cf9b99905352357"
-  },
-  "fusion/results/fusion_val_rf3_k150.json": {
-    "mtime": 1793059543.9930272,
-    "seen": 1793098848.1411958,
-    "ast_hash": "5984f8b4bf24885210fbeb2207d10384",
-    "semantic_hash": "5984f8b4bf24885210fbeb2207d10384"
-  },
-  "fusion/results/fusion_val_rf3_k25.json": {
-    "mtime": 1793059511.943133,
-    "seen": 1793098848.141196,
-    "ast_hash": "edea39b852b68bc5e6aafeeb27495f0e",
-    "semantic_hash": "edea39b852b68bc5e6aafeeb27495f0e"
-  },
-  "fusion/results/fusion_val_rf3_k50.json": {
-    "mtime": 1793059520.5723763,
-    "seen": 1793098848.1411965,
-    "ast_hash": "65b36ea961917fb05ba9bead0231a4f4",
-    "semantic_hash": "65b36ea961917fb05ba9bead0231a4f4"
-  },
-  "fusion/results/native_coco_check.json": {
-    "mtime": 1792810401.4670923,
-    "seen": 1793098848.141197,
-    "ast_hash": "2673594c34eae4551a00c51caf3445e5",
-    "semantic_hash": "2673594c34eae4551a00c51caf3445e5"
-  },
-  "fusion/results/p2head26_vs_p2_yolo26m-seg.json": {
-    "mtime": 1792558572.0102887,
-    "seen": 1793098848.1411989,
-    "ast_hash": "9af8448c3e6b1364816bb288385d005c",
-    "semantic_hash": "9af8448c3e6b1364816bb288385d005c"
-  },
-  "fusion/results/p2head26_yolo26m-seg.json": {
-    "mtime": 1792558563.186841,
-    "seen": 1793098848.1411996,
-    "ast_hash": "74a236ae7e06322d78c78586dfad260e",
-    "semantic_hash": "74a236ae7e06322d78c78586dfad260e"
-  },
-  "fusion/results/p2head_vs_s2_yolo11m-seg.json": {
-    "mtime": 1792503790.7140718,
-    "seen": 1793098848.1412,
-    "ast_hash": "0e35db69c994ebdcfad47b5295b2edc5",
-    "semantic_hash": "0e35db69c994ebdcfad47b5295b2edc5"
-  },
-  "fusion/results/p2head_yolo11m-seg.json": {
-    "mtime": 1792503775.8920581,
-    "seen": 1793098848.1412005,
-    "ast_hash": "c35b6d109511daba4e7a0fe7a28df9e7",
-    "semantic_hash": "c35b6d109511daba4e7a0fe7a28df9e7"
-  },
-  "fusion/results/refiner_test.json": {
-    "mtime": 1793011986.125917,
-    "seen": 1793098848.1412013,
-    "ast_hash": "ecbf26745bee3df50ae012a566c6f000",
-    "semantic_hash": "ecbf26745bee3df50ae012a566c6f000"
-  },
-  "fusion/results/refiner_test_r1.json": {
-    "mtime": 1792999607.5571194,
-    "seen": 1793098848.141202,
-    "ast_hash": "32b21b1dba8e73cdc3b447010b00b711",
-    "semantic_hash": "32b21b1dba8e73cdc3b447010b00b711"
-  },
-  "fusion/results/refiner_test_r2.json": {
-    "mtime": 1792999616.3375669,
-    "seen": 1793098848.1412024,
-    "ast_hash": "f7323e5b0b6d677ebea8a9f20cc866c8",
-    "semantic_hash": "f7323e5b0b6d677ebea8a9f20cc866c8"
-  },
-  "fusion/results/refiner_val_refiner_w32_st3000_s0.json": {
-    "mtime": 1792999758.559343,
-    "seen": 1793098848.141203,
-    "ast_hash": "13471436edf0b2953e6e8cec49e83b85",
-    "semantic_hash": "13471436edf0b2953e6e8cec49e83b85"
-  },
-  "fusion/results/refiner_val_refiner_w32_st3000_s1.json": {
-    "mtime": 1792999767.3228033,
-    "seen": 1793098848.1412034,
-    "ast_hash": "821493ff484065c01f48d239a7de8012",
-    "semantic_hash": "821493ff484065c01f48d239a7de8012"
-  },
-  "fusion/results/refiner_val_refiner_w32_st3000_s2.json": {
-    "mtime": 1792999776.0355697,
-    "seen": 1793098848.1412039,
-    "ast_hash": "4775ff1061cd68d7a76aca1ca151a429",
-    "semantic_hash": "4775ff1061cd68d7a76aca1ca151a429"
-  },
-  "fusion/results/refiner_val_refiner_w32_st8000_s0.json": {
-    "mtime": 1792999794.400481,
-    "seen": 1793098848.141204,
-    "ast_hash": "febf2cb7259190c559324c8365df3548",
-    "semantic_hash": "febf2cb7259190c559324c8365df3548"
-  },
-  "fusion/results/refiner_val_refiner_w64_st3000_s0.json": {
-    "mtime": 1792999785.5175343,
-    "seen": 1793098848.141205,
-    "ast_hash": "2903c68cce54ef7e5150358dc46cd0a7",
-    "semantic_hash": "2903c68cce54ef7e5150358dc46cd0a7"
-  },
-  "fusion/results/refiner_val_rfdetr.json": {
-    "mtime": 1793011889.483356,
-    "seen": 1793098848.1412055,
-    "ast_hash": "50cd9fd4cc086a1be8a49b081904a411",
-    "semantic_hash": "50cd9fd4cc086a1be8a49b081904a411"
-  },
-  "fusion/results/results_yolo11m-seg-mr2_1024_native_mid-bf16.json": {
-    "mtime": 1792420538.4129703,
-    "seen": 1793098848.1412091,
-    "ast_hash": "e7f3d95e662aaa321138e2b390f755a8",
-    "semantic_hash": "e7f3d95e662aaa321138e2b390f755a8"
-  },
-  "fusion/results/results_yolo26m-seg-mr2_1024_native_mid-bf16.json": {
-    "mtime": 1792451497.0992584,
-    "seen": 1793098848.1412106,
-    "ast_hash": "2b8519a37bb9c997e00d182bff898415",
-    "semantic_hash": "2b8519a37bb9c997e00d182bff898415"
-  },
-  "fusion/results/route_cv_yolo26m-seg.json": {
-    "mtime": 1792808546.6806414,
-    "seen": 1793098848.141212,
-    "ast_hash": "673017c6ace1690e0e65fd4321ece226",
-    "semantic_hash": "673017c6ace1690e0e65fd4321ece226"
-  },
-  "fusion/results/route_cv_yolo26m-seg_folds014.json": {
-    "mtime": 1792808638.133573,
-    "seen": 1793098848.1412125,
-    "ast_hash": "03f1961717c07a80deb35547e3bd471d",
-    "semantic_hash": "03f1961717c07a80deb35547e3bd471d"
-  },
-  "fusion/results/route_cv_yolo26m-seg_seed0.json": {
-    "mtime": 1792808620.8364992,
-    "seen": 1793098848.141213,
-    "ast_hash": "2ee3ead28d75016f6eb9c2cf2179f3ed",
-    "semantic_hash": "2ee3ead28d75016f6eb9c2cf2179f3ed"
-  },
-  "fusion/results/route_cv_yolo26m-seg_seed1.json": {
-    "mtime": 1792808584.6991947,
-    "seen": 1793098848.1412134,
-    "ast_hash": "21fd503796fd60a6fdf03de13438bd09",
-    "semantic_hash": "21fd503796fd60a6fdf03de13438bd09"
-  },
-  "fusion/results/seeds5_yolo11m-seg.json": {
-    "mtime": 1792648735.0491455,
-    "seen": 1793098848.141214,
-    "ast_hash": "9fa0dad33206a3d066196468e44aea71",
-    "semantic_hash": "9fa0dad33206a3d066196468e44aea71"
-  },
-  "fusion/results/seeds5_yolo26m-seg.json": {
-    "mtime": 1792648782.3594334,
-    "seen": 1793098848.1412144,
-    "ast_hash": "53e88cbaf82ce131d5317d776cb5764c",
-    "semantic_hash": "53e88cbaf82ce131d5317d776cb5764c"
   },
   "fusion/rfdetr/train.py": {
     "mtime": 1793001864.5392342,
@@ -1919,540 +1241,6 @@
     "ast_hash": "87f4190f7a3d35c112b107ab975f43de",
     "semantic_hash": "87f4190f7a3d35c112b107ab975f43de"
   },
-  "fusion/results/baselines_ablations.md": {
-    "mtime": 1793090598.2282252,
-    "seen": 1793098848.141313,
-    "ast_hash": "935a5af054476ff98a1fc34dfcf603b8",
-    "semantic_hash": "935a5af054476ff98a1fc34dfcf603b8"
-  },
-  "fusion/results/best_vs_IRI-mr2_yolo11m-seg.md": {
-    "mtime": 1792420441.3347983,
-    "seen": 1793098848.1413136,
-    "ast_hash": "176a881bd3334e8c46aaefaaeaff5851",
-    "semantic_hash": "176a881bd3334e8c46aaefaaeaff5851"
-  },
-  "fusion/results/best_vs_IRI-mr2_yolo26m-seg.md": {
-    "mtime": 1792451383.6999302,
-    "seen": 1793098848.141314,
-    "ast_hash": "00b17e52080dd41793d5847df3e2116f",
-    "semantic_hash": "00b17e52080dd41793d5847df3e2116f"
-  },
-  "fusion/results/best_vs_RRR-mr2_yolo11m-seg.md": {
-    "mtime": 1792420426.9731014,
-    "seen": 1793098848.1413147,
-    "ast_hash": "d17554cee2a302e85d2f31f00bdcf120",
-    "semantic_hash": "d17554cee2a302e85d2f31f00bdcf120"
-  },
-  "fusion/results/best_vs_RRR-mr2_yolo26m-seg.md": {
-    "mtime": 1792420459.7750735,
-    "seen": 1793098848.1413152,
-    "ast_hash": "3f268c949319ede4c3b20d7b22cc391c",
-    "semantic_hash": "3f268c949319ede4c3b20d7b22cc391c"
-  },
-  "fusion/results/boxcrop_yolo11m-seg.md": {
-    "mtime": 1792528982.0588586,
-    "seen": 1793098848.1413157,
-    "ast_hash": "1620d50b751a30e8e364b905b8507519",
-    "semantic_hash": "1620d50b751a30e8e364b905b8507519"
-  },
-  "fusion/results/coco_yolo_ablations.md": {
-    "mtime": 1792878584.4714086,
-    "seen": 1793098848.1413162,
-    "ast_hash": "1144c057a82f3280d7dd89c33906f053",
-    "semantic_hash": "1144c057a82f3280d7dd89c33906f053"
-  },
-  "fusion/results/coco_yolo_ensembles.md": {
-    "mtime": 1792997120.1115918,
-    "seen": 1793098848.141317,
-    "ast_hash": "f255271b9a4e109391c4740de7bf99ee",
-    "semantic_hash": "f255271b9a4e109391c4740de7bf99ee"
-  },
-  "fusion/results/coco_yolo_ensembles2.md": {
-    "mtime": 1792997157.5020428,
-    "seen": 1793098848.1413174,
-    "ast_hash": "f35d9f9e0a3527e3383d91dc853080bd",
-    "semantic_hash": "f35d9f9e0a3527e3383d91dc853080bd"
-  },
-  "fusion/results/coco_yolo_headline.md": {
-    "mtime": 1792810959.9422348,
-    "seen": 1793098848.1413178,
-    "ast_hash": "343b03574ac910abd25f11ef8e04c238",
-    "semantic_hash": "343b03574ac910abd25f11ef8e04c238"
-  },
-  "fusion/results/coco_yolo_scale.md": {
-    "mtime": 1792997043.84112,
-    "seen": 1793098848.1413183,
-    "ast_hash": "5a6fb49719f6a01d80211e524341fb25",
-    "semantic_hash": "5a6fb49719f6a01d80211e524341fb25"
-  },
-  "fusion/results/coco_yolo_tta.md": {
-    "mtime": 1792997279.5480547,
-    "seen": 1793098848.1413188,
-    "ast_hash": "dbc14d67aa590220bffbba056e7e8d6e",
-    "semantic_hash": "dbc14d67aa590220bffbba056e7e8d6e"
-  },
-  "fusion/results/coco_yolo_tta2.md": {
-    "mtime": 1792997310.9354231,
-    "seen": 1793098848.1413195,
-    "ast_hash": "04ded412271579e02190df98746e9a10",
-    "semantic_hash": "04ded412271579e02190df98746e9a10"
-  },
-  "fusion/results/diag_sam_yolo11m-seg.md": {
-    "mtime": 1792491075.7106166,
-    "seen": 1793098848.1413212,
-    "ast_hash": "ccf0c3437ba29841cdb48aeaf5ae713d",
-    "semantic_hash": "ccf0c3437ba29841cdb48aeaf5ae713d"
-  },
-  "fusion/results/diag_yolo11m-seg.md": {
-    "mtime": 1792490799.9372575,
-    "seen": 1793098848.1413217,
-    "ast_hash": "0856f40899c49381eeca71e916042b5e",
-    "semantic_hash": "0856f40899c49381eeca71e916042b5e"
-  },
-  "fusion/results/diag_yolo26m-seg.md": {
-    "mtime": 1792490801.9892402,
-    "seen": 1793098848.1413221,
-    "ast_hash": "ffbca873607641a3ea335199de758ca0",
-    "semantic_hash": "ffbca873607641a3ea335199de758ca0"
-  },
-  "fusion/results/fusion_best_recipe_yolo11m-seg.md": {
-    "mtime": 1792648746.7412717,
-    "seen": 1793098848.1413245,
-    "ast_hash": "cc5cf2f3873c9c38a5651a03e51d91a0",
-    "semantic_hash": "cc5cf2f3873c9c38a5651a03e51d91a0"
-  },
-  "fusion/results/fusion_best_recipe_yolo26m-seg.md": {
-    "mtime": 1792648795.8182476,
-    "seen": 1793098848.141325,
-    "ast_hash": "569be62c5a0d489b91363017d6dcf420",
-    "semantic_hash": "569be62c5a0d489b91363017d6dcf420"
-  },
-  "fusion/results/fusion_test_ens7tta.md": {
-    "mtime": 1793030205.1413524,
-    "seen": 1793098848.1413255,
-    "ast_hash": "27dc7947907f26e075d4cbc034f4b078",
-    "semantic_hash": "27dc7947907f26e075d4cbc034f4b078"
-  },
-  "fusion/results/fusion_test_ens7tta_k100.md": {
-    "mtime": 1793059632.8400822,
-    "seen": 1793098848.1413262,
-    "ast_hash": "e4b0f0fcd10b061022c5c60e520c2ca8",
-    "semantic_hash": "e4b0f0fcd10b061022c5c60e520c2ca8"
-  },
-  "fusion/results/fusion_test_m0.md": {
-    "mtime": 1793030243.0758846,
-    "seen": 1793098848.1413267,
-    "ast_hash": "53f50ddff2849eef4ad34bbf85f263bc",
-    "semantic_hash": "53f50ddff2849eef4ad34bbf85f263bc"
-  },
-  "fusion/results/fusion_test_m0_k100.md": {
-    "mtime": 1793059611.3788755,
-    "seen": 1793098848.1413271,
-    "ast_hash": "1f15fa425a82bbe8397aac5ac493fc3e",
-    "semantic_hash": "1f15fa425a82bbe8397aac5ac493fc3e"
-  },
-  "fusion/results/fusion_test_q0_m0.md": {
-    "mtime": 1793090547.1743686,
-    "seen": 1793098848.1413326,
-    "ast_hash": "4be2aedf5a522d0d98a9ac8d0bdef7e1",
-    "semantic_hash": "4be2aedf5a522d0d98a9ac8d0bdef7e1"
-  },
-  "fusion/results/fusion_test_q3.md": {
-    "mtime": 1793090528.2923276,
-    "seen": 1793098848.1413333,
-    "ast_hash": "9d25493188ce676ca0d82bb552eb7312",
-    "semantic_hash": "9d25493188ce676ca0d82bb552eb7312"
-  },
-  "fusion/results/fusion_test_q3_ens7tta.md": {
-    "mtime": 1793090520.3294013,
-    "seen": 1793098848.1413338,
-    "ast_hash": "546789773d47e07f7cd477c189fa5446",
-    "semantic_hash": "546789773d47e07f7cd477c189fa5446"
-  },
-  "fusion/results/fusion_test_q3_rf3.md": {
-    "mtime": 1793090572.4258943,
-    "seen": 1793098848.1413383,
-    "ast_hash": "8cd5c01b458b562310fc9510a1114fb5",
-    "semantic_hash": "8cd5c01b458b562310fc9510a1114fb5"
-  },
-  "fusion/results/fusion_test_q3_rf3_ens7tta.md": {
-    "mtime": 1793090566.7491207,
-    "seen": 1793098848.1413388,
-    "ast_hash": "a0287d2bb7f4467093f1c103f26faf62",
-    "semantic_hash": "a0287d2bb7f4467093f1c103f26faf62"
-  },
-  "fusion/results/fusion_test_r1248_0.md": {
-    "mtime": 1793075038.027497,
-    "seen": 1793098848.1413393,
-    "ast_hash": "ea8ebbeb1954347930e53df4075bce34",
-    "semantic_hash": "ea8ebbeb1954347930e53df4075bce34"
-  },
-  "fusion/results/fusion_test_r1248_1.md": {
-    "mtime": 1793090495.8788743,
-    "seen": 1793098848.1413395,
-    "ast_hash": "d8443d83531a21b33b5a232f74a8902f",
-    "semantic_hash": "d8443d83531a21b33b5a232f74a8902f"
-  },
-  "fusion/results/fusion_test_r1248_2.md": {
-    "mtime": 1793090508.9064372,
-    "seen": 1793098848.1413403,
-    "ast_hash": "6bb7491cb1b2f0bdb462813dd863bbba",
-    "semantic_hash": "6bb7491cb1b2f0bdb462813dd863bbba"
-  },
-  "fusion/results/fusion_test_rf0.md": {
-    "mtime": 1793030189.5669777,
-    "seen": 1793098848.1413407,
-    "ast_hash": "362881956880985ba1655fbbe3644a17",
-    "semantic_hash": "362881956880985ba1655fbbe3644a17"
-  },
-  "fusion/results/fusion_test_rf0_ens7tta.md": {
-    "mtime": 1793030240.5249631,
-    "seen": 1793098848.1413412,
-    "ast_hash": "3d0fd216be00d1b0488013db00d5f7f2",
-    "semantic_hash": "3d0fd216be00d1b0488013db00d5f7f2"
-  },
-  "fusion/results/fusion_test_rf0_k100.md": {
-    "mtime": 1793059583.7630527,
-    "seen": 1793098848.1413417,
-    "ast_hash": "5c566816e308f9bf8d8d5a255add6d2d",
-    "semantic_hash": "5c566816e308f9bf8d8d5a255add6d2d"
-  },
-  "fusion/results/fusion_test_rf0_k50.md": {
-    "mtime": 1793059560.1618824,
-    "seen": 1793098848.1413422,
-    "ast_hash": "cce2641ae219f0b4fdbc0b80041a5733",
-    "semantic_hash": "cce2641ae219f0b4fdbc0b80041a5733"
-  },
-  "fusion/results/fusion_test_rf0_m0.md": {
-    "mtime": 1793030337.4445055,
-    "seen": 1793098848.1413426,
-    "ast_hash": "90684b18626413f86bcb504c37244659",
-    "semantic_hash": "90684b18626413f86bcb504c37244659"
-  },
-  "fusion/results/fusion_test_rf0_m0_k100.md": {
-    "mtime": 1793059603.9433281,
-    "seen": 1793098848.141343,
-    "ast_hash": "82f9227bbfc42a7f9ec543ede2ba1011",
-    "semantic_hash": "82f9227bbfc42a7f9ec543ede2ba1011"
-  },
-  "fusion/results/fusion_test_rf0_m0_k50.md": {
-    "mtime": 1793059576.1072075,
-    "seen": 1793098848.1413438,
-    "ast_hash": "9e8e6f34ae3864a00fc53ef0cbf2e348",
-    "semantic_hash": "9e8e6f34ae3864a00fc53ef0cbf2e348"
-  },
-  "fusion/results/fusion_test_rf1.md": {
-    "mtime": 1793030202.5075982,
-    "seen": 1793098848.1413443,
-    "ast_hash": "a4279648e85514abc5eab322f3e2adbb",
-    "semantic_hash": "a4279648e85514abc5eab322f3e2adbb"
-  },
-  "fusion/results/fusion_test_rf2.md": {
-    "mtime": 1793030214.4546332,
-    "seen": 1793098848.1413448,
-    "ast_hash": "ad1d529cab9706b5eb803c440427ad38",
-    "semantic_hash": "ad1d529cab9706b5eb803c440427ad38"
-  },
-  "fusion/results/fusion_test_rf3.md": {
-    "mtime": 1793030321.6862795,
-    "seen": 1793098848.1413453,
-    "ast_hash": "81de05d94a9ba43cd6123978ff6c8152",
-    "semantic_hash": "81de05d94a9ba43cd6123978ff6c8152"
-  },
-  "fusion/results/fusion_test_rf3_ens7tta.md": {
-    "mtime": 1793059694.4234006,
-    "seen": 1793098848.1413457,
-    "ast_hash": "df089b4f98185c6f9fb5c83355e4e0c8",
-    "semantic_hash": "df089b4f98185c6f9fb5c83355e4e0c8"
-  },
-  "fusion/results/fusion_test_rf3_ens7tta_k100.md": {
-    "mtime": 1793059659.2100923,
-    "seen": 1793098848.1413462,
-    "ast_hash": "0b99ce3649d4ce115d27712ce26a9340",
-    "semantic_hash": "0b99ce3649d4ce115d27712ce26a9340"
-  },
-  "fusion/results/fusion_test_rf3_k100.md": {
-    "mtime": 1793059594.0544586,
-    "seen": 1793098848.141347,
-    "ast_hash": "87c021163f161a100a74c800aed809b3",
-    "semantic_hash": "87c021163f161a100a74c800aed809b3"
-  },
-  "fusion/results/fusion_test_rf3_k50.md": {
-    "mtime": 1793059568.2738404,
-    "seen": 1793098848.1413474,
-    "ast_hash": "2ccc0152ebc9f4b35d641026f4cadf81",
-    "semantic_hash": "2ccc0152ebc9f4b35d641026f4cadf81"
-  },
-  "fusion/results/fusion_val_ens7tta.md": {
-    "mtime": 1793030096.9148862,
-    "seen": 1793098848.141348,
-    "ast_hash": "0a52a07a29f85892db59624f013e5d3d",
-    "semantic_hash": "0a52a07a29f85892db59624f013e5d3d"
-  },
-  "fusion/results/fusion_val_m0.md": {
-    "mtime": 1793030111.7689266,
-    "seen": 1793098848.1413484,
-    "ast_hash": "0db0b6ef010fd280661b9899db7022f9",
-    "semantic_hash": "0db0b6ef010fd280661b9899db7022f9"
-  },
-  "fusion/results/fusion_val_q0_m0.md": {
-    "mtime": 1793090456.3801556,
-    "seen": 1793098848.1413488,
-    "ast_hash": "68ae8f9b58eaa68161b1f9252f9b5d03",
-    "semantic_hash": "68ae8f9b58eaa68161b1f9252f9b5d03"
-  },
-  "fusion/results/fusion_val_q3.md": {
-    "mtime": 1793090438.4641006,
-    "seen": 1793098848.1413493,
-    "ast_hash": "348fdc9a085124d96c9b76a08ed50817",
-    "semantic_hash": "348fdc9a085124d96c9b76a08ed50817"
-  },
-  "fusion/results/fusion_val_q3_ens7tta.md": {
-    "mtime": 1793090429.5288544,
-    "seen": 1793098848.1413498,
-    "ast_hash": "799e1f2b54f0f5f556c0e4929e7bedf4",
-    "semantic_hash": "799e1f2b54f0f5f556c0e4929e7bedf4"
-  },
-  "fusion/results/fusion_val_q3_rf3.md": {
-    "mtime": 1793090481.7760239,
-    "seen": 1793098848.1413505,
-    "ast_hash": "fe05dbbc07095bcfad17bd06aeb502a2",
-    "semantic_hash": "fe05dbbc07095bcfad17bd06aeb502a2"
-  },
-  "fusion/results/fusion_val_q3_rf3_ens7tta.md": {
-    "mtime": 1793090474.1810849,
-    "seen": 1793098848.141351,
-    "ast_hash": "53597e3c530999a72ec90990206cdaa5",
-    "semantic_hash": "53597e3c530999a72ec90990206cdaa5"
-  },
-  "fusion/results/fusion_val_r1248_0.md": {
-    "mtime": 1793075010.3380222,
-    "seen": 1793098848.1413515,
-    "ast_hash": "2fbce5d6782733554ee88fce267f272e",
-    "semantic_hash": "2fbce5d6782733554ee88fce267f272e"
-  },
-  "fusion/results/fusion_val_r1248_1.md": {
-    "mtime": 1793090405.2535508,
-    "seen": 1793098848.141352,
-    "ast_hash": "58636ec03797bcbd941f4da1edacc7e1",
-    "semantic_hash": "58636ec03797bcbd941f4da1edacc7e1"
-  },
-  "fusion/results/fusion_val_r1248_2.md": {
-    "mtime": 1793090418.2746134,
-    "seen": 1793098848.1413524,
-    "ast_hash": "ab29708e9f39b09424cf1078c01c1fce",
-    "semantic_hash": "ab29708e9f39b09424cf1078c01c1fce"
-  },
-  "fusion/results/fusion_val_rf0.md": {
-    "mtime": 1793030083.1833513,
-    "seen": 1793098848.141353,
-    "ast_hash": "eec21bba39973be1cb6cae71515c1c1f",
-    "semantic_hash": "eec21bba39973be1cb6cae71515c1c1f"
-  },
-  "fusion/results/fusion_val_rf0_ens7tta.md": {
-    "mtime": 1793030130.1539545,
-    "seen": 1793098848.1413534,
-    "ast_hash": "66a3f2f3235b56110d86a70e3a3d9a33",
-    "semantic_hash": "66a3f2f3235b56110d86a70e3a3d9a33"
-  },
-  "fusion/results/fusion_val_rf0_k100.md": {
-    "mtime": 1793059521.8937814,
-    "seen": 1793098848.141354,
-    "ast_hash": "4304dba84d52dcc970316ec6fcd95862",
-    "semantic_hash": "4304dba84d52dcc970316ec6fcd95862"
-  },
-  "fusion/results/fusion_val_rf0_k150.md": {
-    "mtime": 1793059531.5667272,
-    "seen": 1793098848.1413546,
-    "ast_hash": "6280c534fd613413eb5658e3b43562b2",
-    "semantic_hash": "6280c534fd613413eb5658e3b43562b2"
-  },
-  "fusion/results/fusion_val_rf0_k25.md": {
-    "mtime": 1793059508.7967103,
-    "seen": 1793098848.141355,
-    "ast_hash": "cb11663b6ad33504abaa363a99b5a705",
-    "semantic_hash": "cb11663b6ad33504abaa363a99b5a705"
-  },
-  "fusion/results/fusion_val_rf0_k50.md": {
-    "mtime": 1793059514.2801006,
-    "seen": 1793098848.1413555,
-    "ast_hash": "1e9bfbdb0c8a80b37c983d24782f3021",
-    "semantic_hash": "1e9bfbdb0c8a80b37c983d24782f3021"
-  },
-  "fusion/results/fusion_val_rf0_m0.md": {
-    "mtime": 1793030127.995449,
-    "seen": 1793098848.141356,
-    "ast_hash": "2d6e33be64ed43e481a26099a2ea7a0a",
-    "semantic_hash": "2d6e33be64ed43e481a26099a2ea7a0a"
-  },
-  "fusion/results/fusion_val_rf3.md": {
-    "mtime": 1793030103.2554097,
-    "seen": 1793098848.1413565,
-    "ast_hash": "263f1809def8fa3f496daa2033f0b568",
-    "semantic_hash": "263f1809def8fa3f496daa2033f0b568"
-  },
-  "fusion/results/fusion_val_rf3_ens7tta.md": {
-    "mtime": 1793030165.198581,
-    "seen": 1793098848.141357,
-    "ast_hash": "ddac5d45adc59e2685db65c534c54982",
-    "semantic_hash": "ddac5d45adc59e2685db65c534c54982"
-  },
-  "fusion/results/fusion_val_rf3_k100.md": {
-    "mtime": 1793059531.40217,
-    "seen": 1793098848.1413577,
-    "ast_hash": "13f6a21018f3972a61c59803ad52721b",
-    "semantic_hash": "13f6a21018f3972a61c59803ad52721b"
-  },
-  "fusion/results/fusion_val_rf3_k150.md": {
-    "mtime": 1793059543.9931011,
-    "seen": 1793098848.1413581,
-    "ast_hash": "8b556acd0ae5c45463696229f6ef173a",
-    "semantic_hash": "8b556acd0ae5c45463696229f6ef173a"
-  },
-  "fusion/results/fusion_val_rf3_k25.md": {
-    "mtime": 1793059511.943208,
-    "seen": 1793098848.1413586,
-    "ast_hash": "28d83c8fd450e9e905d4c3a66de12647",
-    "semantic_hash": "28d83c8fd450e9e905d4c3a66de12647"
-  },
-  "fusion/results/fusion_val_rf3_k50.md": {
-    "mtime": 1793059520.5724564,
-    "seen": 1793098848.141359,
-    "ast_hash": "624e23959ba84670f30385ee3f114bd6",
-    "semantic_hash": "624e23959ba84670f30385ee3f114bd6"
-  },
-  "fusion/results/native_coco_check.md": {
-    "mtime": 1792810401.4672515,
-    "seen": 1793098848.1413593,
-    "ast_hash": "80e621fdfc06fbb58f53f5d4a9e61816",
-    "semantic_hash": "80e621fdfc06fbb58f53f5d4a9e61816"
-  },
-  "fusion/results/p2head26_vs_p2_yolo26m-seg.md": {
-    "mtime": 1792558572.01038,
-    "seen": 1793098848.141361,
-    "ast_hash": "11081bedaba93fe5b7f8c90a65e05762",
-    "semantic_hash": "11081bedaba93fe5b7f8c90a65e05762"
-  },
-  "fusion/results/p2head26_yolo26m-seg.md": {
-    "mtime": 1792558563.1869724,
-    "seen": 1793098848.1413615,
-    "ast_hash": "5d9b3d370cbbba15484c27eda4bf0dc2",
-    "semantic_hash": "5d9b3d370cbbba15484c27eda4bf0dc2"
-  },
-  "fusion/results/p2head_vs_s2_yolo11m-seg.md": {
-    "mtime": 1792503790.7141557,
-    "seen": 1793098848.141362,
-    "ast_hash": "7085d097749b96bd348014ef1fd4455a",
-    "semantic_hash": "7085d097749b96bd348014ef1fd4455a"
-  },
-  "fusion/results/p2head_yolo11m-seg.md": {
-    "mtime": 1792503775.8924537,
-    "seen": 1793098848.1413624,
-    "ast_hash": "e1805392e9a4e6831d5c0cff406f7789",
-    "semantic_hash": "e1805392e9a4e6831d5c0cff406f7789"
-  },
-  "fusion/results/refiner_test.md": {
-    "mtime": 1793011986.1286926,
-    "seen": 1793098848.141363,
-    "ast_hash": "a7e0fa88b309fbba736889445f6a1a93",
-    "semantic_hash": "a7e0fa88b309fbba736889445f6a1a93"
-  },
-  "fusion/results/refiner_test_r1.md": {
-    "mtime": 1792999607.5572045,
-    "seen": 1793098848.1413634,
-    "ast_hash": "de73aa0b38c32c052b540744ef35e6bd",
-    "semantic_hash": "de73aa0b38c32c052b540744ef35e6bd"
-  },
-  "fusion/results/refiner_test_r2.md": {
-    "mtime": 1792999616.3376565,
-    "seen": 1793098848.1413639,
-    "ast_hash": "8137c8c3780837da9b24ea600742e105",
-    "semantic_hash": "8137c8c3780837da9b24ea600742e105"
-  },
-  "fusion/results/refiner_val_refiner_w32_st3000_s0.md": {
-    "mtime": 1792999758.5599468,
-    "seen": 1793098848.1413646,
-    "ast_hash": "559ee28eb750df4c6c444ad72c70c76c",
-    "semantic_hash": "559ee28eb750df4c6c444ad72c70c76c"
-  },
-  "fusion/results/refiner_val_refiner_w32_st3000_s1.md": {
-    "mtime": 1792999767.3228784,
-    "seen": 1793098848.1413648,
-    "ast_hash": "bbff944aab63e6468db4cae0d1ca3a84",
-    "semantic_hash": "bbff944aab63e6468db4cae0d1ca3a84"
-  },
-  "fusion/results/refiner_val_refiner_w32_st3000_s2.md": {
-    "mtime": 1792999776.035662,
-    "seen": 1793098848.1413653,
-    "ast_hash": "a0e05f9e455a3b786b64117a6d89574e",
-    "semantic_hash": "a0e05f9e455a3b786b64117a6d89574e"
-  },
-  "fusion/results/refiner_val_refiner_w32_st8000_s0.md": {
-    "mtime": 1792999794.400572,
-    "seen": 1793098848.1413658,
-    "ast_hash": "ba6537ece35a5281067dc6b7002bf786",
-    "semantic_hash": "ba6537ece35a5281067dc6b7002bf786"
-  },
-  "fusion/results/refiner_val_refiner_w64_st3000_s0.md": {
-    "mtime": 1792999785.5176127,
-    "seen": 1793098848.1413662,
-    "ast_hash": "f6c337615654bb68ab292dd5c72bd020",
-    "semantic_hash": "f6c337615654bb68ab292dd5c72bd020"
-  },
-  "fusion/results/refiner_val_rfdetr.md": {
-    "mtime": 1793011889.4848456,
-    "seen": 1793098848.1413667,
-    "ast_hash": "867798360f0153ccfcfaef79fd1e4503",
-    "semantic_hash": "867798360f0153ccfcfaef79fd1e4503"
-  },
-  "fusion/results/results_yolo11m-seg-mr2_1024_native_mid-bf16.md": {
-    "mtime": 1792420538.41329,
-    "seen": 1793098848.1413698,
-    "ast_hash": "9dfd9d69d4f17457be9ebd5d9c941a09",
-    "semantic_hash": "9dfd9d69d4f17457be9ebd5d9c941a09"
-  },
-  "fusion/results/results_yolo26m-seg-mr2_1024_native_mid-bf16.md": {
-    "mtime": 1792451497.09953,
-    "seen": 1793098848.1413713,
-    "ast_hash": "58fe9c5eb0ec96f0268bc8a61a250f52",
-    "semantic_hash": "58fe9c5eb0ec96f0268bc8a61a250f52"
-  },
-  "fusion/results/route_cv_yolo26m-seg.md": {
-    "mtime": 1792808546.6808984,
-    "seen": 1793098848.1413724,
-    "ast_hash": "2384ff186f81c3f26c733af94ad4acf2",
-    "semantic_hash": "2384ff186f81c3f26c733af94ad4acf2"
-  },
-  "fusion/results/route_cv_yolo26m-seg_folds014.md": {
-    "mtime": 1792808638.1337988,
-    "seen": 1793098848.141373,
-    "ast_hash": "8f1668344b539721c21c10add9e3b4e1",
-    "semantic_hash": "8f1668344b539721c21c10add9e3b4e1"
-  },
-  "fusion/results/route_cv_yolo26m-seg_seed0.md": {
-    "mtime": 1792808620.8366685,
-    "seen": 1793098848.1413734,
-    "ast_hash": "3944c0fcb0b6139922f6c5fe9e3815cf",
-    "semantic_hash": "3944c0fcb0b6139922f6c5fe9e3815cf"
-  },
-  "fusion/results/route_cv_yolo26m-seg_seed1.md": {
-    "mtime": 1792808584.6993544,
-    "seen": 1793098848.1413739,
-    "ast_hash": "b267a683ef31ea0679170c9cf7589710",
-    "semantic_hash": "b267a683ef31ea0679170c9cf7589710"
-  },
-  "fusion/results/seeds5_yolo11m-seg.md": {
-    "mtime": 1792657849.052638,
-    "seen": 1793098848.1413743,
-    "ast_hash": "dc3aa18916971f60318a113c5f83894c",
-    "semantic_hash": "dc3aa18916971f60318a113c5f83894c"
-  },
-  "fusion/results/seeds5_yolo26m-seg.md": {
-    "mtime": 1792648782.3595598,
-    "seen": 1793098848.141375,
-    "ast_hash": "72274e5fa31353133eabf570426005f8",
-    "semantic_hash": "72274e5fa31353133eabf570426005f8"
-  },
   "ppt.md": {
     "mtime": 1793098731.7783346,
     "seen": 1793098848.1413755,
@@ -2464,5 +1252,599 @@
     "seen": 1793098848.1414032,
     "ast_hash": "27864a0435ce20a8957a4fee1cb84cc4",
     "semantic_hash": "27864a0435ce20a8957a4fee1cb84cc4"
+  },
+  "fusion/results/baselines/baselines_ablations.json": {
+    "mtime": 1793090598.2280324,
+    "seen": 1793100965.6300802,
+    "ast_hash": "28e4c52ede1ed279c8be8e109e402725",
+    "semantic_hash": "28e4c52ede1ed279c8be8e109e402725"
+  },
+  "fusion/results/baselines/coco_yolo_ablations.json": {
+    "mtime": 1792878584.4711971,
+    "seen": 1793100965.6300817,
+    "ast_hash": "b5b24a5fe54699a9b04f2860bfb6aa98",
+    "semantic_hash": "b5b24a5fe54699a9b04f2860bfb6aa98"
+  },
+  "fusion/results/baselines/coco_yolo_ensembles.json": {
+    "mtime": 1792997120.1115155,
+    "seen": 1793100965.6300824,
+    "ast_hash": "6888475cc6f06588a0822f322eb5f576",
+    "semantic_hash": "6888475cc6f06588a0822f322eb5f576"
+  },
+  "fusion/results/baselines/coco_yolo_ensembles2.json": {
+    "mtime": 1792997157.5019634,
+    "seen": 1793100965.6300836,
+    "ast_hash": "77231d32f9ded047c2575e38cc233655",
+    "semantic_hash": "77231d32f9ded047c2575e38cc233655"
+  },
+  "fusion/results/baselines/coco_yolo_headline.json": {
+    "mtime": 1792810959.9420998,
+    "seen": 1793100965.6300843,
+    "ast_hash": "279fde474b8ddcfee5496b2ea7bf656e",
+    "semantic_hash": "279fde474b8ddcfee5496b2ea7bf656e"
+  },
+  "fusion/results/baselines/coco_yolo_scale.json": {
+    "mtime": 1792997043.8409944,
+    "seen": 1793100965.6300855,
+    "ast_hash": "51e4837e445b755ba783c3be81e73710",
+    "semantic_hash": "51e4837e445b755ba783c3be81e73710"
+  },
+  "fusion/results/baselines/coco_yolo_tta.json": {
+    "mtime": 1792997279.5479531,
+    "seen": 1793100965.630086,
+    "ast_hash": "f232d6c6ac463c1e021f90ae79feaf4e",
+    "semantic_hash": "f232d6c6ac463c1e021f90ae79feaf4e"
+  },
+  "fusion/results/baselines/coco_yolo_tta2.json": {
+    "mtime": 1792997310.9353445,
+    "seen": 1793100965.6300867,
+    "ast_hash": "e475f3bcb26abfa986ef623ab98821ec",
+    "semantic_hash": "e475f3bcb26abfa986ef623ab98821ec"
+  },
+  "fusion/results/box_fusion/fusion_test_ens7tta.json": {
+    "mtime": 1793030205.141266,
+    "seen": 1793100965.6300874,
+    "ast_hash": "c6cc335f017897043a5645262cffc5a1",
+    "semantic_hash": "c6cc335f017897043a5645262cffc5a1"
+  },
+  "fusion/results/box_fusion/fusion_test_ens7tta_k100.json": {
+    "mtime": 1793059632.8400028,
+    "seen": 1793100965.6300879,
+    "ast_hash": "d3ba65b19a32d8530dfbacdb22c430a9",
+    "semantic_hash": "d3ba65b19a32d8530dfbacdb22c430a9"
+  },
+  "fusion/results/box_fusion/fusion_test_m0.json": {
+    "mtime": 1793030243.075771,
+    "seen": 1793100965.630089,
+    "ast_hash": "6a9381d21d3d5b803ab0f333b1f49c3c",
+    "semantic_hash": "6a9381d21d3d5b803ab0f333b1f49c3c"
+  },
+  "fusion/results/box_fusion/fusion_test_m0_k100.json": {
+    "mtime": 1793059611.3787694,
+    "seen": 1793100965.63009,
+    "ast_hash": "87561cca5d1029a76760328e2b75fb6c",
+    "semantic_hash": "87561cca5d1029a76760328e2b75fb6c"
+  },
+  "fusion/results/box_fusion/fusion_test_q0_m0.json": {
+    "mtime": 1793090547.174282,
+    "seen": 1793100965.6300907,
+    "ast_hash": "87c8c4f5d050dff529a7adeaed85b28e",
+    "semantic_hash": "87c8c4f5d050dff529a7adeaed85b28e"
+  },
+  "fusion/results/box_fusion/fusion_test_q3.json": {
+    "mtime": 1793090528.29225,
+    "seen": 1793100965.6300912,
+    "ast_hash": "f3856af68d145e26d6ec5453c5852f55",
+    "semantic_hash": "f3856af68d145e26d6ec5453c5852f55"
+  },
+  "fusion/results/box_fusion/fusion_test_q3_ens7tta.json": {
+    "mtime": 1793090520.3293152,
+    "seen": 1793100965.6300924,
+    "ast_hash": "e77c5eba8ccedffd695b2a001da5adca",
+    "semantic_hash": "e77c5eba8ccedffd695b2a001da5adca"
+  },
+  "fusion/results/box_fusion/fusion_test_q3_rf3.json": {
+    "mtime": 1793090572.4258225,
+    "seen": 1793100965.630093,
+    "ast_hash": "b282a2c0764a1c87b6d0064d0deea0c5",
+    "semantic_hash": "b282a2c0764a1c87b6d0064d0deea0c5"
+  },
+  "fusion/results/box_fusion/fusion_test_q3_rf3_ens7tta.json": {
+    "mtime": 1793090566.7490363,
+    "seen": 1793100965.6300938,
+    "ast_hash": "0d5932b2a7b814fe4cecc752f08e19cc",
+    "semantic_hash": "0d5932b2a7b814fe4cecc752f08e19cc"
+  },
+  "fusion/results/box_fusion/fusion_test_r1248_0.json": {
+    "mtime": 1793075038.0273874,
+    "seen": 1793100965.6300948,
+    "ast_hash": "ff5f18ae32f690df6372978779d72bd9",
+    "semantic_hash": "ff5f18ae32f690df6372978779d72bd9"
+  },
+  "fusion/results/box_fusion/fusion_test_r1248_1.json": {
+    "mtime": 1793090495.8787997,
+    "seen": 1793100965.6300957,
+    "ast_hash": "d3bc7bad04f3e7975a7534793d9c6f89",
+    "semantic_hash": "d3bc7bad04f3e7975a7534793d9c6f89"
+  },
+  "fusion/results/box_fusion/fusion_test_r1248_2.json": {
+    "mtime": 1793090508.9063137,
+    "seen": 1793100965.6300967,
+    "ast_hash": "720483182d91db57396c74309bec101a",
+    "semantic_hash": "720483182d91db57396c74309bec101a"
+  },
+  "fusion/results/box_fusion/fusion_test_rf0.json": {
+    "mtime": 1793030189.5669036,
+    "seen": 1793100965.6300974,
+    "ast_hash": "ddf4acebbe54d34e634bcac5b646aaf2",
+    "semantic_hash": "ddf4acebbe54d34e634bcac5b646aaf2"
+  },
+  "fusion/results/box_fusion/fusion_test_rf0_ens7tta.json": {
+    "mtime": 1793030240.5240908,
+    "seen": 1793100965.630098,
+    "ast_hash": "f56537ecdd519a680437c62a6192a922",
+    "semantic_hash": "f56537ecdd519a680437c62a6192a922"
+  },
+  "fusion/results/box_fusion/fusion_test_rf0_k100.json": {
+    "mtime": 1793059583.7629733,
+    "seen": 1793100965.630099,
+    "ast_hash": "9c2cba30698c8eae225579c6c98c2116",
+    "semantic_hash": "9c2cba30698c8eae225579c6c98c2116"
+  },
+  "fusion/results/box_fusion/fusion_test_rf0_k50.json": {
+    "mtime": 1793059560.1618056,
+    "seen": 1793100965.6300998,
+    "ast_hash": "6b6fb5d07bf94d633d0718d1ed6e3f7d",
+    "semantic_hash": "6b6fb5d07bf94d633d0718d1ed6e3f7d"
+  },
+  "fusion/results/box_fusion/fusion_test_rf0_m0.json": {
+    "mtime": 1793030337.4442656,
+    "seen": 1793100965.6301003,
+    "ast_hash": "52c606f77b3d65fb4200735c261a832a",
+    "semantic_hash": "52c606f77b3d65fb4200735c261a832a"
+  },
+  "fusion/results/box_fusion/fusion_test_rf0_m0_k100.json": {
+    "mtime": 1793059603.9432502,
+    "seen": 1793100965.6301012,
+    "ast_hash": "ca2df3b3030c4854f29d168fb36e482e",
+    "semantic_hash": "ca2df3b3030c4854f29d168fb36e482e"
+  },
+  "fusion/results/box_fusion/fusion_test_rf0_m0_k50.json": {
+    "mtime": 1793059576.1071162,
+    "seen": 1793100965.630102,
+    "ast_hash": "48aaed9c602735a047b208cf2b77833f",
+    "semantic_hash": "48aaed9c602735a047b208cf2b77833f"
+  },
+  "fusion/results/box_fusion/fusion_test_rf1.json": {
+    "mtime": 1793030202.5075173,
+    "seen": 1793100965.630103,
+    "ast_hash": "8a59d0c253f10672ac6da7012342c196",
+    "semantic_hash": "8a59d0c253f10672ac6da7012342c196"
+  },
+  "fusion/results/box_fusion/fusion_test_rf2.json": {
+    "mtime": 1793030214.4545658,
+    "seen": 1793100965.6301036,
+    "ast_hash": "81fca863f9d39bbaa4e2fd98c1c8d25d",
+    "semantic_hash": "81fca863f9d39bbaa4e2fd98c1c8d25d"
+  },
+  "fusion/results/box_fusion/fusion_test_rf3.json": {
+    "mtime": 1793030321.6861684,
+    "seen": 1793100965.6301043,
+    "ast_hash": "8de35cc7450070a04ed1f8e26ed37c81",
+    "semantic_hash": "8de35cc7450070a04ed1f8e26ed37c81"
+  },
+  "fusion/results/box_fusion/fusion_test_rf3_ens7tta.json": {
+    "mtime": 1793059694.4232783,
+    "seen": 1793100965.630105,
+    "ast_hash": "deecf66acb43c7f00291aee80a65e380",
+    "semantic_hash": "deecf66acb43c7f00291aee80a65e380"
+  },
+  "fusion/results/box_fusion/fusion_test_rf3_ens7tta_k100.json": {
+    "mtime": 1793059659.2100117,
+    "seen": 1793100965.6301062,
+    "ast_hash": "772cf3006a742877e7eefdad9702a858",
+    "semantic_hash": "772cf3006a742877e7eefdad9702a858"
+  },
+  "fusion/results/box_fusion/fusion_test_rf3_k100.json": {
+    "mtime": 1793059594.054387,
+    "seen": 1793100965.6301072,
+    "ast_hash": "7fdf9935d3d89bc5fb20d75567f246ef",
+    "semantic_hash": "7fdf9935d3d89bc5fb20d75567f246ef"
+  },
+  "fusion/results/box_fusion/fusion_test_rf3_k50.json": {
+    "mtime": 1793059568.2737637,
+    "seen": 1793100965.6301076,
+    "ast_hash": "7f485b7404b08dd4bcc3b93812a9ddfc",
+    "semantic_hash": "7f485b7404b08dd4bcc3b93812a9ddfc"
+  },
+  "fusion/results/box_fusion/fusion_val_ens7tta.json": {
+    "mtime": 1793030096.9145749,
+    "seen": 1793100965.6301086,
+    "ast_hash": "ac65e6d63a25448676dd31154aa97068",
+    "semantic_hash": "ac65e6d63a25448676dd31154aa97068"
+  },
+  "fusion/results/box_fusion/fusion_val_m0.json": {
+    "mtime": 1793030111.7688508,
+    "seen": 1793100965.6301095,
+    "ast_hash": "ea68b2001b45764e7ec2ccdfa1ed53c5",
+    "semantic_hash": "ea68b2001b45764e7ec2ccdfa1ed53c5"
+  },
+  "fusion/results/box_fusion/fusion_val_q0_m0.json": {
+    "mtime": 1793090456.380055,
+    "seen": 1793100965.6301105,
+    "ast_hash": "55e7d9d58edcc06d4e22bfffddfb4b60",
+    "semantic_hash": "55e7d9d58edcc06d4e22bfffddfb4b60"
+  },
+  "fusion/results/box_fusion/fusion_val_q3.json": {
+    "mtime": 1793090438.4640272,
+    "seen": 1793100965.6301112,
+    "ast_hash": "e4373ccf8401f56998d1e9aedf22cdf2",
+    "semantic_hash": "e4373ccf8401f56998d1e9aedf22cdf2"
+  },
+  "fusion/results/box_fusion/fusion_val_q3_ens7tta.json": {
+    "mtime": 1793090429.5287623,
+    "seen": 1793100965.630112,
+    "ast_hash": "fd9ef401fc50e79ffa2fb002b1b8f7ca",
+    "semantic_hash": "fd9ef401fc50e79ffa2fb002b1b8f7ca"
+  },
+  "fusion/results/box_fusion/fusion_val_q3_rf3.json": {
+    "mtime": 1793090481.775952,
+    "seen": 1793100965.630113,
+    "ast_hash": "676669071ab3ec178a1ea2584a496f64",
+    "semantic_hash": "676669071ab3ec178a1ea2584a496f64"
+  },
+  "fusion/results/box_fusion/fusion_val_q3_rf3_ens7tta.json": {
+    "mtime": 1793090474.180999,
+    "seen": 1793100965.6301136,
+    "ast_hash": "044d708270072ec85f0dd59322af24c2",
+    "semantic_hash": "044d708270072ec85f0dd59322af24c2"
+  },
+  "fusion/results/box_fusion/fusion_val_r1248_0.json": {
+    "mtime": 1793075010.3379247,
+    "seen": 1793100965.6301146,
+    "ast_hash": "b7548baf2b8d9b60153f617c68def961",
+    "semantic_hash": "b7548baf2b8d9b60153f617c68def961"
+  },
+  "fusion/results/box_fusion/fusion_val_r1248_1.json": {
+    "mtime": 1793090405.2534862,
+    "seen": 1793100965.6301153,
+    "ast_hash": "0959feb1a306e36bc6c729aa62857304",
+    "semantic_hash": "0959feb1a306e36bc6c729aa62857304"
+  },
+  "fusion/results/box_fusion/fusion_val_r1248_2.json": {
+    "mtime": 1793090418.2745283,
+    "seen": 1793100965.6301165,
+    "ast_hash": "4719c037f4835eb818dc264909b6e12b",
+    "semantic_hash": "4719c037f4835eb818dc264909b6e12b"
+  },
+  "fusion/results/box_fusion/fusion_val_rf0.json": {
+    "mtime": 1793030083.183253,
+    "seen": 1793100965.6301172,
+    "ast_hash": "c9ccee00958b6048f31ca2ac0e11d032",
+    "semantic_hash": "c9ccee00958b6048f31ca2ac0e11d032"
+  },
+  "fusion/results/box_fusion/fusion_val_rf0_ens7tta.json": {
+    "mtime": 1793030130.152695,
+    "seen": 1793100965.630118,
+    "ast_hash": "42000208ace932b9f4eb94e1d4b60c62",
+    "semantic_hash": "42000208ace932b9f4eb94e1d4b60c62"
+  },
+  "fusion/results/box_fusion/fusion_val_rf0_k100.json": {
+    "mtime": 1793059521.8935435,
+    "seen": 1793100965.6301186,
+    "ast_hash": "2afd0949e56db76fa70393a3cfc6af8c",
+    "semantic_hash": "2afd0949e56db76fa70393a3cfc6af8c"
+  },
+  "fusion/results/box_fusion/fusion_val_rf0_k150.json": {
+    "mtime": 1793059531.5666342,
+    "seen": 1793100965.6301193,
+    "ast_hash": "16a990eb36210b6304cccd47212da8e3",
+    "semantic_hash": "16a990eb36210b6304cccd47212da8e3"
+  },
+  "fusion/results/box_fusion/fusion_val_rf0_k25.json": {
+    "mtime": 1793059508.7965736,
+    "seen": 1793100965.6301203,
+    "ast_hash": "e47b21f11619f3286d32de0ebd9c642f",
+    "semantic_hash": "e47b21f11619f3286d32de0ebd9c642f"
+  },
+  "fusion/results/box_fusion/fusion_val_rf0_k50.json": {
+    "mtime": 1793059514.2800245,
+    "seen": 1793100965.6301208,
+    "ast_hash": "c3d98c82e7d7a98069431f9ddd607e92",
+    "semantic_hash": "c3d98c82e7d7a98069431f9ddd607e92"
+  },
+  "fusion/results/box_fusion/fusion_val_rf0_m0.json": {
+    "mtime": 1793030127.9952505,
+    "seen": 1793100965.6301217,
+    "ast_hash": "18bae59d6a447991c38583bb92f436fc",
+    "semantic_hash": "18bae59d6a447991c38583bb92f436fc"
+  },
+  "fusion/results/box_fusion/fusion_val_rf3.json": {
+    "mtime": 1793030103.255329,
+    "seen": 1793100965.6301224,
+    "ast_hash": "11373ed8d082e8123256e027507403bd",
+    "semantic_hash": "11373ed8d082e8123256e027507403bd"
+  },
+  "fusion/results/box_fusion/fusion_val_rf3_ens7tta.json": {
+    "mtime": 1793030165.1985052,
+    "seen": 1793100965.6301236,
+    "ast_hash": "3229f6a1e2e5314fb4666eef20ec9314",
+    "semantic_hash": "3229f6a1e2e5314fb4666eef20ec9314"
+  },
+  "fusion/results/box_fusion/fusion_val_rf3_k100.json": {
+    "mtime": 1793059531.4020863,
+    "seen": 1793100965.6301243,
+    "ast_hash": "7da16498c43c9b0c5cf9b99905352357",
+    "semantic_hash": "7da16498c43c9b0c5cf9b99905352357"
+  },
+  "fusion/results/box_fusion/fusion_val_rf3_k150.json": {
+    "mtime": 1793059543.9930272,
+    "seen": 1793100965.6301248,
+    "ast_hash": "5984f8b4bf24885210fbeb2207d10384",
+    "semantic_hash": "5984f8b4bf24885210fbeb2207d10384"
+  },
+  "fusion/results/box_fusion/fusion_val_rf3_k25.json": {
+    "mtime": 1793059511.943133,
+    "seen": 1793100965.6301258,
+    "ast_hash": "edea39b852b68bc5e6aafeeb27495f0e",
+    "semantic_hash": "edea39b852b68bc5e6aafeeb27495f0e"
+  },
+  "fusion/results/box_fusion/fusion_val_rf3_k50.json": {
+    "mtime": 1793059520.5723763,
+    "seen": 1793100965.630127,
+    "ast_hash": "65b36ea961917fb05ba9bead0231a4f4",
+    "semantic_hash": "65b36ea961917fb05ba9bead0231a4f4"
+  },
+  "fusion/results/diagnostics/diag_sam_yolo11m-seg.json": {
+    "mtime": 1792491075.7105184,
+    "seen": 1793100965.6301274,
+    "ast_hash": "ca89f981237b43f2f34ec7128e5d0949",
+    "semantic_hash": "ca89f981237b43f2f34ec7128e5d0949"
+  },
+  "fusion/results/diagnostics/diag_yolo11m-seg.json": {
+    "mtime": 1792490799.9371,
+    "seen": 1793100965.6301281,
+    "ast_hash": "65ea0a9cbcc8bb9df40d57918c0447a1",
+    "semantic_hash": "65ea0a9cbcc8bb9df40d57918c0447a1"
+  },
+  "fusion/results/diagnostics/diag_yolo26m-seg.json": {
+    "mtime": 1792490801.9890995,
+    "seen": 1793100965.630129,
+    "ast_hash": "c3e33da8d368af710c69df351304a912",
+    "semantic_hash": "c3e33da8d368af710c69df351304a912"
+  },
+  "fusion/results/ladder_640/compare_640.json": {
+    "mtime": 1792163442.7288587,
+    "seen": 1793100965.6301298,
+    "ast_hash": "8b64f7bdf6c93b570489e311190e4acb",
+    "semantic_hash": "8b64f7bdf6c93b570489e311190e4acb"
+  },
+  "fusion/results/ladder_640/extra_yolo11m-seg_640.json": {
+    "mtime": 1792152550.807793,
+    "seen": 1793100965.6301312,
+    "ast_hash": "0c3e446e4ea8ef8fbb250ebbbdd17281",
+    "semantic_hash": "0c3e446e4ea8ef8fbb250ebbbdd17281"
+  },
+  "fusion/results/ladder_640/results_yolo11m-seg_640.json": {
+    "mtime": 1792152550.809076,
+    "seen": 1793100965.6301322,
+    "ast_hash": "00ce9d3031d2eaa24bcbcbc145c186f3",
+    "semantic_hash": "00ce9d3031d2eaa24bcbcbc145c186f3"
+  },
+  "fusion/results/ladder_640/results_yolo26m-seg_640.json": {
+    "mtime": 1792163426.494529,
+    "seen": 1793100965.6301332,
+    "ast_hash": "021143401678fb719aed23e9ba5e9157",
+    "semantic_hash": "021143401678fb719aed23e9ba5e9157"
+  },
+  "fusion/results/mask_head/boxcrop_yolo11m-seg.json": {
+    "mtime": 1792528982.0587165,
+    "seen": 1793100965.630134,
+    "ast_hash": "09ce47abcae2d2410cf91e8e1babc471",
+    "semantic_hash": "09ce47abcae2d2410cf91e8e1babc471"
+  },
+  "fusion/results/mask_head/fusion_best_recipe_yolo11m-seg.json": {
+    "mtime": 1792648746.741177,
+    "seen": 1793100965.6301348,
+    "ast_hash": "83a10f7778588565348496bf1af3ed33",
+    "semantic_hash": "83a10f7778588565348496bf1af3ed33"
+  },
+  "fusion/results/mask_head/fusion_best_recipe_yolo26m-seg.json": {
+    "mtime": 1792648795.8181555,
+    "seen": 1793100965.6301358,
+    "ast_hash": "c752bc4b4a31c06b6c8cb7d0089d2833",
+    "semantic_hash": "c752bc4b4a31c06b6c8cb7d0089d2833"
+  },
+  "fusion/results/mask_head/native_coco_check.json": {
+    "mtime": 1792810401.4670923,
+    "seen": 1793100965.6301365,
+    "ast_hash": "2673594c34eae4551a00c51caf3445e5",
+    "semantic_hash": "2673594c34eae4551a00c51caf3445e5"
+  },
+  "fusion/results/mask_head/p2head26_vs_p2_yolo26m-seg.json": {
+    "mtime": 1792558572.0102887,
+    "seen": 1793100965.6301374,
+    "ast_hash": "9af8448c3e6b1364816bb288385d005c",
+    "semantic_hash": "9af8448c3e6b1364816bb288385d005c"
+  },
+  "fusion/results/mask_head/p2head26_yolo26m-seg.json": {
+    "mtime": 1792558563.186841,
+    "seen": 1793100965.6301382,
+    "ast_hash": "74a236ae7e06322d78c78586dfad260e",
+    "semantic_hash": "74a236ae7e06322d78c78586dfad260e"
+  },
+  "fusion/results/mask_head/p2head_vs_s2_yolo11m-seg.json": {
+    "mtime": 1792503790.7140718,
+    "seen": 1793100965.6301389,
+    "ast_hash": "0e35db69c994ebdcfad47b5295b2edc5",
+    "semantic_hash": "0e35db69c994ebdcfad47b5295b2edc5"
+  },
+  "fusion/results/mask_head/p2head_yolo11m-seg.json": {
+    "mtime": 1792503775.8920581,
+    "seen": 1793100965.6301396,
+    "ast_hash": "c35b6d109511daba4e7a0fe7a28df9e7",
+    "semantic_hash": "c35b6d109511daba4e7a0fe7a28df9e7"
+  },
+  "fusion/results/mask_head/seeds5_yolo11m-seg.json": {
+    "mtime": 1792648735.0491455,
+    "seen": 1793100965.6301403,
+    "ast_hash": "9fa0dad33206a3d066196468e44aea71",
+    "semantic_hash": "9fa0dad33206a3d066196468e44aea71"
+  },
+  "fusion/results/mask_head/seeds5_yolo26m-seg.json": {
+    "mtime": 1792648782.3594334,
+    "seen": 1793100965.630141,
+    "ast_hash": "53e88cbaf82ce131d5317d776cb5764c",
+    "semantic_hash": "53e88cbaf82ce131d5317d776cb5764c"
+  },
+  "fusion/results/refiner/refiner_test.json": {
+    "mtime": 1793011986.125917,
+    "seen": 1793100965.6301417,
+    "ast_hash": "ecbf26745bee3df50ae012a566c6f000",
+    "semantic_hash": "ecbf26745bee3df50ae012a566c6f000"
+  },
+  "fusion/results/refiner/refiner_test_r1.json": {
+    "mtime": 1792999607.5571194,
+    "seen": 1793100965.6301425,
+    "ast_hash": "32b21b1dba8e73cdc3b447010b00b711",
+    "semantic_hash": "32b21b1dba8e73cdc3b447010b00b711"
+  },
+  "fusion/results/refiner/refiner_test_r2.json": {
+    "mtime": 1792999616.3375669,
+    "seen": 1793100965.6301432,
+    "ast_hash": "f7323e5b0b6d677ebea8a9f20cc866c8",
+    "semantic_hash": "f7323e5b0b6d677ebea8a9f20cc866c8"
+  },
+  "fusion/results/refiner/refiner_val_refiner_w32_st3000_s0.json": {
+    "mtime": 1792999758.559343,
+    "seen": 1793100965.630144,
+    "ast_hash": "13471436edf0b2953e6e8cec49e83b85",
+    "semantic_hash": "13471436edf0b2953e6e8cec49e83b85"
+  },
+  "fusion/results/refiner/refiner_val_refiner_w32_st3000_s1.json": {
+    "mtime": 1792999767.3228033,
+    "seen": 1793100965.6301446,
+    "ast_hash": "821493ff484065c01f48d239a7de8012",
+    "semantic_hash": "821493ff484065c01f48d239a7de8012"
+  },
+  "fusion/results/refiner/refiner_val_refiner_w32_st3000_s2.json": {
+    "mtime": 1792999776.0355697,
+    "seen": 1793100965.6301453,
+    "ast_hash": "4775ff1061cd68d7a76aca1ca151a429",
+    "semantic_hash": "4775ff1061cd68d7a76aca1ca151a429"
+  },
+  "fusion/results/refiner/refiner_val_refiner_w32_st8000_s0.json": {
+    "mtime": 1792999794.400481,
+    "seen": 1793100965.630146,
+    "ast_hash": "febf2cb7259190c559324c8365df3548",
+    "semantic_hash": "febf2cb7259190c559324c8365df3548"
+  },
+  "fusion/results/refiner/refiner_val_refiner_w64_st3000_s0.json": {
+    "mtime": 1792999785.5175343,
+    "seen": 1793100965.6301467,
+    "ast_hash": "2903c68cce54ef7e5150358dc46cd0a7",
+    "semantic_hash": "2903c68cce54ef7e5150358dc46cd0a7"
+  },
+  "fusion/results/refiner/refiner_val_rfdetr.json": {
+    "mtime": 1793011889.483356,
+    "seen": 1793100965.6301472,
+    "ast_hash": "50cd9fd4cc086a1be8a49b081904a411",
+    "semantic_hash": "50cd9fd4cc086a1be8a49b081904a411"
+  },
+  "fusion/results/resolution_dice/best_vs_IRI-mr2_yolo11m-seg.json": {
+    "mtime": 1792420441.3340042,
+    "seen": 1793100965.6301482,
+    "ast_hash": "e372095c9936e716c9ccec6827dee32c",
+    "semantic_hash": "e372095c9936e716c9ccec6827dee32c"
+  },
+  "fusion/results/resolution_dice/best_vs_IRI-mr2_yolo26m-seg.json": {
+    "mtime": 1792451383.699784,
+    "seen": 1793100965.630149,
+    "ast_hash": "9afa248859188a9c8f4e5be5985b9957",
+    "semantic_hash": "9afa248859188a9c8f4e5be5985b9957"
+  },
+  "fusion/results/resolution_dice/best_vs_RRR-mr2_yolo11m-seg.json": {
+    "mtime": 1792420426.9729402,
+    "seen": 1793100965.6301494,
+    "ast_hash": "2278edb25a5aa57dde4d111cb1ce5958",
+    "semantic_hash": "2278edb25a5aa57dde4d111cb1ce5958"
+  },
+  "fusion/results/resolution_dice/best_vs_RRR-mr2_yolo26m-seg.json": {
+    "mtime": 1792420459.7749586,
+    "seen": 1793100965.6301503,
+    "ast_hash": "b6eec31feec40bddbfa94d6303d6348e",
+    "semantic_hash": "b6eec31feec40bddbfa94d6303d6348e"
+  },
+  "fusion/results/resolution_dice/dice_yolo11m-seg.json": {
+    "mtime": 1792254477.9798133,
+    "seen": 1793100965.6301508,
+    "ast_hash": "93efffb6c4d2f174bcbbb652eb862b02",
+    "semantic_hash": "93efffb6c4d2f174bcbbb652eb862b02"
+  },
+  "fusion/results/resolution_dice/dice_yolo26m-seg.json": {
+    "mtime": 1792254495.2153955,
+    "seen": 1793100965.6301517,
+    "ast_hash": "7ee9b03506d15373b1cabb34649c541c",
+    "semantic_hash": "7ee9b03506d15373b1cabb34649c541c"
+  },
+  "fusion/results/resolution_dice/oracle_yolo26m-seg.json": {
+    "mtime": 1792177437.4476268,
+    "seen": 1793100965.6301525,
+    "ast_hash": "5d45972b5aa36a85d9594dbdbf3cc200",
+    "semantic_hash": "5d45972b5aa36a85d9594dbdbf3cc200"
+  },
+  "fusion/results/resolution_dice/resolution_yolo11m-seg.json": {
+    "mtime": 1792196458.9616055,
+    "seen": 1793100965.6301532,
+    "ast_hash": "5be12ed92a3a61896163194961bee36b",
+    "semantic_hash": "5be12ed92a3a61896163194961bee36b"
+  },
+  "fusion/results/resolution_dice/resolution_yolo26m-seg.json": {
+    "mtime": 1792203746.2649825,
+    "seen": 1793100965.630154,
+    "ast_hash": "44131174587a90b9def7fd3207fce5f1",
+    "semantic_hash": "44131174587a90b9def7fd3207fce5f1"
+  },
+  "fusion/results/resolution_dice/results_yolo11m-seg-mr2_1024_native.json": {
+    "mtime": 1792254622.9908621,
+    "seen": 1793100965.6301548,
+    "ast_hash": "3116f67b6b60beb84463ef08a0015adb",
+    "semantic_hash": "3116f67b6b60beb84463ef08a0015adb"
+  },
+  "fusion/results/resolution_dice/results_yolo11m-seg-mr2_1024_native_mid-bf16.json": {
+    "mtime": 1792420538.4129703,
+    "seen": 1793100965.6301556,
+    "ast_hash": "e7f3d95e662aaa321138e2b390f755a8",
+    "semantic_hash": "e7f3d95e662aaa321138e2b390f755a8"
+  },
+  "fusion/results/resolution_dice/results_yolo26m-seg-mr2_1024_native_mid-bf16.json": {
+    "mtime": 1792451497.0992584,
+    "seen": 1793100965.6301565,
+    "ast_hash": "2b8519a37bb9c997e00d182bff898415",
+    "semantic_hash": "2b8519a37bb9c997e00d182bff898415"
+  },
+  "fusion/results/route_cv/route_cv_yolo26m-seg.json": {
+    "mtime": 1792808546.6806414,
+    "seen": 1793100965.630157,
+    "ast_hash": "673017c6ace1690e0e65fd4321ece226",
+    "semantic_hash": "673017c6ace1690e0e65fd4321ece226"
+  },
+  "fusion/results/route_cv/route_cv_yolo26m-seg_folds014.json": {
+    "mtime": 1792808638.133573,
+    "seen": 1793100965.6301582,
+    "ast_hash": "03f1961717c07a80deb35547e3bd471d",
+    "semantic_hash": "03f1961717c07a80deb35547e3bd471d"
+  },
+  "fusion/results/route_cv/route_cv_yolo26m-seg_seed0.json": {
+    "mtime": 1792808620.8364992,
+    "seen": 1793100965.6301587,
+    "ast_hash": "2ee3ead28d75016f6eb9c2cf2179f3ed",
+    "semantic_hash": "2ee3ead28d75016f6eb9c2cf2179f3ed"
+  },
+  "fusion/results/route_cv/route_cv_yolo26m-seg_seed1.json": {
+    "mtime": 1792808584.6991947,
+    "seen": 1793100965.6301594,
+    "ast_hash": "21fd503796fd60a6fdf03de13438bd09",
+    "semantic_hash": "21fd503796fd60a6fdf03de13438bd09"
   }
 }
