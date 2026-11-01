@@ -18,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "fusion"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # custom modules named in configs (s2_head.py)
 import coco_native as cn  # noqa: E402
 
 

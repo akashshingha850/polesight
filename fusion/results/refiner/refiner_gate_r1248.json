@@ -1,0 +1,155 @@
+{
+  "refiner": "fusion/runs_refiner/refiner_w32_st3000_s0",
+  "rows": [
+    {
+      "run": "rfdetr_seg_medium-sq-r1248_IRI_s0",
+      "refined_classes": [
+        "fence_pole",
+        "light_pole",
+        "traffic_pole"
+      ],
+      "valid_own": {
+        "fence_pole": 0.055759705850413004,
+        "gantry_sign_pole": 0.3602584574345739,
+        "light_pole": 0.30220771418544495,
+        "traffic_pole": 0.2974726859228715
+      },
+      "valid_refined": {
+        "fence_pole": 0.07304484715720107,
+        "gantry_sign_pole": 0.32979308139706753,
+        "light_pole": 0.32467566402829606,
+        "traffic_pole": 0.32755845151978696
+      },
+      "test_own": {
+        "mAP50-95": 0.23912536377762214,
+        "mAP50": 0.5757723190455992,
+        "per_class": {
+          "fence_pole": 0.10327023625936724,
+          "gantry_sign_pole": 0.27527734769888024,
+          "light_pole": 0.317461251457218,
+          "traffic_pole": 0.26049261969502296
+        }
+      },
+      "test_refined": {
+        "mAP50-95": 0.2511444593715371,
+        "mAP50": 0.5953723149356996,
+        "per_class": {
+          "fence_pole": 0.11200362351036064,
+          "gantry_sign_pole": 0.24690995412017708,
+          "light_pole": 0.3529328485366986,
+          "traffic_pole": 0.29273141131891234
+        }
+      },
+      "test_gated": {
+        "mAP50-95": 0.258236307766213,
+        "mAP50": 0.6037536902672049,
+        "per_class": {
+          "fence_pole": 0.11200362351036064,
+          "gantry_sign_pole": 0.27527734769888024,
+          "light_pole": 0.3529328485366986,
+          "traffic_pole": 0.29273141131891234
+        }
+      }
+    },
+    {
+      "run": "rfdetr_seg_medium-sq-r1248_IRI_s1",
+      "refined_classes": [
+        "fence_pole",
+        "light_pole",
+        "traffic_pole"
+      ],
+      "valid_own": {
+        "fence_pole": 0.057319816805765936,
+        "gantry_sign_pole": 0.3561755098285089,
+        "light_pole": 0.30111846109118756,
+        "traffic_pole": 0.30640578912715877
+      },
+      "valid_refined": {
+        "fence_pole": 0.07911968719257266,
+        "gantry_sign_pole": 0.33582168078251207,
+        "light_pole": 0.33528217511437,
+        "traffic_pole": 0.3389688297134851
+      },
+      "test_own": {
+        "mAP50-95": 0.24412436979359958,
+        "mAP50": 0.6033639497314506,
+        "per_class": {
+          "fence_pole": 0.11152487177342926,
+          "gantry_sign_pole": 0.2800134352675149,
+          "light_pole": 0.31558595859734767,
+          "traffic_pole": 0.2693732135361065
+        }
+      },
+      "test_refined": {
+        "mAP50-95": 0.26328568765274585,
+        "mAP50": 0.6196437953695635,
+        "per_class": {
+          "fence_pole": 0.12199331535204934,
+          "gantry_sign_pole": 0.2609518122378534,
+          "light_pole": 0.35691015170628376,
+          "traffic_pole": 0.3132874713147972
+        }
+      },
+      "test_gated": {
+        "mAP50-95": 0.2680510934101613,
+        "mAP50": 0.6277074621952289,
+        "per_class": {
+          "fence_pole": 0.12199331535204934,
+          "gantry_sign_pole": 0.2800134352675149,
+          "light_pole": 0.35691015170628376,
+          "traffic_pole": 0.3132874713147972
+        }
+      }
+    },
+    {
+      "run": "rfdetr_seg_medium-sq-r1248_IRI_s2",
+      "refined_classes": [
+        "fence_pole",
+        "light_pole",
+        "traffic_pole"
+      ],
+      "valid_own": {
+        "fence_pole": 0.05325001316271729,
+        "gantry_sign_pole": 0.3613664382078894,
+        "light_pole": 0.30117214704403966,
+        "traffic_pole": 0.296671357327023
+      },
+      "valid_refined": {
+        "fence_pole": 0.07577548267927012,
+        "gantry_sign_pole": 0.3387919709154691,
+        "light_pole": 0.327747017806397,
+        "traffic_pole": 0.3345303293163434
+      },
+      "test_own": {
+        "mAP50-95": 0.2418366448487359,
+        "mAP50": 0.6033648910320178,
+        "per_class": {
+          "fence_pole": 0.11274524326636275,
+          "gantry_sign_pole": 0.2920264646345506,
+          "light_pole": 0.317016575506771,
+          "traffic_pole": 0.24555829598725923
+        }
+      },
+      "test_refined": {
+        "mAP50-95": 0.259998576505485,
+        "mAP50": 0.6146712168806312,
+        "per_class": {
+          "fence_pole": 0.12239557281159368,
+          "gantry_sign_pole": 0.28944269168469394,
+          "light_pole": 0.3543116765266917,
+          "traffic_pole": 0.2738443649989609
+        }
+      },
+      "test_gated": {
+        "mAP50-95": 0.2606445197429493,
+        "mAP50": 0.6130058596560032,
+        "per_class": {
+          "fence_pole": 0.12239557281159368,
+          "gantry_sign_pole": 0.2920264646345506,
+          "light_pole": 0.3543116765266917,
+          "traffic_pole": 0.2738443649989609
+        }
+      }
+    }
+  ]
+}

@@ -31,7 +31,7 @@ Checkpoints pickle these classes by module path, so import this module as ``p2_s
 
 from __future__ import annotations
 
-from copy import copy
+from copy import copy, deepcopy
 
 import torch
 import torch.nn as nn
@@ -39,7 +39,7 @@ import torch.nn.functional as F
 from ultralytics.models.yolo.detect import DetectionValidator
 from ultralytics.models.yolo.segment import SegmentationTrainer, SegmentationValidator
 from ultralytics.nn.modules import Conv, Segment, Segment26
-from ultralytics.nn.tasks import SegmentationModel
+from ultralytics.nn.tasks import SegmentationModel, yaml_model_load
 from ultralytics.utils import RANK, ops
 
 import p2_seg26  # noqa: E402  (YOLO26 prototype module; imported by this name so checkpoints unpickle)
@@ -48,7 +48,8 @@ P2_LAYER = 2  # last stride-4 backbone layer in yolo11-seg.yaml and yolo26-seg.y
 
 
 class ProtoP2(nn.Module):
-    def __init__(self, base: nn.Module, c_p2: int, nm: int = 32, c_mid: int = 128, use_p2: bool = True):
+    def __init__(self, base: nn.Module, c_p2: int, nm: int = 32, c_mid: int = 128, use_p2: bool = True, c_s1: int = 0):
+        """``c_s1`` > 0 adds a second 2x stage of that width: prototypes at stride 1 (ablation ``p1``)."""
         super().__init__()
         self.cv1, self.upsample, self.cv2 = base.cv1, base.upsample, base.cv2  # stock layers, stride 8 -> 4
         c_ = base.cv2.conv.out_channels
@@ -56,7 +57,8 @@ class ProtoP2(nn.Module):
         self.lat = Conv(c_p2, c_, 1) if use_p2 else None
         self.up2 = nn.ConvTranspose2d(c_, c_mid, 2, 2, 0, bias=True)
         self.cv4 = Conv(c_mid, c_mid, 3)
-        self.cv3 = Conv(c_mid, nm)
+        self.up1 = p2_seg26.s1_stage(c_mid, c_s1)
+        self.cv3 = Conv(c_s1 or c_mid, nm)
         self.p2 = None  # set by P2SegModel before the head runs
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -64,11 +66,16 @@ class ProtoP2(nn.Module):
         if self.use_p2:
             y = y + self.lat(self.p2)
         self.p2 = None
-        return self.cv3(self.cv4(self.up2(y)))
+        y = self.cv4(self.up2(y))
+        return self.cv3(self.up1(y) if getattr(self, "up1", None) is not None else y)
+
 
 
 class P2SegModel(SegmentationModel):
-    def __init__(self, cfg="yolo11m-seg.yaml", ch=3, nc=None, verbose=True, use_p2=True, proto_width=128):
+    def __init__(self, cfg="yolo11m-seg.yaml", ch=3, nc=None, verbose=True, use_p2=True, proto_width=128, stride1=0, nm=32):
+        if nm != 32:  # number of prototypes: the head's second argument; its coefficient convs then start untrained
+            cfg = deepcopy(cfg if isinstance(cfg, dict) else yaml_model_load(cfg))
+            cfg["head"][-1][-1][1] = nm
         super().__init__(cfg, ch=ch, nc=nc, verbose=verbose)
         head = self.model[-1]
         with torch.no_grad():  # channel width of the P2 layer, read off a dummy forward
@@ -76,12 +83,12 @@ class P2SegModel(SegmentationModel):
             for m in self.model[: P2_LAYER + 1]:
                 x = m(x)
         if type(head) is Segment26:  # YOLO26 (checked first: Segment26 subclasses Segment)
-            head.proto = p2_seg26.Proto26P2(head.proto, x.shape[1], head.nm, c_mid=proto_width, use_p2=use_p2)
+            head.proto = p2_seg26.Proto26P2(head.proto, x.shape[1], head.nm, c_mid=proto_width, use_p2=use_p2, c_s1=stride1)
         elif type(head) is Segment:  # YOLO11
-            head.proto = ProtoP2(head.proto, x.shape[1], head.nm, c_mid=proto_width, use_p2=use_p2)
+            head.proto = ProtoP2(head.proto, x.shape[1], head.nm, c_mid=proto_width, use_p2=use_p2, c_s1=stride1)
         else:
             raise TypeError(f"no stride-2 prototype module for head {type(head).__name__}")
-        head.proto_stride = 2
+        head.proto_stride = 1 if stride1 else 2
         self.use_p2 = use_p2
 
     def _predict_once(self, x, profile=False, visualize=False, embed=None):
@@ -145,10 +152,12 @@ class StrideAwareSegValidator(SegmentationValidator):
 class P2SegTrainer(SegmentationTrainer):
     use_p2 = True
     proto_width = 128  # channels of the stride-2 stage (train_fused.py --proto-width)
+    stride1 = 0  # channels of the stride-1 stage, 0 = none (train_fused.py --proto p1)
+    nm = 32  # number of prototypes (train_fused.py --nm)
 
     def get_model(self, cfg=None, weights=None, verbose=True):
         model = P2SegModel(cfg, nc=self.data["nc"], ch=self.data["channels"], verbose=verbose and RANK == -1,
-                           use_p2=self.use_p2, proto_width=self.proto_width)
+                           use_p2=self.use_p2, proto_width=self.proto_width, stride1=self.stride1, nm=self.nm)
         if weights:
             model.load(weights)  # shape-checked: everything but the new prototype layers
         return model

@@ -17,6 +17,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from yaml import safe_load as yaml_load
 from pycocotools import mask as mask_utils
 from pycocotools.coco import COCO
 from pycocotools.cocoeval import COCOeval
@@ -72,6 +73,8 @@ def gt_dataset(split_dir: Path, polygons: bool = False) -> dict:
     augmentation needs polygons (RTMDet's mosaic / resize / crop are far too slow on bitmaps).
     """
     images, anns = [], []
+    yaml = split_dir.parent / "data.yaml"  # class names of the dataset (PoleSight layouts and TTPLA)
+    names = list(yaml_load(yaml.read_text()).get("names", CLASSES)) if yaml.exists() else CLASSES
     for i, img in enumerate(sorted((split_dir / "images").glob("*.png"))):
         h, w = cv2.imread(str(img), cv2.IMREAD_UNCHANGED).shape[:2]
         images.append({"id": i, "file_name": img.name, "height": h, "width": w})
@@ -82,30 +85,35 @@ def gt_dataset(split_dir: Path, polygons: bool = False) -> dict:
             anns.append({"id": len(anns) + 1, "image_id": i, "category_id": c, "segmentation": seg,
                          "area": float(mask_utils.area(e)), "bbox": [float(x) for x in mask_utils.toBbox(e)], "iscrowd": 0})
     return {"info": {}, "licenses": [], "images": images, "annotations": anns,
-            "categories": [{"id": k, "name": n} for k, n in enumerate(CLASSES)]}
+            "categories": [{"id": k, "name": n} for k, n in enumerate(names)]}
 
 
-def coco_map(gt: dict, dets: list[dict]) -> dict:
+def coco_map(gt: dict, dets: list[dict], iou_thrs: np.ndarray | None = None) -> dict:
     """segm (and bbox, when detections carry one) mAP at maxDets 300, all areas.
 
     ``COCOeval.summarize()`` hard-codes maxDets=100 for its first line, so the precision array is
     read directly at maxDets=300 (index 2), area "all" (index 0): [T iou, R recall, K class, A, M].
+    ``iou_thrs`` replaces COCO's 0.50:0.95 (``mAP50-95`` is then the mean over these thresholds and
+    ``mAP50`` the AP at the first one).
     """
     g = COCO()
     g.dataset = gt
     g.createIndex()
     out = {}
     has_box = bool(dets) and all("bbox" in d for d in dets)
+    names = [c["name"] for c in sorted(gt["categories"], key=lambda c: c["id"])]
     for iou_type in ("segm", "bbox"):
         if iou_type == "bbox" and not has_box:
             continue
         # loadRes edits the detections in place (adds boxes, areas, ids): give each pass its own copy
         ev = COCOeval(g, g.loadRes(copy.deepcopy(dets)) if dets else COCO(), iou_type)
         ev.params.maxDets = [1, 10, 300]
+        if iou_thrs is not None:
+            ev.params.iouThrs = np.asarray(iou_thrs, float)
         ev.evaluate()
         ev.accumulate()
         prec = ev.eval["precision"][:, :, :, 0, 2]
         ap = lambda x: float(x[x > -1].mean()) if (x > -1).any() else 0.0  # noqa: E731
         out[iou_type] = {"mAP50-95": ap(prec), "mAP50": ap(prec[0]),
-                         "per_class": {CLASSES[k]: ap(prec[:, :, k]) for k in range(prec.shape[2])}}
+                         "per_class": {names[k]: ap(prec[:, :, k]) for k in range(prec.shape[2])}}
     return out

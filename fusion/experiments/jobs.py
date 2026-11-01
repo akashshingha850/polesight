@@ -34,7 +34,8 @@ def best(model: str, arm: str, imgsz: int, seed: int) -> str:
 
 def fused(model: str, layout: str, seed: int, imgsz: int = 640, mask_ratio: int = 4, *, dice: float = 0.0,
           proto: str = "stock", box_crop: bool = False, cv_fold: int | None = None, bf16: bool = False,
-          proto_width: int = 128, box_crop_grid: int = 48, batch: int = 16, deps=()) -> Job:
+          proto_width: int = 128, box_crop_grid: int = 48, nm: int = 32, fence_oversample: int = 1, batch: int = 16,
+          deps=()) -> Job:
     """One ``train_fused.py`` run (single model, any packed layout).
 
     ``batch`` is not part of the run name (recorded in eval.json): Ultralytics accumulates gradients to its
@@ -52,12 +53,18 @@ def fused(model: str, layout: str, seed: int, imgsz: int = 640, mask_ratio: int 
     if proto_width != 128:
         args += ["--proto-width", str(proto_width)]
         tag += f"-w{proto_width}"
+    if nm != 32:
+        args += ["--nm", str(nm)]
+        tag += f"-nm{nm}"
     if box_crop:
         args += ["--box-crop"]
         tag += "-bc"
     if box_crop_grid != 48:
         args += ["--box-crop-grid", str(box_crop_grid)]
         tag += f"-g{box_crop_grid}"
+    if fence_oversample != 1:
+        args += ["--fence-oversample", str(fence_oversample)]
+        tag += f"-fo{fence_oversample}"
     if cv_fold is not None:
         args += ["--cv-fold", str(cv_fold)]
         tag += f"-cv{cv_fold}"
@@ -76,12 +83,15 @@ def mmdet(config: str, seed: int) -> Job:
 
 
 def rfdetr(size: str, seed: int, layout: str = "IRI", square: bool = False, resolution: int | None = None,
-           batch: int = 16, accum: int = 1) -> Job:
+           batch: int = 16, accum: int = 1, cv_fold: int | None = None, oof_fold: int | None = None) -> Job:
     """One RF-DETR-Seg run (fusion/rfdetr/train.py) in the separate .venv-rfdetr environment (batch x accum = 16)."""
     args = ["fusion/rfdetr/train.py", "--size", size, "--layout", layout, "--seed", str(seed)]
     args += (["--square"] if square else []) + (["--resolution", str(resolution)] if resolution else [])
     args += ["--batch", str(batch), "--accum", str(accum)] if accum != 1 else []
-    return Job(f"rfdetr seg-{size}{'-sq' if square else ''}{f'-r{resolution}' if resolution else ''} {layout} s{seed}", args,
+    args += [] if cv_fold is None else ["--cv-fold", str(cv_fold)]
+    args += [] if oof_fold is None else ["--oof-fold", str(oof_fold)]
+    cv = ("" if cv_fold is None else f"-cv{cv_fold}") + ("" if oof_fold is None else f"-oof{oof_fold}")
+    return Job(f"rfdetr seg-{size}{'-sq' if square else ''}{f'-r{resolution}' if resolution else ''} {layout}{cv} s{seed}", args,
                interpreter=".venv-rfdetr/bin/python")
 
 
@@ -90,10 +100,11 @@ def maskdino(seed: int, layout: str = "IRI") -> Job:
     return Job(f"maskdino r50 {layout} s{seed}", ["fusion/maskdino/train.py", "--layout", layout, "--seed", str(seed)],
                interpreter=".venv-maskdino/bin/python")
 
-def refiner(seed: int, width: int = 32, steps: int = 3000) -> Job:
-    """One second-stage mask refiner (fusion/train_refiner.py) -> fusion/runs_refiner/refiner_w<width>_st<steps>_s<seed>."""
-    return Job(f"refiner w{width} st{steps} s{seed}",
-               ["fusion/train_refiner.py", "--width", str(width), "--steps", str(steps), "--seed", str(seed)])
+def refiner(seed: int, width: int = 32, steps: int = 3000, layout: str = "IRI", cv_fold: int | None = None) -> Job:
+    """One second-stage mask refiner (fusion/train_refiner.py) -> fusion/runs_refiner/refiner_w<width>_st<steps>[..]_s<seed>."""
+    args = ["fusion/train_refiner.py", "--width", str(width), "--steps", str(steps), "--seed", str(seed), "--layout", layout]
+    args += [] if cv_fold is None else ["--cv-fold", str(cv_fold)]
+    return Job(f"refiner w{width} st{steps} {layout}{'' if cv_fold is None else f'-cv{cv_fold}'} s{seed}", args)
 
 
 def mid(model: str, mode: str, seed: int, imgsz: int = 640, mask_ratio: int = 4, *, bf16: bool = False,

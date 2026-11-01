@@ -729,6 +729,10 @@ def _take_config_path(argv: list[str]) -> str | None:
 def main(argv: list[str] | None = None) -> None:
     argv = list(sys.argv[1:] if argv is None else argv)
     config = load_config(_take_config_path(argv))
+    if "--device" in argv:  # GPU override, e.g. from fusion/run_queue.py
+        index = argv.index("--device")
+        argv.pop(index)
+        config["common"]["device"] = argv.pop(index)
     families = config["families"]
     selected = [argument for argument in argv if not argument.startswith("-")] or list(
         families

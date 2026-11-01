@@ -98,6 +98,8 @@ def evaluate(checkpoint: Path, size: str, layout: str, out: Path, square: bool =
     out.write_text(json.dumps(rec, indent=2) + "\n")
     # the native-frame detections (no masks), for second-stage refiners (fusion/refine_eval.py --dets)
     (out.parent / f"{split_name}_boxes.json").write_text(json.dumps(boxes) + "\n")
+    # the scored mask detections, for pooling route folds out of fold (fusion/cv_coco_eval.py)
+    (out.parent / f"{split_name}_dets.json").write_text(json.dumps({"images": gt["images"], "dets": dets}) + "\n")
     print(f"{out.parent.name}: mask {res['segm']['mAP50-95'] * 100:.2f} box {res['bbox']['mAP50-95'] * 100:.2f} "
           f"(pycocotools, native GT)")
     return rec
@@ -116,15 +118,23 @@ def main() -> None:
                     help="RF-DETR's stock square resize and scale jitter (control for the aspect-preserving default; name -sq)")
     ap.add_argument("--resolution", type=int, help="square training / prediction side (default: the size's own, e.g. 432; "
                     "name -r<n>); 1008 keeps the 1024-px frame width, divisible by patch 12 x 2 windows")
+    ap.add_argument("--oof-fold", type=int, default=None,
+                    help="out-of-fold fold of the released training frames (build_oof_splits.py; export_coco.py --layout "
+                         "oof/fold<k>/<layout>; name -oof<k>); scored on the fold's held-out training frames")
     ap.add_argument("--score-split", choices=["valid", "test"],
                     help="only score the trained run on this split -> eval_native_<split>.json and <split>_boxes.json")
+    ap.add_argument("--cv-fold", type=int, help="train on route fold k (fusion/data/cv/fold<k>, COCO view from "
+                    "export_coco.py --layout cv/fold<k>/<layout>; name -cv<k>); scored on the fold's held-out routes")
     ap.add_argument("--work-dir", help="override the run directory (smoke tests only)")
     a = ap.parse_args()
     os.environ.setdefault("CUDA_VISIBLE_DEVICES", a.device)
-    name = f"rfdetr_seg_{a.size}{'-sq' if a.square else ''}{f'-r{a.resolution}' if a.resolution else ''}_{a.layout}_s{a.seed}"
+    name = f"rfdetr_seg_{a.size}{'-sq' if a.square else ''}{f'-r{a.resolution}' if a.resolution else ''}_{a.layout}"
+    name += f"{'' if a.cv_fold is None else f'-cv{a.cv_fold}'}{'' if a.oof_fold is None else f'-oof{a.oof_fold}'}_s{a.seed}"
+    layout = a.layout if a.cv_fold is None else f"cv/fold{a.cv_fold}/{a.layout}"
+    layout = layout if a.oof_fold is None else f"oof/fold{a.oof_fold}/{a.layout}"
     work = Path(a.work_dir) if a.work_dir else ROOT / "fusion" / "runs_rfdetr" / name
     if a.score_split:
-        evaluate(work / "checkpoint_best_total.pth", a.size, a.layout, work / f"eval_native_{a.score_split}.json",
+        evaluate(work / "checkpoint_best_total.pth", a.size, layout, work / f"eval_native_{a.score_split}.json",
                  square=a.square, resolution=a.resolution, split=a.score_split)
         return
     if (work / "eval_native.json").exists():
@@ -135,9 +145,9 @@ def main() -> None:
     resize = {} if a.square else dict(square_resize_div_64=False, scale_jitter=False)
     if not best.exists():
         model_class(a.size)(**({"resolution": a.resolution} if a.resolution else {})).train(
-            dataset_dir=str(dataset_view(a.layout)), output_dir=str(work), epochs=a.epochs, batch_size=a.batch,
+            dataset_dir=str(dataset_view(layout)), output_dir=str(work), epochs=a.epochs, batch_size=a.batch,
             grad_accum_steps=a.accum, seed=a.seed, num_workers=6, tensorboard=False, progress_bar=None, devices=1, **resize)
-    evaluate(best, a.size, a.layout, work / "eval_native.json", square=a.square, resolution=a.resolution)
+    evaluate(best, a.size, layout, work / "eval_native.json", square=a.square, resolution=a.resolution)
 
 
 if __name__ == "__main__":

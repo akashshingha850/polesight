@@ -1,0 +1,51 @@
+{
+  "RF-DETR-Seg Medium 1008\u00b2": {
+    "params_M": 37.596671,
+    "input": "1008\u00d71008",
+    "gflops": 866.87316992,
+    "ms": 39.78522545700773,
+    "train_h": 2.6930771705555556,
+    "train_mem_GB": null
+  },
+  "RF-DETR-Seg Medium 1248\u00b2": {
+    "params_M": 39.040511,
+    "input": "1248\u00d71248",
+    "gflops": 1654.1009408,
+    "ms": 80.1349211176601,
+    "train_h": 4.1343654036111115,
+    "train_mem_GB": null
+  },
+  "YOLO26m-seg stock, range, 640 px (IVCNZ recipe)": {
+    "params_M": 23.510552,
+    "gflops": 18.18126336,
+    "input": "640\u00d796",
+    "ms": null,
+    "train_h": 0.3094805555555556,
+    "train_mem_GB": 10.8
+  },
+  "YOLO26m-seg stock head, IRI, 1024 px, mask_ratio 2": {
+    "params_M": 23.510552,
+    "gflops": 38.800064512,
+    "input": "1024\u00d7128",
+    "ms": 6.224212296512149,
+    "train_h": 1.0191694444444446,
+    "train_mem_GB": 34.3
+  },
+  "YOLO26m-seg best recipe (P2 head, box-cropped loss)": {
+    "params_M": 23.851032,
+    "gflops": 51.819184128,
+    "input": "1024\u00d7128",
+    "ms": 6.512641906738281,
+    "train_h": 2.46095,
+    "train_mem_GB": 35.9
+  },
+  "Crop refiner (per 100 boxes)": {
+    "params_M": 1.928161,
+    "input": "100 \u00d7 96\u00d796",
+    "gflops": 261.4099968,
+    "ms": 18.994854130876174,
+    "ms_note": "100 boxes per frame",
+    "train_h": 0.06672460443443722,
+    "train_mem_GB": null
+  }
+}

@@ -187,4 +187,53 @@ for sp in val test; do
 done
 
 # 18  Mask DINO R50 (fusion/maskdino/train.py writes each seed's eval_native.json; this adds the row to the table)
-run 18 $PY fusion/compare_baselines.py
+run 18 $PY fusion/compare_baselines.py --keep-latency  # adds the row; YOLO latencies as measured in 12-17
+MD() { echo "md$1=fusion/runs_maskdino/maskdino_r50_IRI_s$1/$2_boxes.json"; }
+run 18 $PY fusion/refine_eval.py --refiner fusion/runs_refiner/refiner_w32_st3000_s0 --split test --tag refiner/refiner_test_maskdino \
+    --dets $(MD 0 test) $(MD 1 test) $(MD 2 test)
+f18() { local name=$1; shift; run 18 $PY fusion/refine_eval.py --refiner fusion/runs_refiner/refiner_w32_st3000_s0 \
+    --split val --fuse $name --tag "box_fusion/fusion_val_$name" "$@"; }
+f18 md3 --dets $(MD 0 valid) $(MD 1 valid) $(MD 2 valid)
+f18 q3_rf3_md3 --dets $(QB 0 valid) $(QB 1 valid) $(QB 2 valid) $(RFB 0 valid) $(RFB 1 valid) $(RFB 2 valid) $(MD 0 valid) $(MD 1 valid) $(MD 2 valid)
+# valid 28.09 vs 28.01 without Mask DINO: a tie, so the cheaper 6-model set stays chosen and test is not scored
+
+# 19  Route-grouped CV of RF-DETR-Seg Medium 1248 + refiner vs YOLO26 best recipe, IRI and RRR (pycocotools, pooled)
+for k in 0 1 2 3 4; do for L in IRI RRR; do run 19 $PY fusion/mmdet/export_coco.py --layout cv/fold$k/$L; done; done  # before training
+for k in 0 1 2 3 4; do run 19 .venv-rfdetr/bin/python fusion/rfdetr/train.py --size medium --layout IRI --seed 0 --square \
+    --resolution 1248 --cv-fold $k --score-split valid; done  # valid masks for the class gate (before cv_coco_eval.py)
+for s in 0 1 2; do for sp in valid test; do run 19 .venv-rfdetr/bin/python fusion/rfdetr/train.py --size medium --layout IRI \
+    --seed $s --square --resolution 1248 --score-split $sp; done; done  # <split>_dets.json for gate_eval.py
+run 19 $PY fusion/cv_coco_eval.py  # -> route_cv/route_cv_rfdetr
+run 19 $PY fusion/gate_eval.py              # -> refiner/refiner_gate_r1248
+run 19 $PY fusion/route_diagnostics.py      # -> diagnostics/route_shift
+
+# 20  Model-paper P1: IVCNZ baselines at the native frame (after run_queue.py experiments/20_ivcnz_rescore.py),
+#     metrics beyond mAP50-95, cost, label audit aid, figures
+run 20 $PY fusion/ivcnz_rescore.py                         # -> ivcnz/ivcnz_native
+run 20 $PY fusion/metrics_eval.py                          # -> metrics/metrics
+run 20 $PY fusion/cost_eval.py --part yolo                 # -> baselines/cost (YOLO rows, refiner)
+run 20 .venv-rfdetr/bin/python fusion/cost_eval.py --part rfdetr   # -> baselines/cost (RF-DETR rows)
+run 20 $PY fusion/label_audit.py                           # -> diagnostics/label_audit, label_audit_vt7/
+run 20 $PY fusion/route_diagnostics.py                     # -> diagnostics/route_shift (released-split section)
+run 20 $PY fusion/figures.py                               # -> fusion/figures/
+
+# 21  Route CV of RF-DETR + refiner, seed 1 (IRI); YOLO26 head without the P2 lateral (s2)
+for k in 0 1 2 3 4; do run 21 .venv-rfdetr/bin/python fusion/rfdetr/train.py --size medium --layout IRI --seed 1 --square \
+    --resolution 1248 --cv-fold $k --score-split valid; done  # valid masks for the class gate
+run 21 $PY fusion/cv_coco_eval.py --seed 1   # -> route_cv/route_cv_rfdetr_s1 (YOLO26 seed 1 from experiment 11)
+
+# 22  Head ablations part 2, the head on RTMDet-Ins, fence-pole oversampling, RF-DETR 1488, TTPLA, refiner follow-ups,
+#     3D evaluation (before training: build_ttpla.py, build_oof_splits.py + export_coco.py --layout oof/fold<k>/IRI)
+H2=""; for arm in mr1-s2-bc mr1-p1-bc mr1-p2-nm16-bc mr1-p2-nm64-bc mr1-p2-bc-fo3; do
+    for s in 0 1 2; do H2+=" yolo26m-seg_IRI-${arm}_1024_s$s"; done; done
+H2=${H2/mr1-p2-nm64-bc_1024_s2/mr1-p2-nm64-bc-bf16_1024_s2}  # fp16 collapse, bf16 rerun (experiments/22b_ttpla_batch8.py)
+run 22 $PY fusion/check_native_coco.py --runs $H2 yolo26m-seg_IRI-mr1-p2_1024_s0 --tag baselines/coco_yolo_heads2
+run 22 $PY fusion/compare_baselines.py --keep-latency   # + RTMDet-Ins s2 and RF-DETR 1488 (their train.py evals)
+run 22 $PY fusion/ttpla_eval.py                          # -> ttpla/ttpla
+run 22 $PY fusion/detgate_eval.py                        # -> refiner/refiner_detgate_r1248
+for s in 0 1 2; do for sp in valid test; do run 22 .venv-rfdetr/bin/python fusion/rfdetr/train.py --size medium --layout IRI \
+    --seed $s --square --resolution 1008 --score-split $sp; done; done  # 1008 masks for the fusion gate
+run 22 $PY fusion/fusion_gate_eval.py                    # -> box_fusion/fusion_gate_q3_rf3
+run 22 $PY fusion/gate_eval.py --refiner fusion/runs_refiner/refiner_w32_st3000-mi_s0 --tag refiner/refiner_gate_r1248_mi
+run 22 $PY fusion/fusion_gate_eval.py --refiner fusion/runs_refiner/refiner_w32_st3000-mi_s0 --tag box_fusion/fusion_gate_q3_rf3_mi
+run 22 $PY fusion/eval_3d.py                             # -> metrics/eval_3d

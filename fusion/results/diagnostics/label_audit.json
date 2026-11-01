@@ -1,0 +1,403 @@
+{
+  "per_route": {
+    "Hava_E18": {
+      "frames": 300,
+      "instances": 862,
+      "unlabeled": 48,
+      "partial": 15
+    },
+    "vt7": {
+      "frames": 207,
+      "instances": 1313,
+      "unlabeled": 82,
+      "partial": 17
+    },
+    "alakylantie/University-tuira-isko": {
+      "frames": 217,
+      "instances": 1881,
+      "unlabeled": 134,
+      "partial": 62
+    },
+    "x200go": {
+      "frames": 132,
+      "instances": 1007,
+      "unlabeled": 144,
+      "partial": 37
+    },
+    "alakylantie/isko-university": {
+      "frames": 41,
+      "instances": 311,
+      "unlabeled": 42,
+      "partial": 9
+    },
+    "Knuutilanranta": {
+      "frames": 59,
+      "instances": 202,
+      "unlabeled": 11,
+      "partial": 2
+    },
+    "vt22": {
+      "frames": 132,
+      "instances": 543,
+      "unlabeled": 52,
+      "partial": 16
+    }
+  },
+  "route": "vt7",
+  "flagged": [
+    {
+      "file": "05521.png",
+      "unlabeled": 3,
+      "partial": 1
+    },
+    {
+      "file": "05321.png",
+      "unlabeled": 3,
+      "partial": 0
+    },
+    {
+      "file": "05443.png",
+      "unlabeled": 0,
+      "partial": 3
+    },
+    {
+      "file": "05487.png",
+      "unlabeled": 3,
+      "partial": 0
+    },
+    {
+      "file": "05307.png",
+      "unlabeled": 2,
+      "partial": 0
+    },
+    {
+      "file": "05314.png",
+      "unlabeled": 2,
+      "partial": 0
+    },
+    {
+      "file": "05325.png",
+      "unlabeled": 2,
+      "partial": 0
+    },
+    {
+      "file": "05337.png",
+      "unlabeled": 2,
+      "partial": 0
+    },
+    {
+      "file": "05365.png",
+      "unlabeled": 2,
+      "partial": 0
+    },
+    {
+      "file": "05380.png",
+      "unlabeled": 2,
+      "partial": 0
+    },
+    {
+      "file": "05384.png",
+      "unlabeled": 2,
+      "partial": 0
+    },
+    {
+      "file": "05412.png",
+      "unlabeled": 1,
+      "partial": 1
+    },
+    {
+      "file": "05413.png",
+      "unlabeled": 2,
+      "partial": 0
+    },
+    {
+      "file": "05418.png",
+      "unlabeled": 1,
+      "partial": 1
+    },
+    {
+      "file": "05421.png",
+      "unlabeled": 2,
+      "partial": 0
+    },
+    {
+      "file": "05426.png",
+      "unlabeled": 2,
+      "partial": 0
+    },
+    {
+      "file": "05457.png",
+      "unlabeled": 1,
+      "partial": 1
+    },
+    {
+      "file": "05490.png",
+      "unlabeled": 2,
+      "partial": 0
+    },
+    {
+      "file": "05497.png",
+      "unlabeled": 2,
+      "partial": 0
+    },
+    {
+      "file": "05503.png",
+      "unlabeled": 2,
+      "partial": 0
+    },
+    {
+      "file": "05509.png",
+      "unlabeled": 2,
+      "partial": 0
+    },
+    {
+      "file": "05510.png",
+      "unlabeled": 2,
+      "partial": 0
+    },
+    {
+      "file": "05512.png",
+      "unlabeled": 2,
+      "partial": 0
+    },
+    {
+      "file": "05532.png",
+      "unlabeled": 2,
+      "partial": 0
+    },
+    {
+      "file": "05304.png",
+      "unlabeled": 0,
+      "partial": 1
+    },
+    {
+      "file": "05308.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05309.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05310.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05312.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05330.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05331.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05332.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05333.png",
+      "unlabeled": 0,
+      "partial": 1
+    },
+    {
+      "file": "05336.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05339.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05343.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05345.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05357.png",
+      "unlabeled": 0,
+      "partial": 1
+    },
+    {
+      "file": "05362.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05364.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05366.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05367.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05369.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05375.png",
+      "unlabeled": 0,
+      "partial": 1
+    },
+    {
+      "file": "05379.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05390.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05392.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05393.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05396.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05401.png",
+      "unlabeled": 0,
+      "partial": 1
+    },
+    {
+      "file": "05414.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05415.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05420.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05423.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05427.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05428.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05442.png",
+      "unlabeled": 0,
+      "partial": 1
+    },
+    {
+      "file": "05463.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05475.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05479.png",
+      "unlabeled": 0,
+      "partial": 1
+    },
+    {
+      "file": "05484.png",
+      "unlabeled": 0,
+      "partial": 1
+    },
+    {
+      "file": "05485.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05486.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05491.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05515.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05522.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05530.png",
+      "unlabeled": 0,
+      "partial": 1
+    },
+    {
+      "file": "05541.png",
+      "unlabeled": 0,
+      "partial": 1
+    },
+    {
+      "file": "05547.png",
+      "unlabeled": 1,
+      "partial": 0
+    },
+    {
+      "file": "05548.png",
+      "unlabeled": 1,
+      "partial": 0
+    }
+  ],
+  "score": 0.5,
+  "free_iou": 0.1,
+  "match_iou": 0.3,
+  "tall": 1.5
+}

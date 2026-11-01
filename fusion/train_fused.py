@@ -57,16 +57,18 @@ DATA = ROOT / "fusion" / "data"
 RUNS = ROOT / "fusion" / "runs"
 
 
-PROTO_WIDTH, BOX_CROP_GRID = 128, 48  # defaults of p2_seg's stride-2 stage and mask_loss.enable_box_crop
+PROTO_WIDTH, BOX_CROP_GRID, NM = 128, 48, 32  # defaults of p2_seg's stride-2 stage, mask_loss.enable_box_crop, prototypes
+S1_WIDTH = 32  # channels of the stride-1 stage of --proto p1 (narrow: a stride-1 map at 1024x1024 is 16x the stride-4 one)
 
 
 def arm_name(layout: str, mask_ratio: int = 4, dice: float = 0.0, proto: str = "stock", box_crop: bool = False,
              cv_fold: int | None = None, bf16: bool = False, proto_width: int = PROTO_WIDTH,
-             box_crop_grid: int = BOX_CROP_GRID) -> str:
-    """Arm suffixes, in order: -mr<k> -dice<w> -p2|-s2 -w<n> -bc -g<n> -cv<k> -bf16 (defaults omitted)."""
+             box_crop_grid: int = BOX_CROP_GRID, nm: int = NM, fence_oversample: int = 1) -> str:
+    """Arm suffixes, in order: -mr<k> -dice<w> -p2|-s2|-p1 -w<n> -nm<n> -bc -g<n> -fo<k> -cv<k> -bf16 (defaults omitted)."""
     return (layout + ("" if mask_ratio == 4 else f"-mr{mask_ratio}") + (f"-dice{dice:g}" if dice else "")
             + ("" if proto == "stock" else f"-{proto}") + ("" if proto_width == PROTO_WIDTH else f"-w{proto_width}")
-            + ("-bc" if box_crop else "") + ("" if box_crop_grid == BOX_CROP_GRID else f"-g{box_crop_grid}")
+            + ("" if nm == NM else f"-nm{nm}") + ("-bc" if box_crop else "") + ("" if box_crop_grid == BOX_CROP_GRID else f"-g{box_crop_grid}")
+            + ("" if fence_oversample == 1 else f"-fo{fence_oversample}")
             + ("" if cv_fold is None else f"-cv{cv_fold}") + ("-bf16" if bf16 else ""))
 
 
@@ -75,10 +77,24 @@ def data_yaml(layout: str, cv_fold: int | None = None) -> Path:
     return (DATA / layout if cv_fold is None else DATA / "cv" / f"fold{cv_fold}" / layout) / "data.yaml"
 
 
+def oversampled_yaml(data: Path, k: int) -> tuple[Path, float]:
+    """A copy of ``data`` whose training list repeats every frame with a fence pole (class 0) ``k`` times, and the
+    ratio of the new list's length to the old one (the epochs are divided by it, so the optimiser steps match)."""
+    d = data.parent
+    frames = sorted((d / "train" / "images").glob("*.png"))
+    has_fence = lambda f: any(ln.split()[:1] == ["0"] for ln in (d / "train" / "labels" / f"{f.stem}.txt").read_text().splitlines())  # noqa: E731
+    lines = [f"./train/images/{f.name}" for f in frames for _ in range(k if has_fence(f) else 1)]
+    (d / f"train_fo{k}.txt").write_text("\n".join(lines) + "\n")
+    out = d / f"data_fo{k}.yaml"
+    out.write_text(data.read_text().replace("train: train/images", f"train: train_fo{k}.txt"))
+    return out, len(lines) / len(frames)
+
+
 def run_name(model: str, layout: str, imgsz: int, seed: int, mask_ratio: int = 4, dice: float = 0.0,
              proto: str = "stock", box_crop: bool = False, cv_fold: int | None = None, bf16: bool = False,
-             proto_width: int = PROTO_WIDTH, box_crop_grid: int = BOX_CROP_GRID) -> str:
-    arm = arm_name(layout, mask_ratio, dice, proto, box_crop, cv_fold, bf16, proto_width, box_crop_grid)
+             proto_width: int = PROTO_WIDTH, box_crop_grid: int = BOX_CROP_GRID, nm: int = NM,
+             fence_oversample: int = 1) -> str:
+    arm = arm_name(layout, mask_ratio, dice, proto, box_crop, cv_fold, bf16, proto_width, box_crop_grid, nm, fence_oversample)
     return f"{model}_{arm}_{imgsz}_s{seed}"
 
 
@@ -116,15 +132,18 @@ def metrics_block(m) -> dict:
 def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch: int, device: str,
               mask_ratio: int = 4, dice: float = 0.0, proto: str = "stock", box_crop: bool = False,
               cv_fold: int | None = None, bf16: bool = False, proto_width: int = PROTO_WIDTH,
-              box_crop_grid: int = BOX_CROP_GRID) -> None:
-    if proto_width != PROTO_WIDTH and proto == "stock":
-        raise ValueError("--proto-width applies to the stride-2 heads (--proto p2 / s2)")
+              box_crop_grid: int = BOX_CROP_GRID, nm: int = NM, fence_oversample: int = 1) -> None:
+    if (proto_width != PROTO_WIDTH or nm != NM) and proto == "stock":
+        raise ValueError("--proto-width and --nm apply to the stride-2 heads (--proto p2 / s2 / p1)")
     if box_crop_grid != BOX_CROP_GRID and not box_crop:
         raise ValueError("--box-crop-grid applies to --box-crop")
     if dice and box_crop:
         raise ValueError("--dice and --box-crop both replace the mask loss; pick one")
-    name = run_name(model, layout, imgsz, seed, mask_ratio, dice, proto, box_crop, cv_fold, bf16, proto_width, box_crop_grid)
+    name = run_name(model, layout, imgsz, seed, mask_ratio, dice, proto, box_crop, cv_fold, bf16, proto_width, box_crop_grid, nm,
+                    fence_oversample)
     data = data_yaml(layout, cv_fold)
+    train_data, ratio = oversampled_yaml(data, fence_oversample) if fence_oversample > 1 else (data, 1.0)
+    epochs = round(epochs / ratio)
     out = RUNS / name
     best = out / "train" / "weights" / "best.pt"
     if (out / "eval.json").exists():
@@ -142,12 +161,14 @@ def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch
         yolo.add_callback("on_train_epoch_start", no_batch_shrink)
         extra = {}
         if proto != "stock":
-            p2_seg.P2SegTrainer.use_p2 = proto == "p2"
+            p2_seg.P2SegTrainer.use_p2 = proto in ("p2", "p1")
             p2_seg.P2SegTrainer.proto_width = proto_width
+            p2_seg.P2SegTrainer.stride1 = S1_WIDTH if proto == "p1" else 0
+            p2_seg.P2SegTrainer.nm = nm
             extra["trainer"] = p2_seg.P2SegTrainer
         yolo.train(
             **extra,
-            data=str(data),
+            data=str(train_data),
             task="segment",
             epochs=epochs,
             patience=epochs,
@@ -191,6 +212,8 @@ def train_one(model: str, layout: str, imgsz: int, seed: int, epochs: int, batch
         "proto": proto,
         "box_crop_loss": box_crop,
         "proto_width": proto_width if proto != "stock" else None,
+        "n_prototypes": nm,
+        "fence_oversample": fence_oversample,
         "box_crop_grid": box_crop_grid if box_crop else None,
         "cv_fold": cv_fold,
         "bf16": bf16,
@@ -226,18 +249,22 @@ def main() -> None:
     ap.add_argument("--device", default="0")
     ap.add_argument("--mask-ratio", type=int, default=4)
     ap.add_argument("--dice", type=float, default=0.0, help="weight of the Dice term in the mask loss (0 = stock BCE)")
-    ap.add_argument("--proto", default="stock", choices=["stock", "p2", "s2"], help="prototype head (p2_seg.py)")
+    ap.add_argument("--proto", default="stock", choices=["stock", "p2", "s2", "p1"],
+                    help="prototype head (p2_seg.py): p2 = stride 2 + P2 lateral, s2 = without the lateral, p1 = p2 + a stride-1 stage")
     ap.add_argument("--box-crop", action="store_true", help="box-cropped mask loss (mask_loss.enable_box_crop)")
     ap.add_argument("--cv-fold", type=int, default=None, help="route-grouped CV fold (build_cv_splits.py)")
     ap.add_argument("--bf16", action="store_true", help="bfloat16 autocast (arm suffix -bf16)")
     ap.add_argument("--proto-width", type=int, default=PROTO_WIDTH, help="channels of the stride-2 prototype stage (-w<n>)")
     ap.add_argument("--box-crop-grid", type=int, default=BOX_CROP_GRID, help="box-crop loss sampling grid (-g<n>)")
+    ap.add_argument("--nm", type=int, default=NM, help="number of prototypes of the stride-2 heads (-nm<n>)")
+    ap.add_argument("--fence-oversample", type=int, default=1,
+                    help="repeat training frames with a fence pole k times, epochs scaled to keep the steps (-fo<k>)")
     a = ap.parse_args()
     settings.update({"wandb": False})
     for seed in a.seeds:
         for layout in a.layouts:
             train_one(a.model, layout, a.imgsz, seed, a.epochs, a.batch, a.device, a.mask_ratio, a.dice, a.proto, a.box_crop, a.cv_fold, a.bf16,
-                      a.proto_width, a.box_crop_grid)
+                      a.proto_width, a.box_crop_grid, a.nm, a.fence_oversample)
 
 
 if __name__ == "__main__":

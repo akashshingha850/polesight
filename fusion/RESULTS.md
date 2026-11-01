@@ -29,15 +29,21 @@ All results of the fusion and mask-head work on PoleSight. The entry point (what
 | 15 | Second-stage mask refiner | YOLO26 18.94 → **23.62** (+4.7, every seed); RF-DETR 22.23 → 25.12 | [Mask refiner](#mask-refiner-experiment-15) |
 | 16 | Fuse RF-DETR and YOLO boxes before the refiner | 26.83; two models give 26.06; refiner cap of 100 boxes saves 2/3 of its time | [Box fusion](#cross-framework-box-fusion-experiment-16) |
 | 17 | RF-DETR scale: size or resolution? | Resolution: Medium at 1248² 24.17 ± 0.25; with refiner and fusion 26.85 (27.53 unselected) | [RF-DETR scale](#rf-detr-scale-model-size-vs-input-resolution-experiment-17) |
+| 18 | Mask DINO R50, the last non-YOLO model | 16.11 ± 0.78 (Mask2Former 14.68); 22.96 with the refiner; no gain in box fusion | [Mask DINO](#mask-dino-experiment-18) |
+| 19 | Do RF-DETR and the refiner hold on unseen routes? Range-only control; route-shift diagnosis | Out of fold RF-DETR + refiner 16.35, +1.50 [+0.94, +1.99] over YOLO26 + refiner; a range-only refiner hurts (light poles −6.7); vt7 and fence poles are detection misses; a class-gated refiner gives 16.87 out of fold and **26.23 ± 0.51** on the released split | [Route CV of RF-DETR](#route-grouped-cross-validation-of-rf-detr--refiner-experiment-19) |
+| 20 | Model-paper P1: metrics, cost, label audit, IVCNZ baselines at the native frame | IVCNZ recipe scores 2.6–3.9 (pycocotools; grid overstates 2.1–3.3×); a 1-px shifted ground truth scores 27.3, the level of the best pipeline; vt7 is weak even in-distribution | [Metrics, cost, IVCNZ](#metrics-cost-label-audit-and-the-ivcnz-baselines-at-the-native-frame-experiment-20) |
+| 21 | Model-paper P2: second seed of the RF-DETR route CV; refiner gates; 3D evaluation | Route CV seed 1 repeats seed 0 (RF-DETR + refiner +1.43 [+0.88, +2.03] over YOLO26 + refiner); a per-detection gate ties the class gate; the class gate inside box fusion gives 27.29; matched poles are placed within a median 6–7 cm | [Route CV seed 2](#route-cross-validation-second-seed), [Refiner gates](#gating-the-refiner-per-detection), [3D](#3d-evaluation-points-and-pole-positions) |
+| 22 | Model-paper P2/P3: head ablations, the head on RTMDet-Ins, fence oversampling, RF-DETR 1488², a mask-input refiner, TTPLA | Head defaults hold (stride 2, P2 lateral, 32 prototypes); RTMDet-Ins 4.49 → 12.52 with the same head; fence oversampling hurts fence poles; 1488² +0.7 for 2× latency; **a refiner that sees the detector mask: 26.46 single model, 27.66 in box fusion**; the recipe does not transfer to TTPLA (−0.7) | [Head ablations](#head-ablations-part-2), [RTMDet-Ins](#the-head-on-a-second-segmenter-rtmdet-ins-with-stride-2-prototypes), [Mask-input refiner](#a-refiner-that-sees-the-detector-mask), [TTPLA](#a-second-dataset-ttpla) |
 
 ## Findings that survived
 
 1. **Measure at the native frame.** Ultralytics' default mask grid overstates thin-object mask quality about 2× and mis-ranks settings.
-2. **Mask resolution, not detection and not fusion, sets the score.** Native width and a finer mask grid gave +11; the stride-2 P2 head with full-resolution targets +2.5 to +2.9; a second-stage refiner +4.7.
-3. **Intensity helps one class robustly.** Overall the gain is small and not significant once the mask head is fixed; for `fence_pole` it is +1.6 to +1.8 on unseen routes, under both heads and on both seeds.
-4. **Route shift is the largest open gap.** Held-out routes score ≈ 10–11 against 16–19 on the released split.
+2. **Mask resolution, not detection and not fusion, sets the score.** Native width and a finer mask grid gave +11; the stride-2 P2 head with full-resolution targets +2.5 to +2.9; a second-stage refiner +4.7. The same head lifts RTMDet-Ins from 4.5 to 12.5 (experiment 22), so the diagnosis is not YOLO-specific. It is specific to very short frames: on TTPLA (576 rows) the recipe does not help.
+3. **Intensity helps specific classes robustly.** For detection masks the overall gain is small and not significant once the mask head is fixed. For `fence_pole` it is +1.6 to +1.8 on unseen routes (YOLO26) and +3.9 (RF-DETR). The crop refiner needs intensity: without it, light-pole masks lose 7 to 12 points and the pipeline loses 3.2 to 3.8 on unseen routes (experiment 19).
+4. **Route shift is the largest open gap.** Held-out routes score ≈ 10–11 against 16–19 on the released split (YOLO26), and 16.35 against 25.81 for the best RF-DETR + refiner pipeline. The model ranking holds out of fold (experiment 19).
 5. **Resolution beats capacity.** Larger YOLO26 and a larger RF-DETR do not help; a higher input resolution does.
-6. **Detectors and boxes combine.** Fusing RF-DETR and YOLO boxes before the refiner gives the best results measured.
+6. **Detectors and boxes combine.** Fusing the boxes of several detectors before the refiner gives the best results measured: 27.66 with six RF-DETR models and a refiner that also sees the fused detector mask (experiment 22).
+7. **Resampling does not fix route shift.** Repeating the training frames with fence poles lowers the fence-pole score (experiment 22); the gap needs data from more routes.
 
 ---
 
@@ -624,7 +630,7 @@ Box mAP50-95 of the baselines on the same scorer: PointRend 25.9 ± 0.4, RTMDet 
 2. **RTMDet-Ins detects well but its masks fail on thin poles (4.5 mask vs 30.2 box).** The cause is structural, not a training failure: losses are healthy, there are no NaNs, and validation agrees (4.7).
    - Its masks come from 8 prototypes at stride 8: 128×16 cells for a 1024×128 frame.
    - Its loss compares them with the ground truth subsampled at every 4th pixel (`pos_gt_masks[:, 2::4, 2::4]`), so a 1–2 px shaft is often missed by the subsampled ground truth.
-   - It is the same coarse-grid failure as Ultralytics' stock head at 640 px / mask_ratio 4 (3.9 native), and it supports the main thesis: on this data, mask resolution, not detection, sets the score. RTMDet was run with its published head; a stride-2 head for it was not attempted.
+   - It is the same coarse-grid failure as Ultralytics' stock head at 640 px / mask_ratio 4 (3.9 native), and it supports the main thesis: on this data, mask resolution, not detection, sets the score. RTMDet was run with its published head here; experiment 22 gives it the stride-2 head (12.5, [below](#the-head-on-a-second-segmenter-rtmdet-ins-with-stride-2-prototypes)).
 3. **The default head settings are justified by the ablations.**
    - Halving the stride-2 stage width to 64 costs 0.5 (n.s.); doubling it to 256 gives nothing (−0.2, n.s.) and adds 0.5 M parameters.
    - A 24-cell box-crop grid costs 0.8 (p = 0.02), mostly on traffic and light poles.
@@ -639,7 +645,7 @@ Box mAP50-95 of the baselines on the same scorer: PointRend 25.9 ± 0.4, RTMDet 
   - An intermediate bitmap-mask attempt was stopped after being misread as a data-loading stall: the wait loop matched `loss_mask` in the config dump, not in a training line. With polygons it trains at 0.36–0.47 s/iter with data time ≈ 0.02 s.
 - **Box-crop grid 24, seed 1** collapsed silently in fp16 (72 epochs with zero validation). It was rerun in bf16 (`-bf16`, zero_val 0). The table uses the rerun, labelled in `results/baselines/baselines_ablations.md`.
 - **Latency.** `eval_native.py` was first run without warm-up, which put one RTMDet seed at 480 ms/frame. All MMDetection checkpoints were re-scored after adding a 5-frame warm-up and box mAP; the mask scores were unchanged. An earlier YOLO latency of ≈ 15 ms was measured while training jobs were running; the table uses the idle-GPU numbers.
-- **Not run here.** Mask DINO (Mask2Former and RF-DETR-Seg are in the next section), and the head ablations stride 2 vs 1, the P2 lateral source, the number of prototypes, and mask_ratio 1 vs 2 without the box-cropped loss. These remain in [ROADMAP.md](ROADMAP.md).
+- **Not run here.** Mask2Former and RF-DETR-Seg are in the next section, Mask DINO in experiment 18. Head ablations not run: stride 2 vs 1, the P2 lateral source, the number of prototypes, and mask_ratio 1 vs 2 without the box-cropped loss. These remain in [ROADMAP.md](ROADMAP.md).
 
 ## Model screen (experiments 13–14)
 
@@ -842,3 +848,404 @@ Per class, Medium 1248² (test, 3-seed means): fence 10.92, gantry-sign 28.24, l
 2. **The refiner absorbs most of the first-stage mask gain.** Per seed, 1248² + refiner is +0.7 test (+0.3 valid) over 1008² + refiner, against +1.9 without the refiner. The refiner discards the detector's masks, so only the better boxes (+1.7 box) carry over.
 3. **Fusion: the valid split does not separate the two best combinations.** 6 RF-DETR models and 6 RF-DETR + the 14-pass YOLO ensemble both score 28.01 on valid; the rule fixed in experiment 16 (valid first, cheaper on a tie) selects the 6-model set, which scores 26.85 test, level with experiment 16's best (26.83). The 20-pass set scores 27.53 test, the highest test number measured, but it was not selected on valid and is reported as such. Adding the YOLO ensemble lifts test box mAP by ≈ 1 in every combination, so the valid tie may be noise in 109 valid frames.
 4. **Practical points:** one Medium 1248² + refiner, 25.8 at ≈ 115 ms; 3 × 1248² + refiner, 26.4 at ≈ 300 ms (≈ 260 ms with the 100-box cap, not scored). Gains past three to six RF-DETR passes are within ≈ 0.5, the resolution of this test split.
+
+
+## Mask DINO (experiment 18)
+
+The last query-based segmenter from the non-YOLO list, run before moving on. Mask DINO (Li et al., CVPR 2023) adds DINO's denoising and box-initialised queries to Mask2Former and is the strongest published model of that family. Code: [maskdino/train.py](maskdino/train.py) (official IDEA-Research code at a pinned commit, its own `.venv-maskdino`, see [README.md](README.md#reproduce)). Jobs: [experiments/18_maskdino.py](experiments/18_maskdino.py); scoring: `score.sh` section 18.
+
+### Setup
+
+- **Model.** MaskDINO R50, 300 queries (`maskdino_R50_bs16_50ep_3s.yaml`), fine-tuned from its COCO instance checkpoint (46.1 mask AP). Same backbone class as the Mask2Former R50 baseline, so the two compare directly. Its masks come from a stride-4 pixel decoder, as Mask2Former's and RF-DETR's.
+- **Kept as published:** losses, matcher, denoising queries, AdamW lr 1e-4 at batch 16, backbone lr ×0.1, full-model gradient clipping, fp16 AMP.
+- **Changed for the data, exactly as Mask2Former:** native 1024×128 frames with horizontal flip only (COCO's large-scale jitter would erase the shafts); training masks are the shared native RLE ground truth; 100 epochs, lr ×0.1 at epochs 80 and 95.
+- **Selection and scoring.** The best checkpoint by valid mask mAP (`coco_native.coco_map`, every 5 epochs); test scored by the same function with up to 300 detections a frame. Re-scoring the selected checkpoints on valid reproduces the selection values exactly.
+- **Patch.** One line of the deformable-attention CUDA op uses an API removed in PyTorch 2.10 (`tensor.type()` in the dispatch macro), changed to `scalar_type()`; the op's own test matches the PyTorch reference (forward relative error ≈ 1e-7, numerical gradients pass).
+
+### Results (test split, pycocotools, native GT)
+
+| Model | Seeds | Mask | Box | fence | gantry | light | traffic | Params (M) | ms / frame |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Mask2Former R50 (experiment 14) | 3 | 14.68 ± 0.33 | 26.0 | 6.7 | | | | | |
+| **Mask DINO R50** | 3 | **16.11 ± 0.78** (16.97 / 15.45 / 15.93) | 30.9 ± 1.4 | 5.91 | 18.41 | 22.06 | 18.08 | 43.8 | 116 |
+| YOLO26m-seg, best recipe | 5 | 18.94 ± 0.31 | ≈ 32.7 | 8.27 | 19.39 | 25.43 | 22.69 | 23.9 | 6.5 |
+| RF-DETR-Seg Medium 1008² / 1248² | 3 | 22.23 / 24.17 | 38.5 / 40.2 | | | | | 37.6 / 39.0 | 39 / 80 |
+
+| With the refiner on its boxes | Seeds | Detector masks | Refined | Δ |
+|---|---:|---:|---:|---:|
+| **Mask DINO R50** | 3 | 16.11 | **22.96 ± 1.31** (24.48 / 22.23 / 22.18) | +6.8 |
+| YOLO26m-seg best recipe | 5 | 18.94 | 23.62 ± 0.39 | +4.7 |
+| RF-DETR-Seg 1008² / 1248² | 3 | 22.23 / 24.17 | 25.12 / 25.81 | +2.9 / +1.6 |
+
+**Box fusion (valid split first, the experiment 16 rule).** Adding the 3 Mask DINO seeds' boxes to the chosen set (3 × RF-DETR 1248² + 3 × 1008²) gives 28.09 valid mask against 28.01 without them: a tie, so the cheaper 6-model set stays chosen and the 9-model set was not scored on test. Three Mask DINO seeds alone, fused and refined: 25.57 valid (3 RF-DETR 1008² seeds: 27.54).
+
+### Findings
+
+1. **Mask DINO is the best query-based model with an R50 backbone, but not a contender: 16.11 ± 0.78**, +1.4 over Mask2Former R50 with the same recipe and data, and below the YOLO26 best recipe (18.94) and RF-DETR-Seg (22.2–24.2). Its boxes (30.9) are also well below RF-DETR's (38.5–40.2).
+2. **It overfits early.** Valid mask peaks at epochs 15–20 (17.4–17.5 on every seed) and then sits at ≈ 15–16.5 for the rest of the schedule; checkpoint selection on valid takes the early peak. The seed spread on test (± 0.78) is the largest of the non-YOLO models.
+3. **The refiner helps it most (+6.8)**, because its own masks are the weakest, but the result (22.96) stays below YOLO26 + refiner (23.62) and RF-DETR + refiner (25.1–25.8): after refinement only the boxes matter, and Mask DINO's are the weakest of the three.
+4. **It adds nothing to box fusion** (+0.08 valid, a tie) and costs ≈ 116 ms a frame, 3× RF-DETR 1008².
+5. **The non-YOLO screen is complete** for the families on the list (two-stage: PointRend; one-stage: RTMDet-Ins; query-based: Mask2Former, Mask DINO; DETR with a strong pretrained backbone: RF-DETR-Seg). The ranking agrees with the mask-resolution thesis: every model with stride-4 masks at the native frame lands at 13–16, and only input upscaling (RF-DETR at 1008–1248²) or a refiner moves beyond 19.
+
+**Run notes.** Seed 2's training stopped at iteration 5,139 of 5,300 when the session ended. Its selected checkpoint comes from the 19 completed evaluations (best at iteration 1,060, valid 17.51); only the final evaluation at iteration 5,300 is missing, and on every seed the late evaluations score 15–16.5, so the selection would change only if that one evaluation exceeded 17.51. This is recorded in its `eval_native.json`. No NaN or non-finite steps on any seed.
+
+---
+
+## Route-grouped cross-validation of RF-DETR + refiner (experiment 19)
+
+Do the RF-DETR-Seg and refiner gains of experiments 14–17 hold on routes the models never saw, and does intensity still matter in that pipeline? Same 5 route folds as experiment 10 (`build_cv_splits.py`), seed 0.
+
+### Setup
+
+- **Per fold:** RF-DETR-Seg Medium at 1248² (square resize, batch 2 × accumulation 8, as experiment 17) and a refiner (width 32, 3,000 steps), both trained on the fold's training routes only (`rfdetr/train.py --cv-fold k`, `train_refiner.py --cv-fold k`). Both are scored on the held-out routes. Job list: `experiments/19_route_cv_rfdetr.py`.
+- **Range-only control (RRR):** the same pipeline on `RRR` frames. The refiner then sees range twice instead of intensity and range.
+- **YOLO26 reference:** experiment 10's yolo26m-seg best-recipe fold runs (seed 0), rescored on pycocotools, with and without the fold refiners.
+- **Scoring:** `cv_coco_eval.py`. pycocotools (segm, maxDets 300, native GT) on all 1,088 frames pooled out of fold. The 95% CIs come from a paired bootstrap over frames (1,000 draws): the COCO matching runs once and the AP accumulation is reweighted per draw, which reproduces `COCOeval.accumulate` exactly at unit weights.
+- **Full tables:** [results/route_cv/route_cv_rfdetr.md](results/route_cv/route_cv_rfdetr.md).
+
+### Results (out of fold, all 1,088 frames, pycocotools)
+
+| Arm | Mask | Box | fence | gantry | light | traffic |
+|---|---:|---:|---:|---:|---:|---:|
+| YOLO26 IRI | 10.55 | 22.83 | 2.61 | 10.49 | 15.41 | 13.68 |
+| YOLO26 IRI + refiner | 14.85 | 22.83 | 3.01 | 16.01 | 23.32 | 17.06 |
+| YOLO26 RRR + refiner | 11.66 | 22.23 | 1.16 | 17.80 | 11.82 | 15.87 |
+| RF-DETR IRI | 15.44 | 28.00 | 4.60 | 20.22 | 21.26 | 15.69 |
+| RF-DETR IRI + refiner | 16.35 | 28.00 | 4.28 | 18.08 | 24.55 | 18.49 |
+| **RF-DETR IRI + class-gated refiner** (follow-up below) | **16.87** | 28.00 | 4.52 | 19.93 | 24.55 | 18.49 |
+| RF-DETR RRR | 15.14 | 28.36 | 0.75 | 23.54 | 18.74 | 17.53 |
+| RF-DETR RRR + refiner | 12.55 | 28.36 | 0.94 | 20.22 | 11.99 | 17.05 |
+
+| A − B | Out of fold, mask Δ [95% CI] | Same Δ on the released test split |
+|---|---|---|
+| RF-DETR + refiner − YOLO26 + refiner | **+1.50 [+0.94, +1.99]** | +2.19 (25.81 vs 23.62) |
+| RF-DETR − YOLO26, own masks | +4.90 [+4.26, +5.44] (box +5.2) | +5.23 (24.17 vs 18.94) |
+| Refiner on RF-DETR | +0.91 [+0.57, +1.27] | +1.64 |
+| Refiner on YOLO26 | +4.30 [+3.93, +4.70] | +4.68 |
+| Intensity, RF-DETR (IRI − RRR) | +0.30 [−0.25, +0.85]; fence_pole +3.85 [+2.82, +4.99] | not run |
+| Intensity, RF-DETR + refiner | +3.80 [+3.17, +4.37]; light_pole +12.57 | not run |
+| Intensity, YOLO26 + refiner | +3.19 [+2.61, +3.79]; light_pole +11.50 | not run |
+
+Per fold, mask (held-out routes):
+
+| Arm | 0: Hava_E18 | 1: vt7 | 2: University-tuira-isko | 3: x200go + isko-university | 4: vt22 + Knuutilanranta |
+|---|---:|---:|---:|---:|---:|
+| YOLO26 IRI + refiner | 22.03 | 3.52 | 21.50 | 20.45 | 20.99 |
+| RF-DETR IRI | 28.37 | 5.95 | 19.31 | 19.10 | 28.11 |
+| RF-DETR IRI + refiner | 25.36 | 5.35 | 23.34 | 20.63 | 27.09 |
+| RF-DETR RRR | 24.91 | 5.46 | 20.70 | 21.91 | 17.19 |
+
+### Findings
+
+1. **The model ranking survives route shift.** Out of fold, RF-DETR-Seg beats the YOLO26 best recipe by +4.9 on its own masks and by +1.5 with the refiner on both. Both CIs exclude 0, and RF-DETR is ahead on every class. RF-DETR + refiner (16.35) is the best cross-route pipeline, against 10.55 for the YOLO26 recipe (11.10 native, experiment 10).
+2. **The refiner's gain on RF-DETR shrinks and becomes route-dependent.** Pooled it is +0.91 (vs +1.64 on the released split). It helps on folds 2 and 3 (+4.0, +1.5) and hurts on folds 0, 1 and 4 (−3.0, −0.6, −1.0) and on gantry signs (−2.1). On YOLO26 the refiner's gain stays large (+4.3) and positive on every fold. The refiner fixes coarse masks robustly; with RF-DETR's better masks, how much it adds depends on the route.
+3. **Intensity matters for fence poles in RF-DETR too.** Detector only, IRI − RRR is +0.30 overall (n.s.), but +3.85 on fence_pole. Fold 4's fence-pole AP is 35.0 with intensity and 0.0 without. Range does better on gantry signs (−3.3) and traffic poles (−1.8). This is the same class trade-off as YOLO26 (experiments 09–11).
+4. **The refiner needs intensity.** A refiner that sees only range lowers light_pole from 18.7 to 12.0 and the overall score from 15.14 to 12.55, below the detector's own masks. The YOLO26 range-only refiner behaves the same way (light_pole 13.6 → 11.8). With intensity the refiner adds +3.3 (RF-DETR) and +7.9 (YOLO26) on light poles. Intensity is therefore not just a fence-pole cue: the crop refiner relies on it to delineate light-pole shafts.
+5. **Route shift remains the dominant gap.** The best pipeline drops from 25.81 (released split) to 16.35 out of fold, and route vt7 scores about 3.5–6 for every arm. The released-split values in the table are other test frames and seeds, so the drop is indicative, not paired.
+
+**Caveats.** One seed. On the released split RF-DETR 1248² varies by ± 0.25 between seeds, and experiment 11 found per-fold scores moving by up to 3.4 between YOLO seeds. The CIs cover frame sampling, not training variance. The bootstrap resamples frames, not routes, so with 5 folds the per-fold rows are the only route-level evidence. Seeds 1–2 would take ≈ 3.5 h per fold run.
+
+### Follow-up: where the route shift comes from
+
+From [results/diagnostics/route_shift.md](results/diagnostics/route_shift.md) (`route_diagnostics.py`, no training):
+
+| Held-out route (fold) | Box AP (RF-DETR) | Recall, fence | Recall, light | Recall, traffic | Missed fence poles: h × w, range |
+|---|---:|---:|---:|---:|---|
+| Hava_E18 (0) | 37.9 | 0.16 | 0.93 | 0.52 | 11 × 5 px, far (181) |
+| vt7 (1) | 11.4 | 0.19 | 0.51 | 0.11 | 24 × 6 px, near (89) |
+| alakylantie (2) / x200go + isko (3) | 38.3 / 36.5 | – | 0.79 / 0.82 | 0.63 / 0.57 | – |
+| vt22 + Knuutilanranta (4) | 40.0 | 0.64 | 0.89 | 0.42 | 11 × 5 px |
+
+Recall here is the share of instances with a detection of score ≥ 0.3 at box IoU ≥ 0.5. Class-agnostic recall is no higher, so the misses are not class confusion.
+
+1. **vt7 is a detection failure, not a mask failure.** Box AP is 11.4 against 36–40 on every other route, and every class is missed: light poles 0.51, traffic poles 0.11, gantry signs 0.29.
+2. **Fence poles are missed on the two routes that hold 95% of them.** Recall is 0.16 on Hava_E18 and 0.19 on vt7. The two routes' fence poles look different: far and tiny on Hava_E18, near and carrying wires in front of vegetation on vt7. Each fold therefore trains on fence poles unlike the ones it is tested on. Renders of vt7 also show near poles labelled only along their upper part.
+3. **Intensity calibration does not explain it.** Valid-pixel intensity differs strongly between routes (median 45–50 on x200go and alakylantie, 112 on vt22, ≈ 150 elsewhere). However, the two low-intensity routes score normally, and vt7 matches Hava_E18 and Knuutilanranta on every input statistic, both in the frame and inside the fence-pole masks. Per-route intensity normalisation is therefore not supported as the main remedy. More varied fence-pole and vt7-like training routes, and a check of the vt7 labels, are.
+
+### Follow-up: a class-gated refiner
+
+The refiner lowers gantry-sign masks on held-out routes (−2.1). The gate keeps, per class, the refined masks or the detector's own, whichever scores higher on the **valid** split. On the route folds this is each fold's valid split, from its training routes (`rfdetr/train.py --cv-fold k --score-split valid`). On the released split it is the released valid split (`gate_eval.py`). Detections are identical in every variant.
+
+| | Own masks | Refine all classes | Class-gated |
+|---|---:|---:|---:|
+| Out of fold, RF-DETR IRI (seed 0) | 15.44 | 16.35 | **16.87** |
+| Released test, RF-DETR 1248² (3 seeds) | 24.17 ± 0.25 | 25.81 ± 0.63 | **26.23 ± 0.51** |
+
+- **Out of fold:** gated − refine all = +0.52 [+0.28, +0.74]; gated − own masks = +1.43 [+1.18, +1.69]. The gate beats the detector's own masks on 4 of 5 folds (vt7 is the exception: 5.42 vs 5.95). Valid chose "refine all but gantry signs" on 4 folds; on vt7's fold it chose "all but fence poles".
+- **Released split:** valid chose "all but gantry signs" on every seed. The gate is ahead of refining every class on every seed (+0.71, +0.48, +0.06), and gantry signs keep the detector's 28.24 instead of 26.58 ([results/refiner/refiner_gate_r1248.md](results/refiner/refiner_gate_r1248.md)).
+- **What it costs:** nothing at test time; it saves the refiner's work on gantry boxes. It applies only to detectors with their own masks, so it does not carry over directly to the box-fusion pipeline (26.85), whose fused boxes have no detector masks.
+
+**Run notes.** The first launch ran out of memory at batch 16; all ten runs were relaunched at batch 2 × accumulation 8 (experiment 17's setting). The failed logs are in `fusion/logs/failed/`. All ten runs then finished normally. The YOLO RRR fold 3 uses its bf16 rerun, as in experiment 10.
+
+## Metrics, cost, label audit and the IVCNZ baselines at the native frame (experiment 20)
+
+The P1 items of [ROADMAP.md](ROADMAP.md): what the main pipelines score beyond COCO mAP50-95, what 1-px label noise costs, the cost table, where the best detector still fails on the released split, an aid for auditing the vt7 labels, and the IVCNZ 2026 baselines re-scored at the native frame. Figures for all of it are in [figures/](figures/) (`figures.py`).
+
+### Metrics beyond mAP50-95, and the label-noise ceiling
+
+From [results/metrics/metrics.md](results/metrics/metrics.md) (`metrics_eval.py`; test split, pycocotools on the shared native ground truth; the mAP50-95 column reproduces every earlier number exactly). *Loose* is AP over IoU 0.25:0.50; *1-px tolerant* dilates predicted and ground-truth masks by 1 px (3×3) before the IoU.
+
+| Pipeline | Seeds | mAP50-95 | mAP50 | Loose | 1-px tolerant |
+|---|---:|---:|---:|---:|---:|
+| YOLO26m-seg stock, range, 640 px (close to the IVCNZ recipe) | 3 | 4.29 ± 0.31 | 18.57 ± 0.35 | 36.91 ± 1.54 | 10.84 ± 0.77 |
+| YOLO26m-seg best recipe | 5 | 18.94 ± 0.31 | 53.43 ± 0.49 | 62.63 ± 0.71 | 30.17 ± 0.31 |
+| + refiner | 5 | 23.62 ± 0.39 | 57.00 ± 0.88 | 64.24 ± 0.85 | 33.95 ± 0.46 |
+| RF-DETR-Seg Medium 1248² | 3 | 24.17 ± 0.25 | 59.42 ± 1.59 | 67.39 ± 1.26 | 35.87 ± 0.52 |
+| + class-gated refiner | 3 | 26.23 ± 0.51 | 61.48 ± 1.21 | 68.44 ± 1.08 | 37.37 ± 0.63 |
+| Box fusion RF-DETR 1248² + 1008², refiner | 1 | 26.85 | 64.16 | 71.40 | 38.55 |
+
+The ground truth itself, used as predictions with score 1:
+
+| Ground truth … | mAP50-95 | mAP50 | Loose | 1-px tolerant | fence | gantry | light | traffic |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| moved 1 px right | 27.32 | 71.41 | 85.88 | 54.47 | 8.82 | 54.38 | 14.20 | 31.87 |
+| grown by 1 px | 13.17 | 59.36 | 85.36 | 36.11 | 5.23 | 23.48 | 7.59 | 16.39 |
+
+1. **A one-pixel annotation offset scores 27.3 mAP50-95, the level of the best pipeline (26.85).** Perfect masks drawn one pixel wider score 13.2. On these objects COCO mAP50-95 mostly measures single-pixel boundary agreement, and fence and light poles (8.8 and 14.2 after a 1-px shift) are where it saturates first. The absolute numbers in this file should be read against that ceiling, not against 100.
+2. **The ranking is the same under every metric.** Each step of the ladder gains under all four metrics. From the YOLO best recipe to box fusion, the relative gain is +14% at loose IoU (62.6 → 71.4) against +42% on mAP50-95 (18.9 → 26.9): the later steps mostly sharpen masks of poles that were already found.
+3. **At loose IoU the best pipeline is at 71.4**, against 85.9 for the shifted ground truth: what remains there is detection (missed poles), the subject of the next subsection.
+
+### Where the best detector still fails on the released split
+
+From [results/diagnostics/route_shift.md](results/diagnostics/route_shift.md), new section (RF-DETR-Seg 1248² seed 0, trained on the released split; recall = share of instances with a detection of score ≥ 0.3 at box IoU ≥ 0.5):
+
+| Class | Test instances | Recall | Of the test instances on vt7 | Recall on vt7 | Recall elsewhere |
+|---|---:|---:|---:|---:|---:|
+| fence_pole | 95 | 0.46 | 70 | 0.40 | 0.64 |
+| gantry_sign_pole | 78 | 0.73 | 12 | 0.17 | 0.83 |
+| light_pole | 314 | 0.87 | 51 | 0.73 | 0.90 |
+| traffic_pole | 124 | 0.69 | 18 | 0.39 | 0.74 |
+
+**vt7 is the weak route even when the model has trained on it.** Three quarters of the test fence poles are vt7's, and it misses 10 of 12 gantry poles there against 0.83 recall elsewhere. Missed fence poles are 17 × 6 px at a near range. Together with the out-of-fold result (vt7 box AP 11.4), this makes vt7 the first place to check the labels.
+
+### Label audit aid
+
+`label_audit.py` lists, for every frame of every held-out route, the confident (score ≥ 0.5) out-of-fold detections that disagree with the labels: *unlabeled* (no label overlaps, box IoU < 0.1) and *partial* (matched, but more than 1.5× the label's height). Per 100 frames ([results/diagnostics/label_audit.md](results/diagnostics/label_audit.md)):
+
+| Route | Frames | Unlabeled | Partial |
+|---|---:|---:|---:|
+| Hava_E18 | 300 | 16.0 | 5.0 |
+| Knuutilanranta | 59 | 18.6 | 3.4 |
+| vt22 | 132 | 39.4 | 12.1 |
+| vt7 | 207 | 39.6 | 8.2 |
+| alakylantie/University-tuira-isko | 217 | 61.8 | 28.6 |
+| alakylantie/isko-university | 41 | 102.4 | 22.0 |
+| x200go | 132 | 109.1 | 28.0 |
+
+vt7 does **not** stand out by these counts: its problem is missed labelled poles, not confident detections of unlabelled ones. Either kind of disagreement can be a model error or a label error, so the counts do not decide; the review sheets (`results/diagnostics/label_audit_vt7/sheet_NN.png`, 26 sheets, 70 of 207 frames flagged, most disagreements first) are for a person to check, together with the vt7 misses. No label has been changed.
+
+### Cost
+
+From [results/baselines/cost.md](results/baselines/cost.md) (`cost_eval.py`; GFLOPs per forward pass at the prediction input size, `grid_sample` not counted; latency batch 1, fp32; training on one RTX 6000 Ada):
+
+| Component | Input | Params (M) | GFLOPs | ms / frame | Training (h) | Training memory (GB) |
+|---|---|---:|---:|---:|---:|---:|
+| YOLO26m-seg stock, range, 640 px (IVCNZ recipe) | 640×96 | 23.5 | 18.2 | — | 0.31 | 10.8 |
+| YOLO26m-seg stock head, IRI, 1024 px, mask_ratio 2 | 1024×128 | 23.5 | 38.8 | 6.2 | 1.02 | 34.3 |
+| YOLO26m-seg best recipe (P2 head, box-cropped loss) | 1024×128 | 23.9 | 51.8 | 6.5 | 2.46 | 35.9 |
+| Crop refiner (per 100 boxes) | 100 × 96×96 | 1.9 | 261.4 | 19.0 (100 boxes per frame) | 0.07 | — |
+| RF-DETR-Seg Medium 1008² | 1008×1008 | 37.6 | 866.9 | 39.8 | 2.69 | — |
+| RF-DETR-Seg Medium 1248² | 1248×1248 | 39.0 | 1654.1 | 80.1 | 4.13 | — |
+
+- **The refiner is cheap in parameters but not in compute.** At 100 boxes a frame it costs 261 GFLOPs, five times the YOLO26m best recipe (52), though only 19 ms, since the 96×96 crops batch well. RF-DETR at 1248² costs 1,654 GFLOPs and 80 ms.
+- **The YOLO mask-head changes cost +13 GFLOPs (39 → 52) and +0.3 ms**, and 2.4× the training time of the stock head (2.5 h vs 1.0 h), at about the same memory (36 vs 34 GB reserved, batch 16).
+- Latency is from earlier sessions (`compare_baselines.py`, `refine_eval.py`); training times are wall-clock as logged, not controlled for a shared GPU.
+
+### IVCNZ baselines at the native frame
+
+The IVCNZ checkpoints were not kept, so the m variant of each family was retrained with the IVCNZ wrapper and recipe (`scripts/train.py`, `fusion/configs/ivcnz_m_*.yaml`: stock Ultralytics defaults, 640 px, seed 0, the released 16-bit renderings; `experiments/20_ivcnz_rescore.py`) and scored three ways on the same detections ([results/ivcnz/ivcnz_native.md](results/ivcnz/ivcnz_native.md), `ivcnz_rescore.py`):
+
+| Rendering | Model | Paper (grid) | Retrained (grid) | Native | pycocotools | Grid / native | Box mAP50-95 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| intensity | yolov8m-seg | 10.08 | 9.67 | 3.00 | 2.85 | 3.22× | 22.91 |
+| intensity | yolo11m-seg | 9.31 | 9.07 | 2.74 | 2.57 | 3.31× | 23.02 |
+| intensity | yolo26m-seg | 8.16 | 8.49 | 3.61 | 3.44 | 2.35× | 26.06 |
+| range | yolov8m-seg | 10.55 | 11.23 | 4.04 | 3.85 | 2.78× | 26.88 |
+| range | yolo11m-seg | 10.70 | 11.48 | 3.89 | 3.65 | 2.95× | 27.51 |
+| range | yolo26m-seg | 9.30 | 8.66 | 4.05 | 3.80 | 2.14× | 29.06 |
+
+1. **The retraining reproduces the IVCNZ numbers on their own grid** within −0.6 to +0.8 (different GPU: RTX 6000 Ada instead of RTX 2080 Ti; same seed and wrapper).
+2. **On the native frame the IVCNZ recipe scores 2.6 to 3.9 mask mAP50-95 (pycocotools; 2.7 to 4.1 on the native scorer), not 8 to 11.** The Ultralytics grid overstates these models 2.1× to 3.3×. The paper's best mask value (11.93, YOLO11-l, range) is on the same grid; at these ratios it corresponds to roughly 4 at the native frame.
+3. **The grid also changes conclusions inside the IVCNZ table.** On the grid, YOLOv8 and YOLO11 beat YOLO26 on masks; at the native frame YOLO26 is best on intensity (3.44 vs 2.57–2.85) and level on range (3.80 vs 3.65–3.85). The IVCNZ statement that YOLO26 "detects better but segments worse" does not hold at the native frame for the m variants.
+4. **Range still beats intensity** for all three families (native +0.4 to +1.2), as the IVCNZ paper found.
+5. Against these, the best pipeline of this work (26.85, box fusion + refiner; 26.23 single RF-DETR + gated refiner) is about 7× the IVCNZ-recipe score on the same scorer.
+
+## P2/P3 of the model paper: refiner gates, 3D evaluation, head ablations, transfer (experiments 21–22)
+
+The P2 and P3 items of [ROADMAP.md](ROADMAP.md). GPU jobs: [experiments/21_route_cv_seed1_and_heads.py](experiments/21_route_cv_seed1_and_heads.py), [experiments/22_heads_transfer_and_fence.py](experiments/22_heads_transfer_and_fence.py), and the reruns in [experiments/22b_ttpla_batch8.py](experiments/22b_ttpla_batch8.py) (two TTPLA runs out of memory, one fp16 collapse; failed runs kept in `logs/failed/`); scoring: `score.sh` sections 21–22. All scores are computed on GPU. CPU scoring of the same checkpoints (`check_native_coco.py --device cpu`) differs by up to ±0.5 per run (fp32 CPU kernels against CUDA), so CPU numbers are for quick checks only.
+
+### Gating the refiner per detection
+
+[results/refiner/refiner_detgate_r1248.md](results/refiner/refiner_detgate_r1248.md) (`detgate_eval.py`). For every RF-DETR-Seg 1248² detection both masks exist, so a gate can choose per detection. Two classifiers are fitted on valid (10,243 matched detections, three seeds pooled; target: the refined mask has the higher IoU with its ground truth): a logistic regression, and gradient-boosted trees (scikit-learn defaults). Features: class, box size, score, the IoU between the two masks and their areas. Test, mask mAP50-95:
+
+| | Own masks | Refine all | Class gate | Per-detection, logistic | Per-detection, trees | Oracle |
+|---|---:|---:|---:|---:|---:|---:|
+| RF-DETR 1248², 3 seeds | 24.17 ± 0.25 | 25.81 ± 0.63 | **26.23 ± 0.51** | 25.95 ± 0.53 | 26.24 ± 0.51 | 28.70 ± 0.48 |
+
+1. **A per-detection gate does not beat the class gate.**
+   - The logistic gate loses 0.28: it refines 98–99% of detections, so it gives back gantry-sign poles (26.9 vs 28.2).
+   - The trees tie (+0.01): they refine about 90% of detections and end up close to the class rule, gaining on gantry and traffic poles and losing on light poles.
+   - Both choose the better mask for only 62–69% of the matched test detections.
+2. **The headroom is real but not predictable from these features.** Choosing the better mask by ground truth gives 28.70, +2.5 over the class gate. The strongest cue is that the refined mask tends to win when the two masks disagree (logistic weight −0.48 on their IoU), but that is not enough. The class gate stays: it is as good and has four parameters.
+
+### Class gate inside box fusion
+
+[results/box_fusion/fusion_gate_q3_rf3.md](results/box_fusion/fusion_gate_q3_rf3.md) (`fusion_gate_eval.py`). The best pipeline (experiment 17) fuses six RF-DETR models' boxes and lets the refiner draw every mask. Fusing the members' own masks with the boxes (score-weighted mean, as YOLO ensembles do) gives each fused box a detector mask, so the class gate applies. The 1008² models were re-scored to save their masks (`rfdetr/train.py --score-split`; same scores as before).
+
+| Split | Fused detector masks | Refine all (experiment 17) | Class-gated (fence, light, traffic refined) |
+|---|---:|---:|---:|
+| valid | 27.36 | 28.01 | 29.09 |
+| test | 25.45 | 26.85 | **27.29** |
+
+1. **The class gate inside the fusion gives 27.29, +0.44 over refining every fused box**; the classes were chosen on valid (+1.08 there). "Refine all" reproduces experiment 17 exactly.
+2. **Mask averaging over six RF-DETR models alone gives 25.45**, +1.3 over a single 1248² model, without a refiner.
+3. **It reaches the label-noise reference** (ground truth moved 1 px: 27.32, experiment 20). The mask-input refiner goes past it (27.66, [below](#a-refiner-that-sees-the-detector-mask)), so 27.32 is a scale for the noise, not a ceiling.
+
+### 3D evaluation: points and pole positions
+
+[results/metrics/eval_3d.md](results/metrics/eval_3d.md) (`eval_3d.py`). Each pixel with a return is one LiDAR point: slant range from the released `range_filtered` frames (millimetres), azimuth from the column. The per-route vertical angles are not released, so positions use the slant range in the horizontal plane. For points on the same pole this makes distances at most 1/cos(elevation) too large, so the errors are conservative.
+- **Point mask AP:** pycocotools with every mask restricted to pixels with a return (IoU over points).
+- **Pole position:** the median of its points.
+- **Localisation AP:** same-class greedy matching within 0.5 m or 1 m, COCO-style 101-point AP.
+- **F1:** detections with score ≥ 0.5.
+
+| Pipeline | Point mask mAP50-95 | Point mAP50 | Loc. AP @0.5 m | Loc. AP @1 m | F1 @0.5 m | F1 @1 m | Median error |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| YOLO26m-seg stock, range, 640 px (3 seeds) | 9.53 | 30.55 | 44.91 | 53.27 | 0.452 | 0.515 | 0.17 m |
+| YOLO26m-seg best recipe (5) | 25.67 | 58.28 | 57.24 | 63.95 | 0.574 | 0.603 | 0.07 m |
+| + refiner (5) | 30.05 | 60.06 | 58.84 | 65.79 | 0.579 | 0.611 | 0.06 m |
+| RF-DETR-Seg Medium 1248² (3) | 31.89 | 63.44 | 62.16 | 67.12 | 0.679 | 0.710 | 0.06 m |
+| + class-gated refiner (3) | 33.81 | 65.05 | 61.96 | 66.94 | 0.681 | 0.709 | 0.06 m |
+| Box fusion 1248² + 1008², refiner (1) | 34.33 | 67.95 | 65.62 | 71.89 | 0.703 | 0.735 | 0.06 m |
+| Box fusion, class gate inside the fusion (1) | **35.08** | 67.92 | **66.46** | 70.78 | 0.705 | 0.731 | 0.06 m |
+
+1. **Masks score higher over points than over pixels** (best pipeline 35.1 vs 27.3). No-return pixels have no 3D point, and boundary pixels are often no-return, so part of the 1-px label noise does not count in 3D. The ranking is unchanged.
+2. **Pole positions are accurate once a pole is found.** Every 1024-px pipeline places its matched poles within a median 6–7 cm, against 17 cm for the 640-px stock model. Localisation AP is set by detection: the refiners move it by less than 2 points, while the detectors lift it from 45 (640-px stock) to 57–66.
+3. **What remains is detection.** F1 at 1 m is 0.73 for the best pipeline: missed poles and false detections, the fence-pole and vt7 problem of experiments 19–20, not mask quality.
+
+### Route cross-validation, second seed
+
+[results/route_cv/route_cv_rfdetr_s1.md](results/route_cv/route_cv_rfdetr_s1.md) (`cv_coco_eval.py --seed 1`). This repeats experiment 19 with seed 1 for the RF-DETR-Seg 1248² detectors and the refiners of all five folds (IRI). The YOLO26 rows use experiment 11's seed-1 runs. The RRR arms were not repeated. Out-of-fold over all 1,088 frames, pycocotools.
+
+| Out of fold, mask mAP50-95 | Seed 0 | Seed 1 |
+|---|---:|---:|
+| YOLO26 IRI | 10.55 | 11.02 |
+| YOLO26 IRI + refiner | 14.85 | 14.78 |
+| RF-DETR IRI | 15.44 | 15.60 |
+| RF-DETR IRI + refiner | 16.35 | 16.21 |
+| RF-DETR IRI + class-gated refiner | **16.87** | **16.73** |
+
+| Paired Δ, mask [95% CI] | Seed 0 | Seed 1 |
+|---|---|---|
+| RF-DETR vs YOLO26, both refined | +1.50 [+0.94, +1.99] | +1.43 [+0.88, +2.03] |
+| RF-DETR vs YOLO26, own masks | +4.90 [+4.26, +5.44] | +4.58 [+3.97, +5.24] |
+| Class-gated refiner on RF-DETR | +1.43 [+1.18, +1.69] | +1.13 [+0.89, +1.36] |
+| Gate vs refining every class | +0.52 [+0.28, +0.74] | +0.52 [+0.31, +0.74] |
+| Refiner on YOLO26 | +4.30 [+3.93, +4.70] | +3.76 [+3.44, +4.12] |
+
+1. **Every experiment-19 conclusion holds at seed 1.** All the intervals above exclude zero for both seeds, and the arm scores agree within 0.5.
+2. **The class gate is stable across seeds.** At seed 1 the folds chose fence, light and traffic poles in all five folds; at seed 0 they did so in four folds, and fold 1 chose gantry instead of fence. Gantry is the class the refiner hurts (−2.1 at both seeds).
+3. **The fence-pole gap between the detectors is seed-dependent.** RF-DETR's out-of-fold fence-pole score drops from 4.60 to 3.22, and its fence advantage over YOLO26 is no longer significant (+0.59 [−0.31, +1.59]). The fence class stays the weakest at either seed.
+
+### The head on a second segmenter: RTMDet-Ins with stride-2 prototypes
+
+`mmdet/s2_head.py`, [configs/rtmdet_ins_m_s2_iri.py](mmdet/configs/rtmdet_ins_m_s2_iri.py). Stock RTMDet-Ins-m (experiment 12) has the same failure as YOLO's stock head: 8 prototypes at stride 8 and a mask loss on ground truth subsampled every 4th pixel. It scores 4.5 mask from 30.2 box. This applies the YOLO fix to it, with the rest of RTMDet unchanged (assigner, dynamic kernels, Dice loss, schedule, the experiment-12 config):
+- **Prototypes at stride 2.** The stock mask branch at stride 8 is upsampled to stride 4, adds a 1×1 lateral from the backbone's stride-4 stage (P2), and goes through a 2× transposed conv and a 3×3 conv.
+- **Box-cropped full-resolution loss.** Per positive sample, the prototypes and the full-resolution ground truth are both sampled on 48×48 points inside its ground-truth box. The dynamic convs run on those points.
+- **Inference.** Masks are cropped to the predicted box.
+
+The COCO checkpoint loads into every layer except the new ones. Test split, native GT, `eval_native.py`, 3 seeds:
+
+| RTMDet-Ins-m | Mask mAP50-95 | Mask mAP50 | Box mAP50-95 | fence | gantry | light | traffic | Params |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Stock head (experiment 12) | 4.49 ± 0.26 | 17.64 | 30.22 ± 0.90 | 0.69 | 6.19 | 1.59 | 9.50 | 27.5 M |
+| Stride-2 head, box-cropped loss | **12.52 ± 0.73** | 39.81 | 30.63 ± 1.35 | 2.40 | 19.30 | 9.83 | 18.53 | 28.0 M |
+
+1. **The fix transfers: mask almost triples (+8.0; paired by seed +8.5, +8.1, +7.5) at the same box score.** The mask-resolution diagnosis is not YOLO-specific: a second prototype segmenter has the same failure and the same cure.
+2. **It does not close the gap to YOLO26 (19.0 with the same fix).** RTMDet keeps 8 prototypes (YOLO has 32), and its best valid checkpoints are early and spread out (epochs 30, 50, 80 of 100), so the schedule was not tuned for the new head. Those are the obvious next knobs; they were not tried.
+3. **Latency** was 24–25 ms/frame against 16 ms for the stock head, but it was measured while the other GPU was training, so it is an upper bound; `compare_baselines.py` keeps it for the table.
+
+### Head ablations, part 2
+
+[results/baselines/baselines_ablations.md](results/baselines/baselines_ablations.md), [results/baselines/coco_yolo_heads2.md](results/baselines/coco_yolo_heads2.md) (`check_native_coco.py`, `compare_baselines.py`). Each arm changes one thing in the best yolo26m-seg recipe (IRI, 1024 px, mask_ratio 1, stride-2 P2 head with 32 prototypes, box-cropped loss). Test, pycocotools mask mAP50-95, 3 seeds; Δ is paired by seed against the recipe's seeds 0–2 (18.96).
+
+| Arm | Mask | Paired Δ (per seed) | fence_pole Δ | Train h (seed 0) | ms / frame |
+|---|---:|---|---:|---:|---:|
+| Best recipe (seeds 0–2) | 18.96 | — | — | 2.5 | 6.5 |
+| No P2 lateral (stride 2 from the stride-4 path only) | 18.47 ± 0.60 | −0.49 (−0.64, −0.93, +0.09) | −0.82 | 2.4 | 6.6 |
+| + a stride-1 stage (32 channels) | 18.98 ± 0.21 | +0.02 (+0.03, +0.14, −0.12) | −0.05 | 2.9 | 6.9 |
+| 16 prototypes | 18.66 ± 0.07 | −0.30 (−0.58, −0.14, −0.19) | −0.91 | 1.6 | 6.7 |
+| 64 prototypes (seed 2: bf16 rerun) | 18.98 ± 0.90 | +0.01 (−0.14, +1.07, −0.89) | −0.61 | 4.0 | 6.6 |
+| Stock loss on full-resolution targets (no box crop; batch 8), seed 0 | 19.32 | +0.13 (seed 0) | −0.05 | 2.1 | 6.6 |
+
+1. **Stride 2 is the right resolution.** A stride-1 stage on top adds nothing (+0.02) and costs 17% more training time.
+2. **The P2 lateral is worth about half a point** (−0.49, two seeds of three). Most of the gain over the stock head comes from the stride-2 prototypes themselves.
+3. **32 prototypes is enough.** 16 loses 0.3, consistently over seeds. 64 is level on average but noisy, and trains 1.6× longer.
+4. **The box-cropped loss buys memory and batch size, not accuracy.** Ultralytics' stock loss on full-resolution targets, with the stride-2 head, scores level with it (+0.13, one seed). It needs about twice the memory per frame: 31 GB at batch 8 against 32.8 GB at batch 16, at a similar 80 s/epoch. The first, stock-style version of the box-crop loss took about 300 s/epoch at 45 GB ([Box-cropped loss](#box-cropped-loss-and-full-resolution-mask-targets-report-step-3-on-the-p2-head)). So the box crop is a memory device: it keeps batch 16, and it is what makes stride-2 masks fit in heads with more positives per frame (RTMDet-Ins above).
+5. **Two runs failed and were handled as before.** 64-prototype seed 2 collapsed silently under fp16 (validation NaN from epoch 6; 10.45) and was rerun in bf16. The table uses the rerun (`experiments/22b_ttpla_batch8.py`).
+
+### Fence-pole oversampling
+
+Same table, `train_fused.py --fence-oversample 3`. The 158 training frames that contain a fence pole appear three times per epoch (1,186 frames instead of 870). Epochs are scaled by 870/1,186, so the number of optimiser steps is unchanged. It is the route-shift remedy that needs no new data.
+
+| Arm | Mask | Paired Δ (per seed) | fence_pole | fence_pole Δ (per seed) |
+|---|---:|---|---:|---|
+| Best recipe (seeds 0–2) | 18.96 | — | 8.55 | — |
+| Fence-pole frames ×3 | 18.15 ± 0.53 | −0.81 (−1.65, −0.31, −0.47) | 7.17 | −1.38 (−1.65, −0.64, −1.84) |
+
+1. **Oversampling lowers the fence-pole score it was meant to raise, on every seed.** The other classes move by less than ±0.8.
+2. **This fits the route-shift diagnosis** (experiment 19). 70 of the 95 test fence poles are on vt7, whose fence poles look unlike the training routes'. Weighting the training routes' fence poles more makes the model fit them more closely, not generalise to vt7. The fence gap needs data from more routes, not resampling.
+
+### RF-DETR-Seg at 1488²
+
+Same table. RF-DETR-Seg Medium, stock square resize, 1488² (divisible by its 24-px window), seed 0, batch 1 × gradient accumulation 16 (1248² used 2 × 8).
+
+| RF-DETR-Seg Medium, seed 0 | Mask | Box | ms / frame | Train h |
+|---|---:|---:|---:|---:|
+| 1248² | 23.91 | 39.79 | 80 | 3.5 |
+| 1488² | 24.62 | 39.93 | 157 | 6.1 |
+
+**Upscaling has nearly saturated.** Going from 1008² to 1248² gave +1.9 (3 seeds). 1488² adds +0.7 at seed 0 (one seed; the 1248² seeds spread ±0.25), with the same box score, for twice the latency and 1.7× the training time. 1248² stays the operating point. A second 1488² seed was not run.
+
+### A refiner that sees the detector mask
+
+[results/refiner/refiner_gate_r1248_mi.md](results/refiner/refiner_gate_r1248_mi.md), [results/box_fusion/fusion_gate_q3_rf3_mi.md](results/box_fusion/fusion_gate_q3_rf3_mi.md) (`train_refiner.py --mask-input`, `gate_eval.py`, `fusion_gate_eval.py`). The refiner so far sees only the frame and the box; at test time it redraws the mask from scratch, which is why it hurts gantry-sign poles and needs the class gate. Here the detector's own mask is a fifth input channel (cropped like the ground truth).
+
+The training masks must be as imperfect as test-time masks, so they cannot come from a detector that trained on the same frames. They come from five out-of-fold RF-DETR-Seg 1248² models (`build_oof_splits.py`: the 870 training frames in 5 random folds; each model trains on 696 frames and predicts the other 174; mask 21.7–24.5 on their held-out frames, against 24.2 on test). Each refiner training box gets the same-class out-of-fold detection with the highest box IoU (≥ 0.5), or an empty mask. Valid uses fold 0's predictions on the released valid split. No test frame is involved. Otherwise the recipe is the experiment-16 refiner (width 32, 3,000 steps, seed 0), and it trains in 4 minutes.
+
+Test, pycocotools mask mAP50-95, the same detections in every column:
+
+| RF-DETR-Seg 1248², 3 seeds | Own masks | Refiner, refine all | Refiner, class gate | Mask-input refiner, refine all |
+|---|---:|---:|---:|---:|
+| Mean ± sd | 24.17 ± 0.25 | 25.81 ± 0.63 | 26.23 ± 0.51 | **26.46 ± 0.50** |
+| fence_pole | 10.92 | 11.88 | 11.88 | 11.80 |
+| gantry_sign_pole | 28.24 | 26.58 | 28.24 | **29.30** |
+| light_pole | 31.67 | 35.47 | 35.47 | 35.55 |
+| traffic_pole | 25.85 | 29.33 | 29.33 | 29.20 |
+
+| Box fusion (1248² + 1008², 3 seeds each), test | Fused detector masks | Refiner, refine all (exp. 17) | Refiner, class gate | Mask-input refiner |
+|---|---:|---:|---:|---:|
+| Mask mAP50-95 | 25.45 | 26.85 | 27.29 | **27.66** |
+
+1. **With the detector mask as input, the refiner improves every class, so the gate is no longer needed.** Valid chooses to refine all four classes on every seed. Gantry-sign poles go from −1.7 (refine all) to +1.1 over the detector's own masks.
+2. **It beats the class-gated refiner on every seed** (+0.21, +0.20, +0.29) and refining all with the plain refiner by +0.65.
+3. **In box fusion it gives 27.66, the new best**, +0.37 over the class-gated fusion. The fused detector masks are the extra input; no member was retrained. This is above the label-noise reference of 27.32 (experiment 20).
+4. **Caveats.** One refiner seed, and the out-of-fold detectors are seed 0 only. The 3D table above still uses the class-gated fusion.
+
+### A second dataset: TTPLA
+
+[results/ttpla/ttpla.md](results/ttpla/ttpla.md) (`build_ttpla.py`, `ttpla_eval.py`). TTPLA (Abdelfattah et al., ACCV 2020; Apache-2.0) is aerial RGB of power lines and towers: 1,234 images in the authors' split (905 / 109 / 220), resized to 1024×576. Classes: cable, tower_lattice, tower_tucohy, tower_wooden (void regions dropped, as the authors' preparation does). Cables are about 3 px thick at this size and fill about 5% of their box, the thin-instance case of PoleSight. yolo26m-seg at 1024 px, same training settings as PoleSight. Two arms, 3 seeds each: the stock head at mask_ratio 2 (the stronger stock setting on PoleSight) and the PoleSight recipe. Test (220 images), pycocotools on native 1024×576 masks.
+
+| Arm | Grid mask (Ultralytics) | Mask mAP50-95 | Mask mAP50 | 1-px tolerant | Box (grid) | cable | tower_wooden |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Stock head, mask_ratio 2 | 38.98 ± 1.28 | **36.15 ± 1.11** | 63.55 | 42.05 | 54.34 | 14.91 | 20.03 |
+| Stride-2 P2 head, mask_ratio 1, box-cropped loss | 31.19 ± 0.72 | 35.42 ± 0.97 | 61.18 | 40.92 | 54.62 | 13.14 | 17.49 |
+| Paired Δ, range over 3 seed pairs | −7.79 [−9.13, −6.76] | −0.74 [−1.94, −0.02] | −2.37 | −1.13 | +0.28 | −1.77 | −2.54 |
+
+1. **The recipe does not transfer to TTPLA: it is 0.7 lower, and lower on cables (−1.8) on every seed.** Box scores are level, so the difference is in the masks.
+2. **The grid score misleads here too, in the same direction as on PoleSight**: −7.8 on Ultralytics' grid against −0.7 at the native frame.
+3. **Why it fails on TTPLA but works on PoleSight (hypothesis, not tested).**
+   - **The frames are taller.** At 576 rows, the stock head's stride-4 prototypes already have 144 rows; a PoleSight frame gets 32. The coarse-grid failure the recipe fixes is smaller to begin with.
+   - **The box-cropped loss samples 48×48 points inside each ground-truth box.** A pole's box is small, so on PoleSight that grid is finer than a pixel. A cable's box can span most of the frame, so each grid cell covers about 20 px, and the 3-px cable is averaged away in the loss target.
+   - Part 2 above found that on PoleSight the stock loss on full-resolution targets does as well as the box crop. So the natural next arm on TTPLA is the stride-2 head with the stock loss. It was not run.
+4. **Training cost.** The recipe took 4.6–4.7 h per seed against 1.2 h for the stock head, and at batch 16 it ran out of memory at epoch 67 on two of three seeds. Seeds 0 and 2 were rerun at batch 8 (`experiments/22b_ttpla_batch8.py`; same optimiser steps), and seed 1 is the batch-16 run.

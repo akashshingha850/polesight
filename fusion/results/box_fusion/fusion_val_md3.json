@@ -1,0 +1,35 @@
+[
+  {
+    "run": "md3",
+    "members": [
+      "md0=fusion/runs_maskdino/maskdino_r50_IRI_s0/valid_boxes.json",
+      "md1=fusion/runs_maskdino/maskdino_r50_IRI_s1/valid_boxes.json",
+      "md2=fusion/runs_maskdino/maskdino_r50_IRI_s2/valid_boxes.json"
+    ],
+    "split": "val",
+    "refiner": "fusion/runs_refiner/refiner_w32_st3000_s0",
+    "detector": null,
+    "refined": {
+      "mAP50-95": 0.25567957885641,
+      "mAP50": 0.6129464481339855,
+      "per_class": {
+        "fence_pole": 0.08308275405591967,
+        "gantry_sign_pole": 0.33030017119990174,
+        "light_pole": 0.3238936574188938,
+        "traffic_pole": 0.2854417327509246
+      }
+    },
+    "box": {
+      "mAP50-95": 0.34852953964197925,
+      "mAP50": 0.6230686733274465,
+      "per_class": {
+        "fence_pole": 0.1240860816562076,
+        "gantry_sign_pole": 0.47027971970743904,
+        "light_pole": 0.5326205425529063,
+        "traffic_pole": 0.2671318146513642
+      }
+    },
+    "refiner_ms_per_image": 55.602889542185935,
+    "n_dets": 32700
+  }
+]

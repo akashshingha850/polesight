@@ -1,0 +1,81 @@
+{
+  "members": [
+    "rfdetr_seg_medium-sq-r1248_IRI_s0",
+    "rfdetr_seg_medium-sq-r1248_IRI_s1",
+    "rfdetr_seg_medium-sq-r1248_IRI_s2",
+    "rfdetr_seg_medium-sq-r1008_IRI_s0",
+    "rfdetr_seg_medium-sq-r1008_IRI_s1",
+    "rfdetr_seg_medium-sq-r1008_IRI_s2"
+  ],
+  "refiner": "fusion/runs_refiner/refiner_w32_st3000-mi_s0",
+  "refined_classes": [
+    "fence_pole",
+    "gantry_sign_pole",
+    "light_pole",
+    "traffic_pole"
+  ],
+  "valid": {
+    "own_map": {
+      "mAP50-95": 0.2736191403247076,
+      "mAP50": 0.6292918146191296,
+      "per_class": {
+        "fence_pole": 0.06388681516799015,
+        "gantry_sign_pole": 0.38903695427414653,
+        "light_pole": 0.31102326075398873,
+        "traffic_pole": 0.330529531102705
+      }
+    },
+    "ref_map": {
+      "mAP50-95": 0.29552824900410907,
+      "mAP50": 0.6460712412614502,
+      "per_class": {
+        "fence_pole": 0.08364007168904213,
+        "gantry_sign_pole": 0.39092171765314065,
+        "light_pole": 0.35235101089025606,
+        "traffic_pole": 0.3552001957839975
+      }
+    },
+    "gated_map": {
+      "mAP50-95": 0.29552824900410907,
+      "mAP50": 0.6460712412614502,
+      "per_class": {
+        "fence_pole": 0.08364007168904213,
+        "gantry_sign_pole": 0.39092171765314065,
+        "light_pole": 0.35235101089025606,
+        "traffic_pole": 0.3552001957839975
+      }
+    }
+  },
+  "test": {
+    "own_map": {
+      "mAP50-95": 0.2545432432822333,
+      "mAP50": 0.6120079648279727,
+      "per_class": {
+        "fence_pole": 0.11862085631811965,
+        "gantry_sign_pole": 0.2945220564809614,
+        "light_pole": 0.32919262749613487,
+        "traffic_pole": 0.2758374328337176
+      }
+    },
+    "ref_map": {
+      "mAP50-95": 0.27661791861988366,
+      "mAP50": 0.6342319830323943,
+      "per_class": {
+        "fence_pole": 0.12481383335735573,
+        "gantry_sign_pole": 0.30201207530736446,
+        "light_pole": 0.36384573599095227,
+        "traffic_pole": 0.3158000298238622
+      }
+    },
+    "gated_map": {
+      "mAP50-95": 0.27661791861988366,
+      "mAP50": 0.6342319830323943,
+      "per_class": {
+        "fence_pole": 0.12481383335735573,
+        "gantry_sign_pole": 0.30201207530736446,
+        "light_pole": 0.36384573599095227,
+        "traffic_pole": 0.3158000298238622
+      }
+    }
+  }
+}

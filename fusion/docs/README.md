@@ -11,6 +11,7 @@ Everything here is written before or alongside the experiments. Where a later re
 3. [literature_review.md](literature_review.md): evidence-ranked review: fix the resolution first, then stack channels early.
 4. [analysis_640.md](analysis_640.md): second-pass analysis of the 640-px yolo11 ladder (why fusion helped, where the poles are missed). **Superseded for numbers** by native-resolution results in RESULTS.md, but its diagnostics (recall by size, route confound) still explain the data.
 5. [mask_head/](mask_head/): the pivot from fusion to the mask head.
+6. [paper_outline.md](paper_outline.md): outline of the model paper, each section mapped to its evidence, with what a short and a long version keep.
 
 ## Fusion literature notes ([research_notes/](research_notes/))
 

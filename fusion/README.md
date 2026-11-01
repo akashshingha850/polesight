@@ -6,7 +6,7 @@ Code and results for instance segmentation of utility poles in the PoleSight ran
 
 ## Where we are
 
-Test split (109 frames), mask mAP50-95 in points, scored at the native frame. Rows 1–6 are the YOLO26m-seg line, each adding one change (Δ is against the row above; 3 seeds, row 5 five seeds). Rows 7–9 start from RF-DETR-Seg. Rows 1–5 use `fuse_eval.py --native`; rows 6–9 use pycocotools, which scores about 0.5 lower on the same masks (row 5 is 18.94 on that scorer, so the row 6 gain is against 18.94).
+Test split (109 frames), mask mAP50-95 in points, scored at the native frame. Rows 1–6 are the YOLO26m-seg line, each adding one change (Δ is against the row above; 3 seeds, row 5 five seeds). Rows 7–10 start from RF-DETR-Seg. Rows 1–5 use `fuse_eval.py --native`; rows 6–10 use pycocotools, which scores about 0.5 lower on the same masks (row 5 is 18.94 on that scorer, so the row 6 gain is against 18.94).
 
 | # | Setup | Mask | Δ | Evidence |
 |---|---|---:|---:|---|
@@ -18,17 +18,23 @@ Test split (109 frames), mask mAP50-95 in points, scored at the native frame. Ro
 | 6 | + second-stage mask refiner on the same boxes | 23.62 ± 0.39 | +4.7 | [exp 15](RESULTS.md#mask-refiner-experiment-15) |
 | 7 | RF-DETR-Seg Medium at 1248², no refiner (best single detector) | 24.17 ± 0.25 | – | [exp 14, 17](RESULTS.md#rf-detr-scale-model-size-vs-input-resolution-experiment-17) |
 | 8 | + refiner | 25.81 ± 0.64 | +1.6 | exp 17 |
-| 9 | + fused RF-DETR 1248² and 1008² boxes (6 passes, **chosen on valid**) | **26.85** | +1.0 | exp 17 |
+| 8b | + refiner gated per class on valid (gantry signs keep RF-DETR's masks) | 26.23 ± 0.51 | +0.4 | [exp 19](RESULTS.md#follow-up-a-class-gated-refiner) |
+| 8c | + refiner that also sees RF-DETR's mask (no gate needed) | 26.46 ± 0.50 | +0.2 | [exp 22](RESULTS.md#a-refiner-that-sees-the-detector-mask) |
+| 9 | Box fusion of six RF-DETR models (1248², 1008²) + refiner (**chosen on valid**) | 26.85 | – | exp 17 |
+| 9b | + fused detector masks, refiner on the classes chosen on valid | 27.29 | +0.4 | [exp 21](RESULTS.md#class-gate-inside-box-fusion) |
+| 10 | + refiner that sees the fused mask (**best**) | **27.66** | +0.4 | [exp 22](RESULTS.md#a-refiner-that-sees-the-detector-mask) |
 
-The best test number, 27.53, comes from adding the YOLO ensemble (20 passes); it was not the combination selected on the validation split. The cheapest strong pipeline is RF-DETR + YOLO26m + refiner: 26.0 at about 63 ms per frame ([exp 16](RESULTS.md#cross-framework-box-fusion-experiment-16)).
+Row 9's 26.85 was chosen on valid among box-fusion combinations (one with the YOLO ensemble gave 27.53 on test but was not selected); rows 9b–10 keep those boxes. The cheapest strong pipeline is RF-DETR + YOLO26m + refiner: 26.0 at about 63 ms per frame ([exp 16](RESULTS.md#cross-framework-box-fusion-experiment-16)).
 
 ### What the evidence supports
 
 1. **Mask resolution sets the score.** Native width, a finer mask grid, a stride-2 head and full-resolution targets add about 15 points; perfect masks on the same detections would score about 59. Box mAP is not the limit.
 2. **A 1.9 M-parameter refiner on box crops is the largest single gain since the head:** +4.7 on every YOLO seed, +2.9 on RF-DETR.
-3. **Intensity matters for one class.** Once the mask head is fixed, the overall gain from intensity is not significant (+0.6 / +0.8); for `fence_pole` it is +1.6 to +1.8 on unseen routes ([exp 10–11](RESULTS.md#route-grouped-cross-validation-experiment-10)).
-4. **Unseen routes are the largest open gap.** Across held-out routes every arm scores about 10–11, against 16–19 on the released split.
-5. **Larger models do not help; higher input resolution does.** YOLO26-l/x and RF-DETR XLarge match their smaller siblings; RF-DETR Medium at 1248² gains +1.9.
+3. **Intensity matters for fence poles and for the refiner.** Once the mask head is fixed, intensity's overall gain on detector masks is not significant (+0.6 / +0.8 YOLO26, +0.3 RF-DETR). On `fence_pole` it adds +1.6 to +3.9 on unseen routes. A refiner that sees only range loses 3.2 to 3.8 points out of fold, mostly on light poles ([exp 10–11](RESULTS.md#route-grouped-cross-validation-experiment-10), [exp 19](RESULTS.md#route-grouped-cross-validation-of-rf-detr--refiner-experiment-19)).
+4. **Unseen routes are the largest open gap.** On held-out routes, YOLO26 arms score about 10–11 (16–19 on the released split), and RF-DETR + refiner scores 16.35 (25.81). The ranking holds: RF-DETR + refiner leads YOLO26 + refiner by +1.5 [+0.9, +2.0] out of fold, but the refiner's gain on RF-DETR shrinks to +0.9 ([exp 19](RESULTS.md#route-grouped-cross-validation-of-rf-detr--refiner-experiment-19)).
+5. **Larger models do not help; higher input resolution does, up to a point.** YOLO26-l/x and RF-DETR XLarge match their smaller siblings; RF-DETR Medium at 1248² gains +1.9, at 1488² another +0.7 for twice the latency.
+6. **The head fix is general across heads but not across image geometries.** It lifts RTMDet-Ins from 4.5 to 12.5, but on TTPLA power lines (576-row frames) the recipe is 0.7 lower than the stock head ([exp 22](RESULTS.md#a-second-dataset-ttpla)).
+7. **Poles are located well once found.** Matched poles are within a median 6–7 cm in the horizontal plane; what remains is detection (F1 0.73 at 1 m) ([3D evaluation](RESULTS.md#3d-evaluation-points-and-pole-positions)).
 
 ## Documentation map
 
@@ -36,10 +42,11 @@ The best test number, 27.53, comes from adding the YOLO ensemble (20 passes); it
 |---|---|
 | [README.md](README.md) | This page: status, files, how to reproduce |
 | [RESULTS.md](RESULTS.md) | Experiment table with headlines, then one section per experiment, in order |
-| [ROADMAP.md](ROADMAP.md) | Done and open work toward a paper, research backlog, known issues |
+| [ROADMAP.md](ROADMAP.md) | The model paper: claims, done and open work by priority, venue fit, known issues |
 | [docs/README.md](docs/README.md) | Index of the plans, literature reviews, research notes and the 640-px analysis |
 | [experiments/](experiments/) | The job list of each experiment; `experiments/score.sh` holds every scoring command |
-| [results/](results/) | Every reported table (`.md`) with its numbers (`.json`), in subfolders: `ladder_640/` (exp 01), `resolution_dice/` (02–05), `diagnostics/`, `mask_head/` (06–09), `route_cv/` (10–11), `baselines/` (12–14), `refiner/` (15), `box_fusion/` (16–17) |
+| [results/](results/) | Every reported table (`.md`) with its numbers (`.json`), in subfolders: `ladder_640/` (exp 01), `resolution_dice/` (02–05), `diagnostics/`, `mask_head/` (06–09), `route_cv/` (10–11), `baselines/` (12–14), `refiner/` (15, 21–22), `box_fusion/` (16–17, 21–22), `metrics/` and `ivcnz/` (20–21), `ttpla/` (22); figures in [figures/](figures/) |
+| [release/](release/) | Model card and the script that packs checkpoints, card and `results/` for an archive (nothing is uploaded) |
 
 The recipe of the best single model:
 
@@ -55,6 +62,8 @@ The code is split into shared modules (data, models, losses, scoring) and thin c
 |---|---|---|
 | Data | `build_fusion_data.py` | Build the packed 8-bit datasets `III, RRR, IRI, IRG` under `fusion/data/` (constants in `data/encoding.json`) |
 | | `build_cv_splits.py` | Route-grouped cross-validation folds (5 folds, whole routes held out) as symlinked datasets under `fusion/data/cv/` |
+| | `build_oof_splits.py` | Five random folds of the released training frames (`fusion/data/oof/`), for out-of-fold RF-DETR masks to train the mask-input refiner |
+| | `build_ttpla.py` | TTPLA (power lines and towers, Apache-2.0) converted to 1024×576 YOLO-seg under `fusion/data/TTPLA/` |
 | Models | `dual_stream.py` | Two-stream mid-fusion model (`DualStreamSegModel`) and trainer; optional gradient checkpointing of the aux stream |
 | | `p2_seg.py` | Shared stride-2 prototype machinery: `P2SegModel` (builds the head's stride-2 prototype module, captures P2), `ProtoP2` (YOLO11), `StrideAwareSegValidator`, `P2SegTrainer` |
 | | `p2_seg26.py` | `Proto26P2`: the same stride-2 prototypes for the YOLO26 `Segment26` head |
@@ -71,14 +80,26 @@ The code is split into shared modules (data, models, losses, scoring) and thin c
 | | `coco_native.py` | Shared COCO tools: native-resolution ground truth as RLE (identical to `fuse_eval`'s), pycocotools segm mAP at maxDets 300. Used by `check_native_coco.py` and `mmdet/` |
 | | `compare_baselines.py` | MMDetection and RF-DETR baselines vs YOLO cells and ablations on pycocotools, plus params and batch-1 latency → `results/baselines_ablations.*` |
 | | `refine_eval.py` | Same detections scored with the detector's masks and with refined masks (YOLO runs, ensembles, or another framework's boxes); `--fuse` merges several detectors' boxes (WBF) before refining → `results/refiner_*.*`, `results/fusion_*.*` |
-| | `cv_eval.py` | Out-of-fold scoring of CV runs: pools the 5 folds (all 1,088 frames), per-fold and per-class tables, paired bootstrap → `results/route_cv_<model>.*` |
+| | `cv_eval.py` | Out-of-fold scoring of CV runs: pools the 5 folds (all 1,088 frames), per-fold and per-class tables, paired bootstrap → `results/route_cv/route_cv_<model>.*` |
+| | `cv_coco_eval.py` | The same on pycocotools for RF-DETR-Seg and YOLO26, with and without the fold refiners (experiment 19) → `results/route_cv/route_cv_rfdetr.*` |
+| | `gate_eval.py` | Class-gated refiner on RF-DETR detections: per class, refined or own masks as chosen on valid → `results/refiner/refiner_gate_r1248.*` |
+| | `detgate_eval.py` | Per-detection refiner gates (logistic, gradient-boosted trees) against the class gate → `results/refiner/refiner_detgate_r1248.*` |
+| | `fusion_gate_eval.py` | Box fusion of six RF-DETR models with their masks, then the class-gated or mask-input refiner → `results/box_fusion/fusion_gate_q3_rf3*.*` |
+| | `eval_3d.py` | Point-level mask AP and per-pole localisation from the range frames → `results/metrics/eval_3d.*` |
+| | `ttpla_eval.py` | TTPLA: stock head vs the recipe under several scorers → `results/ttpla/ttpla.*` |
+| | `route_diagnostics.py` | Route-shift diagnosis: input statistics per route, recall per fold and class → `results/diagnostics/route_shift.*` |
+| | `metrics_eval.py` | The main pipelines under mAP50-95, mAP50, loose IoU (0.25:0.50) and 1-px-tolerant AP, and the 1-px label-noise ceiling → `results/metrics/metrics.*` |
+| | `ivcnz_rescore.py` | The IVCNZ 2026 baselines (m variants retrained, experiment 20) on the Ultralytics grid, native and pycocotools → `results/ivcnz/ivcnz_native.*` |
+| | `cost_eval.py` | Parameters, GFLOPs, latency, training time and memory of the main pipelines → `results/baselines/cost.*` |
+| | `label_audit.py` | Label audit aid: confident out-of-fold detections that disagree with the labels, per route, and review sheets → `results/diagnostics/label_audit*` |
+| | `figures.py` | Figures for the paper from the result files → `fusion/figures/` |
 | | `check_native_coco.py` | Cross-check of the native metric against pycocotools on the same masks → `results/native_coco_check.*` |
 | Baselines | `mmdet/` | MMDetection baselines in their own environment (`.venv-mmdet`): `export_coco.py` (COCO JSON with native RLE ground truth), `configs/` (PointRend, RTMDet-Ins-m, Mask2Former, shared `_base_iri.py`), `train.py`, `eval_native.py` |
 | | `rfdetr/train.py` | RF-DETR-Seg in its own environment (`.venv-rfdetr`): COCO dataset view over the packed images, training (stock square resize, optionally at a higher `--resolution`, or aspect-preserving), native scoring → `runs_rfdetr/<run>/eval_native.json` |
 | | `maskdino/train.py` | Mask DINO R50 in its own environment (`.venv-maskdino`, official code in the git-ignored `third_party/`): native frames with flip, model selection on valid with the shared scorer, native scoring → `runs_maskdino/<run>/eval_native.json` |
 | Orchestration | `run_queue.py` | Runs an experiment's jobs, one per GPU, waiting for warm-start dependencies |
 | | `experiments/jobs.py` | `Job` and the helpers that build the exact training command lines |
-| | `experiments/NN_*.py` | One job list per experiment (01–15, 17 and 18; experiment 16 is scoring only), each docstring pointing to its README section |
+| | `experiments/NN_*.py` | One job list per experiment (01–15 and 17–22, with reruns in `22b`; experiment 16 is scoring only), each docstring pointing to its README section |
 | | `experiments/score.sh` | Every scoring command behind every file in `results/` |
 | Legacy | `run_stage1.sh`, `run_stage2.sh` | The original 640-px sweeps (same commands as `experiments/01`) |
 | Env | `env.sh` | Interpreter selection (see below) |
@@ -92,10 +113,14 @@ A run directory is `runs/<model>_<arm>_<imgsz>_s<seed>`. The arm is the layout p
 |---|---|---|
 | `-mr<k>` | `mask_ratio=k` (absent = 4) | `--mask-ratio k` |
 | `-dice<w>` | Dice term at weight w | `--dice w` |
-| `-p2` / `-s2` | stride-2 prototype head with / without the P2 lateral | `--proto p2` / `s2` |
+| `-p2` / `-s2` / `-p1` | stride-2 prototype head with / without the P2 lateral; `p1` adds a stride-1 stage | `--proto p2` / `s2` / `p1` |
+| `-w<n>` | stride-2 stage width (absent = 128) | `--proto-width n` |
+| `-nm<n>` | number of prototypes (absent = 32) | `--nm n` |
 | `-bc` | box-cropped mask loss | `--box-crop` |
-| `-bf16` | bf16 autocast (two-stream runs) | `--bf16` |
+| `-g<n>` | box-crop grid (absent = 48) | `--box-crop-grid n` |
+| `-fo<k>` | training frames with a fence pole repeated k times | `--fence-oversample k` |
 | `-cv<k>` | route-grouped CV fold k (`build_cv_splits.py`) | `--cv-fold k` |
+| `-bf16` | bf16 autocast | `--bf16` |
 
 For example, `yolo11m-seg_IRI-mr1-p2-bc_1024_s0` is early fusion at 1024 px with full-resolution targets, the p2 head and the box-cropped loss, seed 0. Two-stream arms are `MIDIR` / `MIDRR`, e.g. `MIDIR-mr2-bf16`.
 
@@ -107,6 +132,7 @@ For example, `yolo11m-seg_IRI-mr1-p2-bc_1024_s0` is early fusion at 1024 px with
 python3 -m venv .venv
 .venv/bin/pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cu128
 .venv/bin/pip install -r requirements.txt
+.venv/bin/pip install scikit-learn==1.9.1     # detgate_eval.py only
 source fusion/env.sh                       # sets PY; WANDB_MODE=disabled
 $PY fusion/build_fusion_data.py            # packed datasets (deterministic; encoding.json reproduced byte-for-byte)
 ```
@@ -172,6 +198,8 @@ python fusion/run_queue.py fusion/experiments/15_mask_refiner.py --gpus 0   # se
 # experiment 16 (box fusion before the refiner) has no training: score.sh section 16
 python fusion/run_queue.py fusion/experiments/17_rfdetr_scale.py            # RF-DETR-Seg XLarge 1008 and Medium 1248
 python fusion/run_queue.py fusion/experiments/18_maskdino.py                # Mask DINO R50, 3 seeds
+python fusion/run_queue.py fusion/experiments/19_route_cv_rfdetr.py         # route CV: RF-DETR 1248 + refiner, IRI and RRR
+python fusion/run_queue.py fusion/experiments/20_ivcnz_rescore.py           # IVCNZ m baselines, retrained for native scoring
 bash fusion/experiments/score.sh                                            # all tables (or: score.sh 07)
 python fusion/run_queue.py fusion/experiments/07_box_crop_yolo11.py --list  # print a job list
 ```

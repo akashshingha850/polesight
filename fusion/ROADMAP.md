@@ -1,85 +1,115 @@
-# Roadmap: from current results to a paper
+# Roadmap: the model paper
 
-Status of the PoleSight fusion and mask-head work, what a paper still needs, and the remaining research ideas. The current status and how to reproduce it are in [README.md](README.md); every result is in [RESULTS.md](RESULTS.md); the literature behind the plan is indexed in [docs/README.md](docs/README.md).
+What the paper on the model side of PoleSight needs, what is done and what is left. The current status and how to reproduce it are in [README.md](README.md); every result is in [RESULTS.md](RESULTS.md); the literature is indexed in [docs/README.md](docs/README.md).
 
-**Current best on the released split** (RESULTS.md "Five seeds, fusion at the best recipe", 5 seeds; across held-out routes all arms score ≈ 10–11, RESULTS.md "Route-grouped cross-validation"):
-- yolo26m-seg, early fusion `IRI`, 1024 px, stride-2 P2 prototype head, full-resolution mask targets with the box-cropped loss: **19.43 ± 0.31 native mask mAP50-95** (5 seeds; 19.46 on 3).
-- yolo11m-seg with the same recipe: 18.88 ± 0.44 (5 seeds).
-- With the second-stage refiner and RF-DETR-Seg box fusion the best pipeline reaches 26.85 test mask (pycocotools; chosen on valid), single RF-DETR 1248² 24.17 ± 0.25 (RESULTS.md "RF-DETR scale").
-- The stock head scores 16.6 on both families, and the 640-px range-only baseline scores 3.9 / 4.5.
+**Scope.** This paper follows the IVCNZ 2026 paper (PoleSight dataset, RangeGen, 15 YOLO baselines at 640 px under Ultralytics scoring; best mask 11.93) and is about the models only: how to score thin-object masks, why masks are the bottleneck, how to fix them, and how the result holds on unseen routes. The RangeGen extension (label-propagation accuracy, annotation cost, generated viewpoints) is a separate paper by a co-author and is out of scope here. Cite the IVCNZ paper; reuse its dataset description only in short form.
 
-## What is already solid
+**Format.** Undecided: a conference paper (short or long) or a journal paper. The claims below are ordered so that a short paper can stop after claim 3; the priority list says which open items each format needs.
 
-- [x] **Measurement finding.** Ultralytics' default mask scoring (imgsz/4 grid) overstates thin-object mask quality about 2× and mis-ranks settings. The native-resolution scorer was cross-checked against pycocotools on the same masks (step 1).
-- [x] **Oracle decomposition of the mask error.** Crop, grid, prototype basis and coefficients. It motivates the method instead of trial and error.
-- [x] **Method.** A stride-2 P2 prototype head plus a box-cropped full-resolution mask loss: +2.9 native mask on two families, with paired intervals that exclude 0.
-- [x] **Fusion study with matched controls.** R+R ensembles, an architecture- and budget-matched mid-fusion control, and bf16 to remove fp16 failures.
-- [x] **Reproducibility.** Pinned environment, one job list per experiment, `score.sh`, deterministic runs, documented deviations.
+## Current best (test split, 109 frames, mask mAP50-95)
 
-## Step 1: robustness of the headline (done; RESULTS.md "Five seeds, fusion at the best recipe")
+| Pipeline | Mask | Scorer |
+|---|---:|---|
+| IVCNZ recipe, m variants retrained (exp 20): YOLOv8m / YOLO11m / YOLO26m, range, 640 px | 3.85 / 3.65 / 3.80 | pycocotools (the IVCNZ grid reports 10.55 / 10.70 / 9.30) |
+| YOLO26m-seg, `IRI`, 1024 px, stride-2 P2 head, box-cropped loss (best single YOLO, 5 seeds) | 19.43 ± 0.31 | native (18.94 pycocotools) |
+| + crop refiner | 23.62 ± 0.39 | pycocotools |
+| RF-DETR-Seg Medium 1248² | 24.17 ± 0.25 | pycocotools |
+| + class-gated refiner | 26.23 ± 0.51 | pycocotools |
+| + mask-input refiner (sees the detector mask; best single detector, exp 22) | 26.46 ± 0.50 | pycocotools |
+| Box fusion of six RF-DETR models (1248², 1008²) + class-gated refiner (exp 21) | 27.29 | pycocotools |
+| Box fusion + mask-input refiner (exp 22) | **27.66** | pycocotools |
+| Unseen routes, RF-DETR + class-gated refiner (route CV, 1,088 frames; seeds 0 / 1) | 16.87 / 16.73 | pycocotools |
 
-- [x] Native metric vs pycocotools on the same masks (`check_native_coco.py` → `results/mask_head/native_coco_check.md`).
-- [x] Intensity contribution at the best recipe (experiment 09). IRI − RRR = +0.56 [−0.43, +1.54] (yolo11) / +0.80 [−0.46, +2.02] (yolo26): **not significant overall**, but fence_pole +2.6 / +3.7. Fusion becomes a per-class claim.
-- [x] 5 seeds for the headline cells (experiment 09). Best − stock = +2.16 [+1.08, +3.34] (yolo11) / +2.74 [+1.71, +3.43] (yolo26); best cells 18.88 ± 0.44 / 19.43 ± 0.31.
-- [x] RESULTS.md section and this file updated with the results.
+## Claims and their status
 
-## Step 2: generalisation within PoleSight (2–3 days)
+| # | Claim | Evidence | Status |
+|---|---|---|---|
+| 1 | **Score thin-object masks at the native frame.** Ultralytics' default grid overstates mask quality about 2× and mis-ranks settings; the native scorer agrees with pycocotools | exp 02, `check_native_coco.py` | Done, including the IVCNZ table at the native frame (exp 20) |
+| 2 | **Mask resolution, not detection, sets the score.** Oracles: perfect masks on the same detections score ≈ 59; stride 2 vs 4 grid 47 vs 15 | exp 02, step 1 diagnostics | Done; figure `figures/oracles` |
+| 3 | **Method: a stride-2 P2 prototype head with a box-cropped full-resolution loss (+2.2 to +2.9, two families), and a crop refiner (+4.7 YOLO, +1.6 to +2.9 RF-DETR), gated per class on valid** | exp 06–09, 15, 17, 19, 21–22 | Done, with head ablations part 2 and the mask-input refiner (exp 22), which makes the class gate unnecessary |
+| 4 | **Intensity helps fence poles and the refiner, not detection overall** | exp 09–11, 19 | Done |
+| 5 | **Baselines: the method against other segmenters at the same scorer**, with cost | exp 12–14, 17, 18 | Done, with `results/baselines/cost.md` (exp 20) |
+| 6 | **Generalisation: route-grouped CV** keeps the ranking, but unseen routes lose ≈ 9 points; vt7 and fence poles are detection misses | exp 10–11, 19, 21 | Done for seeds 0–1 (RF-DETR and YOLO). Missing: vt7 label audit (P1). Fence oversampling does not help (exp 22) |
+| 7 | **Metrics beyond COCO mAP50-95** for few-pixel-wide objects (tolerant IoU, loose IoU, label-noise ceiling) | exp 20–21, `metrics_eval.py`, `eval_3d.py` | Done: 1-px shifted ground truth scores 27.3; 3D point-mask AP and pole localisation (median 6–7 cm) |
+| 8 | **Scope of the fix**: the head transfers to RTMDet-Ins (4.5 → 12.5) but the recipe does not help on TTPLA (576-row frames, −0.7) | exp 22 | Done; state as a limit: the fix is for very short frames |
 
-- [x] **Route-level cross-validation** (experiment 10, RESULTS.md "Route-grouped cross-validation"). yolo26m-seg, 5 folds, 1 seed. Out of fold: native mask ≈ 10–11 (vs 16–19 on the released split). Seed 0 only: mask-head gain +0.35 (IRI, n.s.) / +0.61 (RRR); see the 2-seed result below. Intensity helps **fence_pole +1.2 to +1.9 on every fold with fence poles**, resolving the vt7 confound as a class effect.
-- [x] Second seed for the route CV (experiment 11). Pooled scores agree within 0.36 across seeds, while per-fold scores differ by up to 3.4. With 2 seeds: mask-head gain **+0.61 [+0.35, +0.95] (IRI) / +0.74 [+0.47, +1.06] (RRR)**, fence-pole intensity gain +1.6 / +1.8, best cross-route model IRI best recipe 11.28 (stock RRR 10.17).
-- [ ] Route-shift remedies, now the main open problem: more varied training routes, photometric and range augmentation, and per-route normalisation of intensity.
-- [ ] Per-class and per-route breakdown of the best recipe, with a failure analysis (fence poles are still ≈ 8–9 native mask).
+## Done
 
-## Step 3: baselines, ablations, cost (experiment 12 done; RESULTS.md "Baselines and ablations")
+- [x] **Native scoring** and its cross-check against pycocotools (exp 02, `check_native_coco.py`).
+- [x] **Resolution and mask grid** (exp 02): 640 → 1024 px with `mask_ratio` 2: 3.9 → 14.7 native.
+- [x] **Oracle decomposition** of the mask error: crop, grid, prototype basis, coefficients (step 1 diagnostics).
+- [x] **Fusion of intensity and range** with matched controls (exp 01, 03–05, 09): early fusion `IRI` is the best level; at the best recipe IRI − RRR is +0.6 / +0.8 (n.s.), fence_pole +2.6 / +3.7. Mid fusion, Dice and `IRG` tried and dropped.
+- [x] **Mask head** (exp 06–09): stride-2 P2 head and box-cropped loss, YOLO11 and YOLO26, 5 seeds; best − stock +2.16 [+1.08, +3.34] / +2.74 [+1.71, +3.43].
+- [x] **Head ablations, part 1** (exp 12): stride-2 width 64 / 256 n.s.; box-crop grid 24 −0.79. Defaults kept.
+- [x] **Baselines** (exp 12–14, 18): Mask R-CNN + PointRend 13.30, RTMDet-Ins-m 4.49, Mask2Former 14.68, Mask DINO 16.11, RF-DETR-Seg 1008² 22.23, 1248² 24.17; larger YOLO26 and RF-DETR XLarge do not help.
+- [x] **Cost, part 1**: parameters and batch-1 latency (`results/baselines/baselines_ablations.md`).
+- [x] **Refiner** (exp 15, 17): +4.7 on every YOLO seed, +1.6 on RF-DETR 1248²; box cap of 100 cuts its time by 2/3.
+- [x] **Box fusion** across frameworks (exp 16–17): 26.85 chosen on valid; RF-DETR + YOLO26m + refiner 26.0 at ≈ 63 ms.
+- [x] **Class-gated refiner** (exp 19): 26.23 ± 0.51 released split, 16.87 out of fold (+0.52 [+0.28, +0.74] over refining all classes).
+- [x] **Route-grouped CV** (exp 10–11, 19): YOLO26 ≈ 10–11 (2 seeds), RF-DETR + refiner 16.35, +1.50 [+0.94, +1.99] over YOLO26 + refiner; range-only refiner −3.8 (light poles −6.7).
+- [x] **Route-shift diagnosis** (exp 19, `route_diagnostics.py`): vt7 box AP 11 vs 36–40 elsewhere; fence-pole recall 0.16 / 0.19 on Hava_E18 / vt7; input statistics do not explain it.
+- [x] **Route CV, second seed** (exp 21): repeats seed 0; RF-DETR + refiner +1.43 [+0.88, +2.03] over YOLO26 + refiner.
+- [x] **Head ablations, part 2** (exp 22): stride 1 +0.02, no P2 lateral −0.49, 16 / 64 prototypes −0.30 / +0.01, stock full-resolution loss level with the box crop (it saves memory, not accuracy). Defaults kept.
+- [x] **The head on RTMDet-Ins** (exp 22, `mmdet/s2_head.py`): 4.49 → 12.52 ± 0.73 at the same box score.
+- [x] **Refiner follow-ups** (exp 21–22): a per-detection gate ties the class gate; the class gate inside box fusion gives 27.29; a refiner with the detector mask as input (trained on out-of-fold RF-DETR masks) gives 26.46 single model and **27.66** in box fusion.
+- [x] **Fence-pole oversampling** (exp 22): lowers fence poles −1.38 (every seed). Negative.
+- [x] **3D evaluation** (exp 21, `eval_3d.py`): point-mask AP 35.1 for the best pipeline; matched poles within a median 6–7 cm; F1 at 1 m 0.73.
+- [x] **TTPLA** (exp 22, `build_ttpla.py`, `ttpla_eval.py`): stock head 36.15, recipe 35.42 (−0.74; cables −1.8).
+- [x] **RF-DETR 1488²** (exp 22): +0.7 at seed 0 for 2× latency; 1248² stays.
+- [x] **Reproducibility**: pinned environments, one job list per experiment, `experiments/score.sh`, 3–5 seeds, paired bootstrap.
 
-- [x] **Other instance segmenters at native scoring** (experiment 12, pycocotools on shared native RLE ground truth). Mask R-CNN + PointRend 13.30 ± 0.54 and RTMDet-Ins-m 4.49 ± 0.26 (its stride-8 prototypes miss thin shafts; box 30.2), against YOLO26 best recipe 18.94 ± 0.31.
-- [x] Mask2Former / RF-DETR-Seg on the same scorer (experiment 14; Mask DINO not run).
-- [ ] Optional: RTMDet-Ins with a stride-2 mask branch, to show the head transfers beyond YOLO.
-- [x] **Head ablations, part 1** (experiment 12, yolo26, 3 seeds): stride-2 width 64 / 256 = −0.52 / −0.19 (n.s.); box-crop grid 24 = −0.79 (p = 0.02); grid 96 does not fit 48 GB. Defaults (128, 48) kept.
-- [ ] Head ablations, part 2: stride 2 vs 1; P2 lateral source; number of prototypes; mask_ratio 1 vs 2 without the box-cropped loss (07 already has the mr2 control).
-- [x] **Cost table, part 1:** parameters and batch-1 end-to-end latency (`results/baselines/baselines_ablations.md`): YOLO26 best 23.9 M / 6.5 ms vs stock 23.5 M / 6.2 ms; PointRend 55.9 M / 14.7 ms; RTMDet-Ins-m 27.5 M / 15.6 ms.
-- [ ] Cost table, part 2: GFLOPs (stock 112.9 vs p2 153.6 for yolo11 at 1024×160), training memory and time.
-- [ ] **Metric section:** tolerant (1-px) AP, AP@[.25:.5], skeleton-F1, width-binned AP and the label-noise ceiling next to COCO mAP50-95. Most modes already exist in `fuse_eval.py`; skeleton-F1 and width bins do not.
+## Left
 
-## Best model on the unchanged dataset (experiments 13–14, RESULTS.md "Model screen")
+### P1: needed for any version (short conference paper upward)
 
-- [x] Larger YOLO26 at the best recipe: `yolo26l-seg` 18.70, `yolo26x-seg` (batch 8) 18.44 vs `yolo26m-seg` 19.18 (seed 0). No gain; no more seeds.
-- [x] Non-YOLO screen: Mask2Former R50 14.68 ± 0.33 (3 seeds); RF-DETR-Seg Medium 8.34 at its stock 432² (1.88 with an aspect-preserving resize).
-- [x] RF-DETR-Seg Medium at 1008²: **22.23 ± 0.43 mask / 38.5 ± 0.9 box** (3 seeds), the best single model.
-- [x] Test-time: flip TTA +0.72 on every seed; ensembles up to 21.91 (5 m seeds + l + x, with flips, 14 passes) vs 18.94 single.
-- [x] Second-stage crop refiner (experiment 15): a 1.9 M U-Net on upsampled box crops, trained on jittered GT boxes (no out-of-fold runs). Test: YOLO26m 18.94 → **23.62 ± 0.39** (+4.68, every seed); best ensemble 21.91 → **25.58**.
-- [x] Refiner on RF-DETR-Seg 1008² boxes: 22.23 → 25.12 ± 0.26 (3 seeds).
-- [x] Cross-framework box fusion before the refiner (experiment 16): 3 RF-DETR seeds + YOLO ensemble → **26.83** test (27.64 valid); RF-DETR + one YOLO26m → 26.06 at 2 passes.
-- [x] Refiner box cap (`--max-det 100`, chosen on valid): refiner ≈ 18 ms instead of 35–55 at ≤ 0.1 mask; RF-DETR + YOLO26m + refiner 26.0 at ≈ 63 ms.
-- [x] RF-DETR-Seg scale (experiment 17): XLarge at 1008 level with Medium (22.10); Medium at 1248 **24.17 ± 0.25** (3 seeds), 25.81 with the refiner; fused with 1008 seeds 26.85 test (28.01 valid).
-- [ ] Medium at an even higher resolution (e.g. 1488), only if the 1248 gain after the refiner (+0.7) justifies ≈ 2× more latency.
-- [ ] Refiner follow-ups: feed the detector's soft mask as an input (needs out-of-fold detector runs), refiner ensembles, route CV of the refiner.
+- [ ] **Agree the framing with co-authors**: the model paper reports that the IVCNZ mask numbers (Ultralytics grid) are about 2× too high on this data. State it as a finding about the standard protocol, with both numbers side by side.
+- [x] **IVCNZ table on the native scorer** (exp 20, `ivcnz_rescore.py`): the m variants retrained with the IVCNZ wrapper reproduce its grid numbers within −0.6 to +0.8; at the native frame they score **2.6–3.9 (pycocotools)**, the grid overstating them 2.1–3.3×. At the native frame YOLO26 is no longer the weakest segmenter (best on intensity, level on range); range still beats intensity.
+- [x] **Metric section** (exp 20, `metrics_eval.py`): mAP50, loose IoU and 1-px-tolerant AP for the main rows, and the label-noise ceiling: **ground truth moved 1 px scores 27.3 mAP50-95**, the level of the best pipeline (26.85). Skeleton-F1 and width-binned AP not added (YAGNI).
+- [ ] **vt7 label audit.** Aid done (exp 20, `label_audit.py`): 26 review sheets of vt7 with labels and confident disagreeing detections; vt7 does not stand out by confident unlabeled detections, its problem is missed labelled poles (fence recall 0.40, gantry 0.17 even on the released split). **Open: a person reviews the sheets.** Labels are shared with the dataset, so agree any fix with the co-author, release it as a dataset version, and re-score the affected rows.
+- [x] **Cost table, part 2** (exp 20, `cost_eval.py`): params, GFLOPs, latency, training time (and memory for YOLO) of the main pipeline components.
+- [x] **Figures** (`figures.py` → `figures/`): scoring (grid vs native), oracles, metrics with the label-noise line, route CV per fold, qualitative masks. Layout is draft quality; restyle for the venue's template.
+- [x] **Per-class failure analysis** on the released split (`route_diagnostics.py`): fence recall 0.46, and 70 of 95 test fence poles are vt7's (recall 0.40 there vs 0.64 elsewhere); vt7 gantry recall 0.17.
+- [ ] **Pick the venue.** Outline drafted: [docs/paper_outline.md](docs/paper_outline.md) (sections mapped to evidence, short vs long cuts).
 
-## Step 4: external validity (1–2 weeks)
+### P2: for a long conference or journal paper
 
-- [ ] **A second dataset** with thin instances. Preferably LiDAR range or intensity images (pole / sign instances); otherwise a 2D thin-object set (e.g. TTPLA power lines) to show the head is not PoleSight-specific.
-- [ ] Optional, strong for a remote-sensing venue: **3D evaluation.** Back-project the predicted masks to the point cloud and report per-pole 3D precision, recall and F1, with and without range-consistency cleanup.
+- [x] **Second seed of the RF-DETR route CV** (exp 21).
+- [x] **Head ablations, part 2** (exp 22).
+- [x] **The head beyond YOLO**: RTMDet-Ins with stride-2 prototypes (exp 22).
+- [x] **Refiner follow-ups**: per-detection gate, gating inside box fusion, the detector mask as refiner input (exp 21–22).
+- [x] **Route-shift remedy without new data**: fence-pole oversampling (exp 22), negative. Data-side remedies (more routes) depend on the co-author's RangeGen work.
+- [ ] **Release.** Model card and packing script ready ([release/MODEL_CARD.md](release/MODEL_CARD.md), `release/pack.py` → `release/out/`). The card covers the mask-input refiner (27.66 pipeline); `pack.py` has built the 991 MB package in `release/out/` (git-ignored, with SHA256SUMS). Open: the upload (e.g. Zenodo), which is the authors' step.
 
-## Writing and release
+### P3: only for a top journal (ISPRS, TGRS, RA-L) or a main CV venue
 
-- [ ] Figures: qualitative masks (stock vs best, native resolution), the oracle decomposition bar chart, resolution and mask-grid curves.
-- [ ] Release the best checkpoints with a model card, and archive `results/` (e.g. Zenodo) to match the dataset release.
-- [ ] Target venue: an applied journal or workshop now (Remote Sensing, Sensors). After steps 2–3: ISPRS Journal, IEEE TGRS/JSTARS or RA-L. A top CV venue needs step 4 and probably a stronger method.
+- [x] **A second dataset**: TTPLA (exp 22). The recipe does not transfer (−0.7). Open, if the venue needs a positive transfer: the stride-2 head with the stock full-resolution loss on TTPLA (the box crop's fixed 48×48 grid is coarse on long cable boxes; hypothesis), and the refiner on TTPLA. A LiDAR set would need range-image generation, which is the co-author's RangeGen work.
+- [x] **3D evaluation** (exp 21): point-mask AP, localisation AP, F1, median error. Planar positions use slant range (row angles per route are not released).
+- [x] RF-DETR Medium at 1488² (exp 22): not worth 2× latency.
 
-## Research backlog (method improvements, not needed for a first paper)
+### Venue fit
 
-Ordered by the [mask-head report](docs/mask_head/bottleneck_solutions_report.md) and the step-1 diagnostics. The remaining gap: prototype oracle ≈ 40 and GT-mask oracle ≈ 59, against 19.5 achieved.
+| Format | Needs | Rough remaining effort |
+|---|---|---|
+| Short conference (4–6 pages) | P1 | ≈ 1–2 weeks, little GPU time |
+| Long conference (8 pages) | P1 (P2 evidence is in) | ≈ 2 weeks of writing |
+| Applied journal (Remote Sensing, Sensors, IEEE Access, JSTARS) | P1 + release upload | ≈ 3–4 weeks |
+| ISPRS / TGRS / RA-L | P1 + release; TTPLA is a negative transfer, so a positive second-dataset result may be asked for | ≈ 1–2 months |
 
-- [ ] **`rect` training at 1024×128.** The mosaic canvas is mostly padding; this changes augmentation, so compare as its own arm.
-- [x] ~~Crop U-Net refiner~~: done without the YOLO soft mask input (experiment 15, +4.7). The soft-mask variant is in the best-model list.
-- [ ] **Fine-tuned SAM decoder with a high-resolution branch** (ELE-SAM style). Zero-shot SAM 2.1 halves the score (8.9 vs 16.6), so only a fine-tuned decoder is worth testing.
-- [ ] **YOLO26 semantic branch (D4).** Its targets are nearest-downsampled to stride 8, which erases shafts. Test max-pool targets, or turn the branch off.
-- [ ] Re-check crop padding on the sharper heads: it still costs ≈ 1 point at 1 px on the best recipe.
-- [ ] ~~Mid fusion on the best recipe~~: deprioritised. Step 1 showed no significant overall intensity gain at the best recipe, so a heavier fusion is unlikely to pay. Revisit only for fence poles.
-- [ ] Isotropic 2048×256 input, if memory allows with the box-cropped loss.
+## Research backlog (not needed for the paper)
 
-## Known issues to state in a paper
+The remaining gap: prototype oracle ≈ 40 and GT-mask oracle ≈ 59, against ≈ 27.7 achieved. Ordered by the [mask-head report](docs/mask_head/bottleneck_solutions_report.md).
 
-- fp16 AMP produces occasional NaN steps. One 640-px yolo26 `IRG` seed diverges deterministically. bf16 fixes the two-stream fine-tunes.
-- The yolo11 640-px ladder ran on a different GPU (RTX 4500 Ada) from everything else (RTX 6000 Ada).
-- Absolute mask mAP50-95 is low (≈ 19), because 1-px label noise alone costs ≈ 60–70 points on few-pixel-wide objects. Report the tolerant and loose-IoU metrics alongside it.
+- [ ] `rect` training at 1024×128 (the mosaic canvas is mostly padding).
+- [ ] Fine-tuned SAM decoder with a high-resolution branch (ELE-SAM style); zero-shot SAM 2.1 halves the score.
+- [ ] YOLO26 semantic branch: max-pool its stride-8 targets, or turn it off.
+- [ ] Crop padding on the sharper heads (≈ 1 point at 1 px).
+- [ ] Isotropic 2048×256 input, if memory allows.
+- [ ] ~~Mid fusion on the best recipe~~: deprioritised; intensity's overall gain is not significant at the best recipe.
+
+## Known issues to state in the paper
+
+- fp16 AMP produces occasional NaN steps; one 640-px yolo26 `IRG` seed diverges deterministically; bf16 fixes the two-stream fine-tunes.
+- The yolo11 640-px ladder ran on an RTX 4500 Ada, everything else on RTX 6000 Ada; the IVCNZ baselines ran on an RTX 2080 Ti.
+- Absolute mask mAP50-95 is low because 1-px label noise costs ≈ 60–70 points on few-pixel-wide objects; report the tolerant and loose-IoU metrics alongside.
+- Two scorers: native (`fuse_eval.py`, exp 01–11) and pycocotools (exp 12 on), ≈ 0.5 apart on the same masks. All reported scores are computed on GPU; CPU inference of the same checkpoints differs by up to ±0.5 per run.
+- On TTPLA the box-cropped loss runs out of memory at batch 16 on 48 GB (many long cables per frame); batch 8 keeps the optimiser steps.

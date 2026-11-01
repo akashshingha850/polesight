@@ -1,0 +1,613 @@
+{
+  "inputs": {
+    "Hava_E18": {
+      "frames": 300,
+      "no_return": 0.6785724131266276,
+      "intensity": 156.0,
+      "range": 141.0,
+      "mask_intensity": 151.0,
+      "mask_range": 173.0,
+      "fence_poles": 221,
+      "fence_intensity": 164.0,
+      "fence_range": 169.0
+    },
+    "Knuutilanranta": {
+      "frames": 59,
+      "no_return": 0.14184453931905455,
+      "intensity": 162.0,
+      "range": 107.0,
+      "mask_intensity": 181.0,
+      "mask_range": 119.0,
+      "fence_poles": 45,
+      "fence_intensity": 194.0,
+      "fence_range": 97.0
+    },
+    "alakylantie/University-tuira-isko": {
+      "frames": 217,
+      "no_return": 0.4594461115823913,
+      "intensity": 50.0,
+      "range": 132.0,
+      "mask_intensity": 35.0,
+      "mask_range": 161.0,
+      "fence_poles": 0,
+      "fence_intensity": null,
+      "fence_range": null
+    },
+    "alakylantie/isko-university": {
+      "frames": 41,
+      "no_return": 0.4420884295207698,
+      "intensity": 50.0,
+      "range": 128.0,
+      "mask_intensity": 40.0,
+      "mask_range": 115.0,
+      "fence_poles": 0,
+      "fence_intensity": null,
+      "fence_range": null
+    },
+    "vt22": {
+      "frames": 132,
+      "no_return": 0.4570707841352983,
+      "intensity": 112.0,
+      "range": 94.0,
+      "mask_intensity": 169.0,
+      "mask_range": 171.0,
+      "fence_poles": 0,
+      "fence_intensity": null,
+      "fence_range": null
+    },
+    "vt7": {
+      "frames": 207,
+      "no_return": 0.687283870678593,
+      "intensity": 147.0,
+      "range": 131.0,
+      "mask_intensity": 169.0,
+      "mask_range": 89.0,
+      "fence_poles": 695,
+      "fence_intensity": 173.0,
+      "fence_range": 91.0
+    },
+    "x200go": {
+      "frames": 132,
+      "no_return": 0.33667564392089844,
+      "intensity": 45.0,
+      "range": 112.0,
+      "mask_intensity": 38.0,
+      "mask_range": 135.0,
+      "fence_poles": 0,
+      "fence_intensity": null,
+      "fence_range": null
+    }
+  },
+  "recall": {
+    "0": {
+      "routes": [
+        "Hava_E18"
+      ],
+      "classes": {
+        "fence_pole": {
+          "n": 221,
+          "recall_any": 0.16289592760180996,
+          "recall_same": 0.16289592760180996,
+          "missed": 185,
+          "missed_median_hw_range": [
+            11.0,
+            5.0,
+            181.0
+          ]
+        },
+        "gantry_sign_pole": {
+          "n": 37,
+          "recall_any": 0.8378378378378378,
+          "recall_same": 0.7837837837837838,
+          "missed": 6,
+          "missed_median_hw_range": [
+            19.0,
+            52.5,
+            239.0
+          ]
+        },
+        "light_pole": {
+          "n": 488,
+          "recall_any": 0.9344262295081968,
+          "recall_same": 0.9262295081967213,
+          "missed": 32,
+          "missed_median_hw_range": [
+            19.5,
+            8.0,
+            219.25
+          ]
+        },
+        "traffic_pole": {
+          "n": 116,
+          "recall_any": 0.5172413793103449,
+          "recall_same": 0.5172413793103449,
+          "missed": 56,
+          "missed_median_hw_range": [
+            9.0,
+            10.0,
+            223.0
+          ]
+        }
+      }
+    },
+    "1": {
+      "routes": [
+        "vt7"
+      ],
+      "classes": {
+        "fence_pole": {
+          "n": 695,
+          "recall_any": 0.18992805755395684,
+          "recall_same": 0.1884892086330935,
+          "missed": 563,
+          "missed_median_hw_range": [
+            24.0,
+            6.0,
+            89.0
+          ]
+        },
+        "gantry_sign_pole": {
+          "n": 66,
+          "recall_any": 0.2878787878787879,
+          "recall_same": 0.2727272727272727,
+          "missed": 47,
+          "missed_median_hw_range": [
+            10.0,
+            24.0,
+            164.5
+          ]
+        },
+        "light_pole": {
+          "n": 398,
+          "recall_any": 0.5100502512562815,
+          "recall_same": 0.507537688442211,
+          "missed": 195,
+          "missed_median_hw_range": [
+            22.0,
+            5.0,
+            211.5
+          ]
+        },
+        "traffic_pole": {
+          "n": 154,
+          "recall_any": 0.11038961038961038,
+          "recall_same": 0.1038961038961039,
+          "missed": 137,
+          "missed_median_hw_range": [
+            9.0,
+            8.0,
+            199.0
+          ]
+        }
+      }
+    },
+    "2": {
+      "routes": [
+        "alakylantie/University-tuira-isko"
+      ],
+      "classes": {
+        "gantry_sign_pole": {
+          "n": 517,
+          "recall_any": 0.7195357833655706,
+          "recall_same": 0.6653771760154739,
+          "missed": 145,
+          "missed_median_hw_range": [
+            19.0,
+            36.0,
+            213.0
+          ]
+        },
+        "light_pole": {
+          "n": 975,
+          "recall_any": 0.7897435897435897,
+          "recall_same": 0.7805128205128206,
+          "missed": 205,
+          "missed_median_hw_range": [
+            21.0,
+            12.0,
+            217.0
+          ]
+        },
+        "traffic_pole": {
+          "n": 389,
+          "recall_any": 0.6349614395886889,
+          "recall_same": 0.6246786632390745,
+          "missed": 142,
+          "missed_median_hw_range": [
+            14.0,
+            8.5,
+            180.5
+          ]
+        }
+      }
+    },
+    "3": {
+      "routes": [
+        "x200go",
+        "alakylantie/isko-university"
+      ],
+      "classes": {
+        "gantry_sign_pole": {
+          "n": 93,
+          "recall_any": 0.8172043010752689,
+          "recall_same": 0.8172043010752689,
+          "missed": 17,
+          "missed_median_hw_range": [
+            21.0,
+            41.0,
+            185.0
+          ]
+        },
+        "light_pole": {
+          "n": 772,
+          "recall_any": 0.8238341968911918,
+          "recall_same": 0.7240932642487047,
+          "missed": 136,
+          "missed_median_hw_range": [
+            16.5,
+            6.0,
+            222.0
+          ]
+        },
+        "traffic_pole": {
+          "n": 453,
+          "recall_any": 0.5673289183222958,
+          "recall_same": 0.5584988962472406,
+          "missed": 196,
+          "missed_median_hw_range": [
+            12.0,
+            8.0,
+            190.0
+          ]
+        }
+      }
+    },
+    "4": {
+      "routes": [
+        "vt22",
+        "Knuutilanranta"
+      ],
+      "classes": {
+        "fence_pole": {
+          "n": 45,
+          "recall_any": 0.6444444444444445,
+          "recall_same": 0.6444444444444445,
+          "missed": 16,
+          "missed_median_hw_range": [
+            11.0,
+            5.0,
+            138.75
+          ]
+        },
+        "gantry_sign_pole": {
+          "n": 69,
+          "recall_any": 0.7971014492753623,
+          "recall_same": 0.7536231884057971,
+          "missed": 14,
+          "missed_median_hw_range": [
+            21.0,
+            63.5,
+            200.5
+          ]
+        },
+        "light_pole": {
+          "n": 506,
+          "recall_any": 0.8873517786561265,
+          "recall_same": 0.8814229249011858,
+          "missed": 57,
+          "missed_median_hw_range": [
+            26.0,
+            13.0,
+            189.0
+          ]
+        },
+        "traffic_pole": {
+          "n": 125,
+          "recall_any": 0.424,
+          "recall_same": 0.368,
+          "missed": 72,
+          "missed_median_hw_range": [
+            16.0,
+            10.0,
+            162.0
+          ]
+        }
+      }
+    }
+  },
+  "released_recall": {
+    "all": {
+      "fence_pole": {
+        "n": 95,
+        "recall_any": 0.4631578947368421,
+        "recall_same": 0.4631578947368421,
+        "missed": 51,
+        "missed_median_hw_range": [
+          15.0,
+          6.0,
+          112.0
+        ]
+      },
+      "gantry_sign_pole": {
+        "n": 78,
+        "recall_any": 0.7307692307692307,
+        "recall_same": 0.6794871794871795,
+        "missed": 21,
+        "missed_median_hw_range": [
+          24.0,
+          62.0,
+          205.0
+        ]
+      },
+      "light_pole": {
+        "n": 314,
+        "recall_any": 0.8694267515923567,
+        "recall_same": 0.8630573248407644,
+        "missed": 41,
+        "missed_median_hw_range": [
+          21.0,
+          10.0,
+          188.0
+        ]
+      },
+      "traffic_pole": {
+        "n": 124,
+        "recall_any": 0.6854838709677419,
+        "recall_same": 0.6854838709677419,
+        "missed": 39,
+        "missed_median_hw_range": [
+          12.0,
+          9.0,
+          180.0
+        ]
+      }
+    },
+    "Hava_E18": {
+      "fence_pole": {
+        "n": 15,
+        "recall_any": 0.6666666666666666,
+        "recall_same": 0.6666666666666666,
+        "missed": 5,
+        "missed_median_hw_range": [
+          14.0,
+          6.0,
+          143.0
+        ]
+      },
+      "gantry_sign_pole": {
+        "n": 2,
+        "recall_any": 0.5,
+        "recall_same": 0.5,
+        "missed": 1,
+        "missed_median_hw_range": [
+          24.0,
+          138.0,
+          249.0
+        ]
+      },
+      "light_pole": {
+        "n": 51,
+        "recall_any": 0.9803921568627451,
+        "recall_same": 0.9803921568627451,
+        "missed": 1,
+        "missed_median_hw_range": [
+          81.0,
+          26.0,
+          83.0
+        ]
+      },
+      "traffic_pole": {
+        "n": 12,
+        "recall_any": 0.5,
+        "recall_same": 0.5,
+        "missed": 6,
+        "missed_median_hw_range": [
+          24.0,
+          18.0,
+          188.0
+        ]
+      }
+    },
+    "Knuutilanranta": {
+      "fence_pole": {
+        "n": 10,
+        "recall_any": 0.6,
+        "recall_same": 0.6,
+        "missed": 4,
+        "missed_median_hw_range": [
+          6.0,
+          7.0,
+          170.75
+        ]
+      },
+      "light_pole": {
+        "n": 5,
+        "recall_any": 0.6,
+        "recall_same": 0.6,
+        "missed": 2,
+        "missed_median_hw_range": [
+          28.5,
+          20.0,
+          165.5
+        ]
+      },
+      "traffic_pole": {
+        "n": 8,
+        "recall_any": 0.625,
+        "recall_same": 0.625,
+        "missed": 3,
+        "missed_median_hw_range": [
+          21.0,
+          9.0,
+          155.0
+        ]
+      }
+    },
+    "alakylantie/University-tuira-isko": {
+      "gantry_sign_pole": {
+        "n": 54,
+        "recall_any": 0.8518518518518519,
+        "recall_same": 0.8148148148148148,
+        "missed": 8,
+        "missed_median_hw_range": [
+          25.5,
+          71.0,
+          203.0
+        ]
+      },
+      "light_pole": {
+        "n": 108,
+        "recall_any": 0.8703703703703703,
+        "recall_same": 0.8703703703703703,
+        "missed": 14,
+        "missed_median_hw_range": [
+          14.0,
+          14.5,
+          186.0
+        ]
+      },
+      "traffic_pole": {
+        "n": 48,
+        "recall_any": 0.7708333333333334,
+        "recall_same": 0.7708333333333334,
+        "missed": 11,
+        "missed_median_hw_range": [
+          16.0,
+          9.0,
+          172.0
+        ]
+      }
+    },
+    "alakylantie/isko-university": {
+      "gantry_sign_pole": {
+        "n": 8,
+        "recall_any": 0.875,
+        "recall_same": 0.625,
+        "missed": 1,
+        "missed_median_hw_range": [
+          18.0,
+          78.0,
+          170.0
+        ]
+      },
+      "light_pole": {
+        "n": 12,
+        "recall_any": 0.9166666666666666,
+        "recall_same": 0.9166666666666666,
+        "missed": 1,
+        "missed_median_hw_range": [
+          14.0,
+          2.0,
+          223.0
+        ]
+      },
+      "traffic_pole": {
+        "n": 10,
+        "recall_any": 0.9,
+        "recall_same": 0.9,
+        "missed": 1,
+        "missed_median_hw_range": [
+          11.0,
+          5.0,
+          221.0
+        ]
+      }
+    },
+    "vt22": {
+      "gantry_sign_pole": {
+        "n": 2,
+        "recall_any": 0.5,
+        "recall_same": 0.5,
+        "missed": 1,
+        "missed_median_hw_range": [
+          41.0,
+          63.0,
+          189.0
+        ]
+      },
+      "light_pole": {
+        "n": 42,
+        "recall_any": 0.9523809523809523,
+        "recall_same": 0.9047619047619048,
+        "missed": 2,
+        "missed_median_hw_range": [
+          43.0,
+          25.5,
+          180.5
+        ]
+      }
+    },
+    "vt7": {
+      "fence_pole": {
+        "n": 70,
+        "recall_any": 0.4,
+        "recall_same": 0.4,
+        "missed": 42,
+        "missed_median_hw_range": [
+          17.0,
+          6.0,
+          104.5
+        ]
+      },
+      "gantry_sign_pole": {
+        "n": 12,
+        "recall_any": 0.16666666666666666,
+        "recall_same": 0.16666666666666666,
+        "missed": 10,
+        "missed_median_hw_range": [
+          21.5,
+          46.5,
+          222.5
+        ]
+      },
+      "light_pole": {
+        "n": 51,
+        "recall_any": 0.7254901960784313,
+        "recall_same": 0.7254901960784313,
+        "missed": 14,
+        "missed_median_hw_range": [
+          16.5,
+          4.5,
+          235.0
+        ]
+      },
+      "traffic_pole": {
+        "n": 18,
+        "recall_any": 0.3888888888888889,
+        "recall_same": 0.3888888888888889,
+        "missed": 11,
+        "missed_median_hw_range": [
+          7.0,
+          6.0,
+          236.0
+        ]
+      }
+    },
+    "x200go": {
+      "light_pole": {
+        "n": 45,
+        "recall_any": 0.8444444444444444,
+        "recall_same": 0.8444444444444444,
+        "missed": 7,
+        "missed_median_hw_range": [
+          24.0,
+          9.0,
+          196.0
+        ]
+      },
+      "traffic_pole": {
+        "n": 28,
+        "recall_any": 0.75,
+        "recall_same": 0.75,
+        "missed": 7,
+        "missed_median_hw_range": [
+          6.0,
+          6.0,
+          145.0
+        ]
+      }
+    }
+  },
+  "score_threshold": 0.3,
+  "iou": 0.5
+}

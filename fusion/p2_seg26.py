@@ -29,9 +29,15 @@ import torch.nn.functional as F
 from ultralytics.nn.modules import Conv
 
 
+def s1_stage(c_in: int, c_out: int) -> nn.Module | None:
+    """Stride 2 -> 1 (ablation ``p1``): ConvTranspose 2x and Conv3x3; None when ``c_out`` is 0 (the stride-2 head)."""
+    return nn.Sequential(nn.ConvTranspose2d(c_in, c_out, 2, 2, 0, bias=True), Conv(c_out, c_out, 3)) if c_out else None
+
+
 class Proto26P2(nn.Module):
-    def __init__(self, base: nn.Module, c_p2: int, nm: int = 32, c_mid: int = 128, use_p2: bool = True):
-        """Wrap a stock ``Proto26`` ``base``; ``c_p2`` is the channel width of the P2 feature map."""
+    def __init__(self, base: nn.Module, c_p2: int, nm: int = 32, c_mid: int = 128, use_p2: bool = True, c_s1: int = 0):
+        """Wrap a stock ``Proto26`` ``base``; ``c_p2`` is the channel width of the P2 feature map; ``c_s1`` > 0 adds
+        a stride-1 stage of that width (``s1_stage``)."""
         super().__init__()
         # Stock, COCO-pretrained layers (same attribute names, so ``model.load`` transfers them)
         self.feat_refine, self.feat_fuse, self.semseg = base.feat_refine, base.feat_fuse, base.semseg
@@ -42,7 +48,8 @@ class Proto26P2(nn.Module):
         self.lat = Conv(c_p2, c_, 1) if use_p2 else None
         self.up2 = nn.ConvTranspose2d(c_, c_mid, 2, 2, 0, bias=True)
         self.cv4 = Conv(c_mid, c_mid, 3)
-        self.cv3 = Conv(c_mid, nm)
+        self.up1 = s1_stage(c_mid, c_s1)
+        self.cv3 = Conv(c_s1 or c_mid, nm)
         self.p2 = None  # set by P2SegModel before the head runs
 
     def forward(self, x: list[torch.Tensor], return_semseg: bool = True):
@@ -53,7 +60,10 @@ class Proto26P2(nn.Module):
         if self.use_p2:
             y = y + self.lat(self.p2)
         self.p2 = None
-        p = self.cv3(self.cv4(self.up2(y)))  # stride 2
+        p = self.cv4(self.up2(y))  # stride 2
+        if getattr(self, "up1", None) is not None:  # stride 1 (older checkpoints have no up1)
+            p = self.up1(p)
+        p = self.cv3(p)
         if self.training and return_semseg and self.semseg is not None:
             return p, self.semseg(feat)
         return p

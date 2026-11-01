@@ -85,7 +85,7 @@ def check_gt(records: list, gt: dict) -> None:
         assert mine == theirs, f"ground truth differs for {r['file']}"
 
 
-def record(spec: str, split: str = "test") -> tuple[str, list[str], list, dict, dict]:
+def record(spec: str, split: str = "test", device: str = "0") -> tuple[str, list[str], list, dict, dict]:
     """Native scoring of a run or ensemble spec on ``split`` (a data.yaml key: train / val / test), keeping
     the compared masks and boxes.
 
@@ -99,7 +99,7 @@ def record(spec: str, split: str = "test") -> tuple[str, list[str], list, dict, 
     data = fe.DATA / rec["layout"] / "data.yaml"
     RecordingValidator.records = []
     _, s = fe.evaluate([(RUNS / r / "train" / "weights" / "best.pt", None, m.endswith("@flip")) for r, m in zip(runs, members)],
-                       data, rec["imgsz"], split=split, native=True, validator_cls=RecordingValidator)
+                       data, rec["imgsz"], split=split, native=True, validator_cls=RecordingValidator, device=device)
     gt = cn.gt_dataset(fe.DATA / rec["layout"] / {"val": "valid"}.get(split, split))  # data.yaml key -> folder
     check_gt(RecordingValidator.records, gt)  # shared COCO GT == the native GT the scorer used
     return name, members, RecordingValidator.records, s, gt
@@ -109,10 +109,11 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--runs", nargs="+", default=DEFAULT_RUNS, help="run names, or <name>=<run>+<run>+... ensembles")
     ap.add_argument("--tag", default="mask_head/native_coco_check", help="output file stem in fusion/results/")
+    ap.add_argument("--device", default="0", help="GPU index, or cpu")
     a = ap.parse_args()
     rows = []
     for spec in a.runs:
-        name, members, records, s, gt = record(spec)
+        name, members, records, s, gt = record(spec, device=a.device)
         c = cn.coco_map(gt, coco_dets(records, gt))["segm"]
         rows.append({"run": name, "members": members, "native_mAP50-95": s["mask_map"], "native_mAP50": s["mask_map50"],
                      "coco_mAP50-95": c["mAP50-95"], "coco_mAP50": c["mAP50"], "coco_per_class": c["per_class"]})

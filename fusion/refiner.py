@@ -35,13 +35,15 @@ def crop_region(box: np.ndarray, h: int, w: int) -> tuple[int, int, int, int]:
     return rx0, ry0, max(rx1, rx0 + 1), max(ry1, ry0 + 1)
 
 
-def make_inputs(img: torch.Tensor, boxes: np.ndarray, classes: np.ndarray) -> tuple[torch.Tensor, list]:
+def make_inputs(img: torch.Tensor, boxes: np.ndarray, classes: np.ndarray,
+                det_masks: torch.Tensor | None = None) -> tuple[torch.Tensor, list]:
     """Refiner inputs for the boxes of one frame.
 
     ``img``: (2, H, W) float tensor (I, R in [0, 1]) on the target device, or (N, 2, H, W) with one frame
     per box (batched training over many frames). Returns (N, IN_CH, CROP, CROP)
     and the crop regions. Crops are sampled with ``roi_align``-style bilinear grids, so a region narrower
-    than CROP is upsampled (a 5-px shaft becomes ~40 px wide).
+    than CROP is upsampled (a 5-px shaft becomes ~40 px wide). ``det_masks`` (N, H, W), the detector's own mask of
+    each box, adds one more channel, resampled like the targets (the mask-input refiner, ``train_refiner.py --mask-input``).
     """
     h, w = img.shape[-2:]
     regions = [crop_region(b, h, w) for b in boxes]
@@ -64,7 +66,8 @@ def make_inputs(img: torch.Tensor, boxes: np.ndarray, classes: np.ndarray) -> tu
     box_plane = (iny[:, :, None] & inx[:, None, :]).float()[:, None]
     cls = F.one_hot(torch.as_tensor(np.asarray(classes), device=img.device).long(), NUM_CLASSES).float()
     cls_planes = cls[:, :, None, None].expand(-1, -1, CROP, CROP)
-    return torch.cat([x, box_plane, cls_planes], 1), regions
+    extra = [] if det_masks is None else [crop_targets(det_masks, regions)]
+    return torch.cat([x, box_plane, cls_planes, *extra], 1), regions
 
 
 def crop_targets(mask: torch.Tensor, regions: list) -> torch.Tensor:

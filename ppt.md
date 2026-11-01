@@ -87,6 +87,19 @@ Test split, mAP50-95 in points, mean of 3 seeds (5 where marked), masks scored a
 3. **Intensity's fence-pole gain is route-independent:** +1.6 to +1.8 under both heads and both seeds. This settles the earlier vt7 confound as a class effect.
 4. **Best model on unseen routes:** early fusion with the best recipe, 11.3 mask (stock range-only: 10.2).
 
+### RF-DETR + refiner on unseen routes (experiment 19, same folds, seed 0, pycocotools)
+
+| Pipeline (out of fold, 1,088 frames) | `IRI` | `RRR` (range only) |
+|---|---:|---:|
+| YOLO26 best recipe | 10.55 | 10.29 |
+| YOLO26 + refiner | 14.85 | 11.66 |
+| RF-DETR-Seg 1248² | 15.44 | 15.14 |
+| **RF-DETR-Seg 1248² + refiner** | **16.35** | 12.55 |
+
+- **The ranking holds on unseen routes:** RF-DETR + refiner leads YOLO26 + refiner by +1.5 [+0.9, +2.0].
+- **The refiner's gain on RF-DETR shrinks** from +1.6 on the released split to +0.9, and it hurts on 3 of 5 folds. On YOLO26 it stays at +4.3.
+- **Intensity:** RF-DETR's fence-pole AP gains +3.9. A refiner that sees only range loses 12.6 on light poles.
+
 ---
 
 ## 2c. Baselines and head ablations (same data, same scorer)
@@ -114,7 +127,7 @@ Test split, mAP50-95 in points, mean of 3 seeds (5 where marked), masks scored a
 | Pipeline | Mask | Notes |
 |---|---:|---|
 | YOLO26m-seg best recipe (5 seeds) | 18.94 ± 0.31 | larger YOLO26-l / -x: no gain |
-| Mask2Former R50 / PointRend | 14.68 / 13.30 | below even the stock YOLO head |
+| Mask DINO R50 / Mask2Former R50 / PointRend | 16.11 / 14.68 / 13.30 | below the YOLO best recipe; Mask DINO + refiner 22.96 |
 | RF-DETR-Seg Medium 1008² / 1248² (3 seeds) | 22.23 ± 0.43 / **24.17 ± 0.25** | resolution helps, XLarge does not |
 | YOLO26m + refiner (1.9 M-param U-Net on box crops) | **23.62 ± 0.39** | +4.7 on every seed, ≈ 18 ms |
 | RF-DETR 1248² + refiner | 25.81 ± 0.64 | |
@@ -135,7 +148,7 @@ Details: `fusion/RESULTS.md` (experiments 13–17).
 | | Mobile-mapping point clouds with pole classes | Same sensor type as PoleSight (MLS) | [Roynard et al., *Paris-Lille-3D*, IJRR 2018](https://doi.org/10.1177/0278364918767506); [Tan et al., *Toronto-3D*, CVPRW 2020](https://doi.org/10.1109/CVPRW50498.2020.00109) |
 | | 2D thin-object instance dataset (power lines) | Whether the head is a thin-object fix, not LiDAR-specific | [Abdelfattah et al., *TTPLA*, ACCV 2020](https://doi.org/10.1007/978-3-030-69544-6_36) |
 | | 3D evaluation: back-project masks to points, per-pole 3D F1 | Ties the result to the mapping use case | [Milioto et al., *RangeNet++*, IROS 2019](https://doi.org/10.1109/IROS40897.2019.8967762) (range image ↔ point projection) |
-| **Non-YOLO models** | Query-based segmenters: Mask DINO (Mask2Former and RF-DETR-Seg are done, slide 2d) | Transformer segmenters on the same native metric (known to need more data) | [Cheng et al., *Mask2Former*, CVPR 2022](https://doi.org/10.1109/CVPR52688.2022.00135); [Li et al., *Mask DINO*, CVPR 2023](https://doi.org/10.1109/CVPR52729.2023.00297) |
+| **Non-YOLO models** | Query-based segmenters: done (Mask2Former 14.7, Mask DINO 16.1, RF-DETR-Seg 24.2) | Transformer segmenters on the same native metric (known to need more data) | [Cheng et al., *Mask2Former*, CVPR 2022](https://doi.org/10.1109/CVPR52688.2022.00135); [Li et al., *Mask DINO*, CVPR 2023](https://doi.org/10.1109/CVPR52729.2023.00297) |
 | | RTMDet-Ins with a stride-2 mask branch | Whether the head fix transfers beyond YOLO (RTMDet masks fail at stride 8, slide 2c) | [21] |
 | | Range-view LiDAR segmenter: RangeFormer | Positions the 2D result against range-view segmentation (semantic) | [Kong et al., *Rethinking range view representation for LiDAR segmentation*, ICCV 2023](https://doi.org/10.1109/ICCV51070.2023.00028) |
 | | Second-stage mask refiners on YOLO boxes: fine-tuned HQ-SAM / high-resolution SAM decoder, boundary-patch / crop U-Net | The mask-prediction gap (19.5 vs a ceiling of about 59) | [Ke et al., *HQ-SAM*, NeurIPS 2023](https://doi.org/10.52202/075280-1303); [Chen et al., *Adapting SAM for power transmission corridor hazard segmentation* (ELE-SAM), Pattern Recognition 2027](https://doi.org/10.1016/j.patcog.2026.114742); [Tang et al., *Boundary Patch Refinement*, CVPR 2021](https://doi.org/10.1109/CVPR46437.2021.01371); [Ronneberger et al., *U-Net*, MICCAI 2015](https://doi.org/10.1007/978-3-319-24574-4_28) |

@@ -46,8 +46,10 @@ def refine(records: list, model, layout: str, split_dir: str, device) -> tuple[l
         if len(r["cls"]):
             img = R.load_frame(fe.DATA / layout / split_dir / "images" / r["file"], device)
             parts = []
+            dm = r.get("det_masks")  # the detector's own masks, for a mask-input refiner (train_refiner.py --mask-input)
             for s in range(0, len(r["cls"]), 512):
-                x, regions = R.make_inputs(img, r["boxes"][s:s + 512], r["cls"][s:s + 512])
+                x, regions = R.make_inputs(img, r["boxes"][s:s + 512], r["cls"][s:s + 512],
+                                           None if dm is None else torch.as_tensor(dm[s:s + 512], device=device))
                 parts.append(R.paste(model(x).float(), regions, h, w))
             masks = np.concatenate(parts)
         torch.cuda.synchronize()

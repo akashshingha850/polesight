@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Baselines vs YOLO, and the mask-head ablations, on one metric (experiments 12-14, 17, 18).
+"""Baselines vs YOLO, and the mask-head ablations, on one metric (experiments 12-14, 17, 18, 21, 22).
 
 Every model is scored by the official COCO evaluation (pycocotools, segm, maxDets 300) against the same
 native-resolution ground truth (``coco_native.py``):
@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
 from collections import defaultdict
@@ -36,6 +37,7 @@ CLASSES = ["fence_pole", "gantry_sign_pole", "light_pole", "traffic_pole"]
 LABELS = {  # cell -> row label, in table order
     "mmdet:pointrend_r50_iri": "Mask R-CNN R50-FPN + PointRend (MMDetection)",
     "mmdet:rtmdet_ins_m_iri": "RTMDet-Ins-m (MMDetection)",
+    "mmdet:rtmdet_ins_m_s2_iri": "RTMDet-Ins-m + stride-2 P2 prototypes, box-cropped loss (mmdet/s2_head.py)",
     "mmdet:mask2former_r50_iri": "Mask2Former R50 (MMDetection)",
     "maskdino:r50_IRI": "Mask DINO R50 (official code)",
     "rfdetr:seg_medium_IRI": "RF-DETR-Seg Medium",
@@ -43,6 +45,7 @@ LABELS = {  # cell -> row label, in table order
     "rfdetr:seg_medium-sq-r1008_IRI": "RF-DETR-Seg Medium, stock square resize at 1008",
     "rfdetr:seg_xlarge-sq-r1008_IRI": "RF-DETR-Seg XLarge, stock square resize at 1008",
     "rfdetr:seg_medium-sq-r1248_IRI": "RF-DETR-Seg Medium, stock square resize at 1248",
+    "rfdetr:seg_medium-sq-r1488_IRI": "RF-DETR-Seg Medium, stock square resize at 1488",
     "yolo11m-seg_IRI-mr2_1024": "YOLO11m-seg, stock head",
     "yolo26m-seg_IRI-mr2_1024": "YOLO26m-seg, stock head",
     "yolo11m-seg_IRI-mr1-p2-bc_1024": "YOLO11m-seg, best recipe",
@@ -60,6 +63,12 @@ LABELS = {  # cell -> row label, in table order
     "yolo26m-seg_IRI-mr1-p2-w256-bc_1024": "  ablation: stride-2 stage width 256",
     "yolo26m-seg_IRI-mr1-p2-bc-g24_1024": "  ablation: box-crop grid 24 (default 48)",
     "yolo26m-seg_IRI-mr1-p2-bc-g96_1024": "  ablation: box-crop grid 96",
+    "yolo26m-seg_IRI-mr1-s2-bc_1024": "  ablation: no P2 lateral (stride 2 from the stride-4 path only)",
+    "yolo26m-seg_IRI-mr1-p1-bc_1024": "  ablation: + a stride-1 stage (32 channels)",
+    "yolo26m-seg_IRI-mr1-p2-nm16-bc_1024": "  ablation: 16 prototypes (default 32)",
+    "yolo26m-seg_IRI-mr1-p2-nm64-bc_1024": "  ablation: 64 prototypes",
+    "yolo26m-seg_IRI-mr1-p2_1024": "  ablation: full-resolution targets, stock loss (no box crop; batch 8)",
+    "yolo26m-seg_IRI-mr1-p2-bc-fo3_1024": "  fence-pole frames repeated 3x (same optimiser steps)",
 }
 REF = "yolo26m-seg_IRI-mr1-p2-bc_1024"
 
@@ -79,6 +88,8 @@ def collect(yolo_tags: list[str]) -> dict:
     for fw, f, name in sorted(other):
         r = json.loads(f.read_text())
         cfg, seed = name.rsplit("_s", 1)
+        if re.search(r"-(cv|oof)\d+$", cfg):  # fold models, scored on their own held-out frames, not the test split
+            continue
         cells[f"{fw}:{cfg}"].append({"seed": int(seed), "mask": r["mask"]["mAP50-95"] * 100, "mask50": r["mask"]["mAP50"] * 100,
                                       "per_class": {c: v * 100 for c, v in r["mask"]["per_class"].items()},
                                       "box": r["box"]["mAP50-95"] * 100 if r.get("box") else None,
@@ -113,15 +124,23 @@ def yolo_cost(run: str, device: str = "0") -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--yolo", nargs="+", default=[f"baselines/coco_yolo_{s}" for s in ("headline", "ablations", "scale", "ensembles", "ensembles2", "tta", "tta2")],
+    ap.add_argument("--yolo", nargs="+", default=[f"baselines/coco_yolo_{s}" for s in ("headline", "ablations", "scale", "ensembles", "ensembles2", "tta", "tta2", "heads2")],
                     help="check_native_coco.py result tags to read (missing ones are skipped)")
     ap.add_argument("--no-latency", action="store_true", help="skip the YOLO latency measurement")
+    ap.add_argument("--keep-latency", action="store_true",
+                    help="reuse the YOLO latencies recorded in results/baselines/baselines_ablations.json (idle-GPU measurements) "
+                         "instead of re-timing, so adding a row does not move the existing numbers")
     a = ap.parse_args()
     cells = collect([t for t in a.yolo if (OUT / f"{t}.json").exists()])
+    old = json.loads((OUT / "baselines" / "baselines_ablations.json").read_text()) if a.keep_latency else {}
+    for cell, v in cells.items():
+        if ":" not in cell and cell in old:
+            for x in v:
+                x.update(ms=old[cell]["ms"], params_M=old[cell]["params_M"])
     if not a.no_latency:
         cache = {}
         for cell, v in cells.items():
-            if ":" not in cell:  # MMDetection / RF-DETR / Mask DINO latency comes from their eval_native.json
+            if ":" not in cell and cell not in old:  # MMDetection / RF-DETR / Mask DINO latency comes from their eval_native.json
                 # an ensemble runs its members one after another: its cost is the sum of theirs
                 runs = [m.removesuffix("@flip") for m in v[0]["members"]]  # a flipped pass costs one more forward
                 for m in runs:
