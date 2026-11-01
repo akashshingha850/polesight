@@ -46,7 +46,7 @@ Row 9's 26.85 was chosen on valid among box-fusion combinations (one with the YO
 | [docs/README.md](docs/README.md) | Index of the plans, literature reviews, research notes and the 640-px analysis |
 | [experiments/](experiments/) | The job list of each experiment; `experiments/score.sh` holds every scoring command |
 | [results/](results/) | Every reported table (`.md`) with its numbers (`.json`), in subfolders: `ladder_640/` (exp 01), `resolution_dice/` (02–05), `diagnostics/`, `mask_head/` (06–09), `route_cv/` (10–11), `baselines/` (12–14), `refiner/` (15, 21–22), `box_fusion/` (16–17, 21–22), `metrics/` and `ivcnz/` (20–21), `ttpla/` (22); figures in [figures/](figures/) |
-| [release/](release/) | Model card and the script that packs checkpoints, card and `results/` for an archive (nothing is uploaded) |
+| [release/](release/) | Model card; `pack.py` packs the public archive (nothing is uploaded); `sync.py` syncs every checkpoint behind the tables through zips on the GitHub release `artifacts` (see [Checkpoints](#checkpoints)) |
 
 The recipe of the best single model:
 
@@ -101,7 +101,6 @@ The code is split into shared modules (data, models, losses, scoring) and thin c
 | | `experiments/jobs.py` | `Job` and the helpers that build the exact training command lines |
 | | `experiments/NN_*.py` | One job list per experiment (01–15 and 17–22, with reruns in `22b`; experiment 16 is scoring only), each docstring pointing to its README section |
 | | `experiments/score.sh` | Every scoring command behind every file in `results/` |
-| Legacy | `run_stage1.sh`, `run_stage2.sh` | The original 640-px sweeps (same commands as `experiments/01`) |
 | Env | `env.sh` | Interpreter selection (see below) |
 | Docs | `README.md`, `RESULTS.md`, `ROADMAP.md`, `docs/` | This page; every result; open work; literature and early analyses (see below) |
 
@@ -138,6 +137,19 @@ $PY fusion/build_fusion_data.py            # packed datasets (deterministic; enc
 ```
 
 The COCO checkpoints (`yolo11m-seg.pt`, `yolo26m-seg.pt`) and `sam2.1_b.pt` (diagnostics only) are downloaded into the repository root on first use.
+
+### Checkpoints
+
+Trained weights are not in git. Every checkpoint behind the tables is a zip asset on the GitHub release `artifacts`, stored at its repository path, so a pull restores the run folders that `experiments/score.sh` reads (with their `eval.json`, so training scripts skip those runs). Pushing and pulling use the GitHub CLI (`gh auth login` once).
+
+```bash
+$PY fusion/release/sync.py list            # groups and sizes on this machine
+$PY fusion/release/sync.py pull weights    # 1 GB: YOLO26 best recipe, RF-DETR 1248²/1008² ×3, both refiners
+$PY fusion/release/sync.py pull            # all 17 GB: + yolo, rfdetr, mmdet, maskdino, refiner, ivcnz, audit
+$PY fusion/release/sync.py push [group]    # after training: re-zip and upload (replaces that group's zips)
+```
+
+Only best checkpoints are kept: resume states (`last.pt`, `last.ckpt`, `checkpoint_N.ckpt`, `epoch_N.pth`) were deleted after the runs finished.
 
 **MMDetection baselines** need their own environment, because mmcv has no prebuilt CUDA ops for PyTorch 2.10. Use Python 3.10, PyTorch 2.1.2 + CUDA 12.1 (supports the Ada GPUs), mmcv 2.1.0 (prebuilt), mmdet 3.3.0. `setuptools<70` is needed for mmengine's `pkg_resources`:
 

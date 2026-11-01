@@ -8,7 +8,7 @@
     Refiner    per 100 boxes (its 96x96 crops), the box cap chosen on valid in experiment 16
     Latency    batch-1 end to end, from ``results/baselines/baselines_ablations.json`` (``compare_baselines.py``);
                refiner from ``results/box_fusion/fusion_test_rf3_k100.json`` (top 100 boxes a frame)
-    Training   wall-clock of the run as logged (YOLO: ``results.csv``; RF-DETR: first log line to ``last.ckpt``; refiner:
+    Training   wall-clock of the run as logged (YOLO: ``results.csv``; RF-DETR: first log line to the last write of ``metrics.csv``; refiner:
                ``train.json``), one RTX 6000 Ada per run; memory is the reserved GPU memory Ultralytics logs (YOLO only)
 
 Two environments, two passes, merged into one table:
@@ -99,7 +99,7 @@ def rfdetr_rows(device) -> dict:
         net = model.model.model.to(device).eval()
         log = next((F / "logs").glob(f"*/rfdetr_seg-{run.split('_seg_')[1].rsplit('_IRI', 1)[0]}_IRI_s0.log"))
         t0 = dt.datetime.strptime(log.read_text(errors="ignore")[1:20], "%Y-%m-%d %H:%M:%S")
-        t1 = dt.datetime.fromtimestamp((d / "last.ckpt").stat().st_mtime)
+        t1 = dt.datetime.fromtimestamp((d / "metrics.csv").stat().st_mtime)
         rows[name] = {"params_M": sum(p.numel() for p in net.parameters()) / 1e6, "input": f"{res}×{res}",
                       "gflops": gflops(net, torch.zeros(1, 3, res, res, device=device)), "ms": latency(cell),
                       "train_h": (t1 - t0).total_seconds() / 3600, "train_mem_GB": None}
