@@ -104,7 +104,19 @@ def push(groups: list[str]) -> None:
         gh("release", "create", TAG, "--prerelease", "--title", "Checkpoints and large artifacts",
            "--notes", "Zips of untracked checkpoints at their repository paths. Restore with "
                       "`python fusion/release/sync.py pull`.")
-    gh("release", "upload", TAG, "--clobber", *map(str, built), str(ZIPS / "SHA256SUMS"))
+    up = subprocess.run(["gh", "release", "view", TAG, "--json", "assets", "-q", '.assets[] | "\\(.name) \\(.size)"'],
+                        cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    up = dict(zip(up[::2], map(int, up[1::2])))
+    for z in [*built, ZIPS / "SHA256SUMS"]:  # one at a time with retries: parallel uploads of 2 GB files time out (HTTP 408)
+        if z.name != "SHA256SUMS" and up.get(z.name) == z.stat().st_size:
+            print(f"{z.name}: already uploaded")  # same name and size; zips are rebuilt byte-identically from unchanged files
+            continue
+        for attempt in range(5):
+            if not subprocess.run(["gh", "release", "upload", TAG, "--clobber", str(z)], cwd=ROOT).returncode:
+                print(f"{z.name}: uploaded")
+                break
+        else:
+            raise SystemExit(f"{z.name}: upload failed 5 times; run push again to resume")
 
 
 def pull(groups: list[str]) -> None:
