@@ -1,6 +1,6 @@
 # How the improvement over the IVCNZ baseline decomposes
 
-What this work changed relative to the IVCNZ 2026 paper ([PoleSight_IVCNZ2026.pdf](PoleSight_IVCNZ2026.pdf)), step by step, with the controlled comparison behind each number. Written 3 Nov 2026 for the model paper and for Figure 1 (`../figures/method_overview.*`). Numbers: test split (109 frames), mask mAP50-95 in points. Where this file and [../RESULTS.md](../RESULTS.md) differ, RESULTS.md wins.
+What this work changed relative to the IVCNZ 2026 paper ([PoleSight_IVCNZ2026.pdf](PoleSight_IVCNZ2026.pdf)), step by step, with the controlled comparison behind each number. Written 3 Nov 2026 for the model paper and for Figure 1 (`../figures/methods.drawio`: page 1 YOLO26m-seg, page 2 RF-DETR-Seg pipeline, page 3 early fusion, page 4 scorers). Numbers: test split (109 frames), mask mAP50-95 in points. Where this file and [../RESULTS.md](../RESULTS.md) differ, RESULTS.md wins.
 
 ## 1. The reference: what the IVCNZ paper reports
 
@@ -79,10 +79,10 @@ The figure follows the pipeline order in panel (b), so the best system is decomp
 
 | # | Best system, pycocotools | Mask | Δ |
 |---|---|---:|---|
-| 6 | RF-DETR-Seg Medium 1248², `[I, R, I]`, own masks | 24.17 ± 0.25 | — (3 detector seeds) |
-| 7 | Box fusion of six RF-DETR models, fused detector masks | 25.45 | +1.28 against the single-model seed mean (not paired: six models against one) |
-| 8 | Mask-input refiner on the fused detections | 27.92 ± 0.23 | +2.47, same detections (3 refiner seeds) |
+| 1 | RF-DETR-Seg Medium 1248², `[I, R, I]`, own masks | 24.17 ± 0.25 | — (3 detector seeds) |
+| 2 | Box fusion of six RF-DETR models, fused detector masks | 25.45 | +1.28 against the single-model seed mean (not paired: six models against one) |
+| 3 | Mask-input refiner on the fused detections | 27.92 ± 0.23 | +2.47, same detections (3 refiner seeds) |
 
 Draft caption:
 
-> **Fig. 1.** (a) The YOLO26m-seg instance segmenter with the changes of this work (numbered). (b) The second stage. (c) Mask mAP50-95 on the 109 test frames; each segment is the difference to the bar before it. Top: one change at a time on YOLO26m-seg, native-frame scorer, 3 seeds, paired bootstrap 95% CIs: (1) +7.94 [6.64, 9.58], (2) +2.13 [1.36, 3.00], (3) +1.99 [0.73, 3.61], inflated by one seed with an fp16 NaN epoch (+0.87 [−0.46, 2.36] without it; +0.80 [−0.46, 2.02] at the final recipe, 5 seeds), (4) +1.64 [0.77, 2.28], (5) +1.22 [0.30, 2.18]. Bottom: the best system, pycocotools (about 0.5 below the native scorer on the same masks): (7) is six models against one, (8) is paired on the same detections, 3 refiner seeds. The IVCNZ recipe retrained scores 4.05 on the native scorer and 3.80 with pycocotools; the IVCNZ paper's 9.30 for the same model uses Ultralytics' imgsz/4 mask grid and is not comparable.
+> **Fig. 1.** (a) The YOLO26m-seg instance segmenter with the changes of this work (numbered). (b) The second stage. (c) Mask mAP50-95 on the 109 test frames; each segment is the difference to the bar before it. Top: one change at a time on YOLO26m-seg, native-frame scorer, 3 seeds, paired bootstrap 95% CIs: (1) +7.94 [6.64, 9.58], (2) +2.13 [1.36, 3.00], (3) +1.99 [0.73, 3.61], inflated by one seed with an fp16 NaN epoch (+0.87 [−0.46, 2.36] without it; +0.80 [−0.46, 2.02] at the final recipe, 5 seeds), (4) +1.64 [0.77, 2.28], (5) +1.22 [0.30, 2.18]. Pipeline 2 (page 2), pycocotools (about 0.5 below the native scorer on the same masks): (2) is six models against one, (3) is paired on the same detections, 3 refiner seeds. Each pipeline numbers its own steps. The IVCNZ recipe retrained scores 4.05 on the native scorer and 3.80 with pycocotools; the IVCNZ paper's 9.30 for the same model uses Ultralytics' imgsz/4 mask grid and is not comparable.
