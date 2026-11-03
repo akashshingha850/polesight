@@ -12,7 +12,9 @@ Everything here is written before or alongside the experiments. Where a later re
 4. [analysis_640.md](analysis_640.md): second-pass analysis of the 640-px yolo11 ladder (why fusion helped, where the poles are missed). **Superseded for numbers** by native-resolution results in RESULTS.md, but its diagnostics (recall by size, route confound) still explain the data.
 5. [mask_head/](mask_head/): the pivot from fusion to the mask head.
 6. [paper_outline.md](paper_outline.md): outline of the model paper, each section mapped to its evidence, with what a short and a long version keep.
-7. [ppt.md](ppt.md): Marp slides of the status for project meetings (numbers as of 26.85; RESULTS.md has the current ones).
+7. [ppt.md](ppt.md): Marp slides of the status for project meetings (numbers as of experiment 22: best 27.66; RESULTS.md has the current ones).
+8. [improvement_ladder.md](improvement_ladder.md): how the gain over the IVCNZ baseline decomposes, one controlled change per row, and what Figure 1 may claim.
+9. [paper_readiness.md](paper_readiness.md): readiness review of 2 Nov 2026 (contributions and novelty, architecture changes, venues, timeline, open items); source material for slides.
 
 ## Fusion literature notes ([research_notes/](research_notes/))
 

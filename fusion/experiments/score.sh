@@ -237,3 +237,18 @@ run 22 $PY fusion/fusion_gate_eval.py                    # -> box_fusion/fusion_
 run 22 $PY fusion/gate_eval.py --refiner fusion/runs_refiner/refiner_w32_st3000-mi_s0 --tag refiner/refiner_gate_r1248_mi
 run 22 $PY fusion/fusion_gate_eval.py --refiner fusion/runs_refiner/refiner_w32_st3000-mi_s0 --tag box_fusion/fusion_gate_q3_rf3_mi
 run 22 $PY fusion/eval_3d.py                             # -> metrics/eval_3d
+
+# 23  Channel order: RIR against IRI and RRR at the best yolo26m-seg recipe (experiments/23_rir_channel_order.py)
+# paired native comparison on seeds 0 and 2 (RIR seed 1 is the bf16 rerun, which oracle_eval cannot substitute);
+# all three seeds on pycocotools, as the bf16 substitutions of sections 12 and 22
+run 23 $PY fusion/oracle_eval.py --model yolo26m-seg --seeds 0 2 --modes native --ref IRI-mr1-p2-bc@1024 --tag mask_head/channel_order \
+    --cells IRI-mr1-p2-bc@1024 RIR-mr1-p2-bc@1024 RRR-mr1-p2-bc@1024
+R23=""; for arm in IRI RIR RRR; do for s in 0 1 2; do R23="$R23 yolo26m-seg_${arm}-mr1-p2-bc_1024_s$s"; done; done
+R23=${R23/RIR-mr1-p2-bc_1024_s1/RIR-mr1-p2-bc-bf16_1024_s1}
+run 23 $PY fusion/check_native_coco.py --runs $R23 --tag mask_head/coco_channel_order
+
+# 24  Seeds 1-2 of the mask-input refiner (experiments/24_mask_input_refiner_seeds.py); seed 0 is section 22
+for s in 1 2; do
+  run 24 $PY fusion/gate_eval.py --refiner fusion/runs_refiner/refiner_w32_st3000-mi_s$s --tag refiner/refiner_gate_r1248_mi_s$s
+  run 24 $PY fusion/fusion_gate_eval.py --refiner fusion/runs_refiner/refiner_w32_st3000-mi_s$s --tag box_fusion/fusion_gate_q3_rf3_mi_s$s
+done

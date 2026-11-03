@@ -1,6 +1,7 @@
-# Experiment 20: the IVCNZ 2026 baseline recipe (configs/train_default.yaml) for the m variants only, retrained so that the
-# IVCNZ mask numbers can be re-scored at the native frame (fusion/ivcnz_rescore.py). Only `project` and
-# `variants` differ from configs/train_default.yaml.
+# Experiment 20: the IVCNZ 2026 baseline recipe (configs/train_default.yaml) for all 15 models (5 variants x 3
+# families), retrained at batch 16 so that the IVCNZ mask numbers can be re-scored at the native frame (the IVCNZ
+# paper halved the batch for YOLOv8-l/x, YOLO11-l/x and YOLO26-m/l/x on its 11 GB GPU; Table II)
+# (fusion/ivcnz_rescore.py). Only `project` and `variants` differ from configs/train_default.yaml.
 # =============================================================================
 # PoleSight — stock-defaults baseline sweep
 # =============================================================================
@@ -52,12 +53,12 @@ common:
 families:
   yolov8:
     stem: "yolov8{v}-seg"
-    variants: [m]
+    variants: [n, s, m, l, x]
     overrides: {}
 
   yolo11:
     stem: "yolo11{v}-seg"
-    variants: [m]
+    variants: [n, s, m, l, x]
     overrides: {}
 
   # No arms here, unlike train.yaml: an arm forces the head on or off, which is
@@ -65,7 +66,7 @@ families:
   # the checkpoint ships.
   yolo26:
     stem: "yolo26{v}-seg"
-    variants: [m]
+    variants: [n, s, m, l, x]
     overrides: {}
 
 wandb:

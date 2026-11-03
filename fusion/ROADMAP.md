@@ -10,7 +10,7 @@ What the paper on the model side of PoleSight needs, what is done and what is le
 
 | Pipeline | Mask | Scorer |
 |---|---:|---|
-| IVCNZ recipe, m variants retrained (exp 20): YOLOv8m / YOLO11m / YOLO26m, range, 640 px | 3.85 / 3.65 / 3.80 | pycocotools (the IVCNZ grid reports 10.55 / 10.70 / 9.30) |
+| IVCNZ recipe retrained (exp 20), m variants: YOLOv8m / YOLO11m / YOLO26m, range, 640 px | 3.85 / 3.65 / 3.80 | pycocotools (the IVCNZ grid reports 10.55 / 10.70 / 9.30); all 15 models 1.7–3.9 |
 | YOLO26m-seg, `IRI`, 1024 px, stride-2 P2 head, box-cropped loss (best single YOLO, 5 seeds) | 19.43 ± 0.31 | native (18.94 pycocotools) |
 | + crop refiner | 23.62 ± 0.39 | pycocotools |
 | RF-DETR-Seg Medium 1248² | 24.17 ± 0.25 | pycocotools |
@@ -24,7 +24,7 @@ What the paper on the model side of PoleSight needs, what is done and what is le
 
 | # | Claim | Evidence | Status |
 |---|---|---|---|
-| 1 | **Score thin-object masks at the native frame.** Ultralytics' default grid overstates mask quality about 2× and mis-ranks settings; the native scorer agrees with pycocotools | exp 02, `check_native_coco.py` | Done, including the IVCNZ table at the native frame (exp 20) |
+| 1 | **Score thin-object masks at the native frame.** Ultralytics' default grid overstates mask quality 2–4.5× and mis-ranks settings; the native scorer agrees with pycocotools | exp 02, 20, `check_native_coco.py` | Done, including the IVCNZ table at the native frame (exp 20) |
 | 2 | **Mask resolution, not detection, sets the score.** Oracles: perfect masks on the same detections score ≈ 59; stride 2 vs 4 grid 47 vs 15 | exp 02, step 1 diagnostics | Done; figure `figures/oracles` |
 | 3 | **Method: a stride-2 P2 prototype head with a box-cropped full-resolution loss (+2.2 to +2.9, two families), and a crop refiner (+4.7 YOLO, +1.6 to +2.9 RF-DETR), gated per class on valid** | exp 06–09, 15, 17, 19, 21–22 | Done, with head ablations part 2 and the mask-input refiner (exp 22), which makes the class gate unnecessary |
 | 4 | **Intensity helps fence poles and the refiner, not detection overall** | exp 09–11, 19 | Done |
@@ -53,7 +53,7 @@ What the paper on the model side of PoleSight needs, what is done and what is le
 - [x] **The head on RTMDet-Ins** (exp 22, `mmdet/s2_head.py`): 4.49 → 12.52 ± 0.73 at the same box score.
 - [x] **Refiner follow-ups** (exp 21–22): a per-detection gate ties the class gate; the class gate inside box fusion gives 27.29; a refiner with the detector mask as input (trained on out-of-fold RF-DETR masks) gives 26.46 single model and **27.66** in box fusion.
 - [x] **Fence-pole oversampling** (exp 22): lowers fence poles −1.38 (every seed). Negative.
-- [x] **3D evaluation** (exp 21, `eval_3d.py`): point-mask AP 35.1 for the best pipeline; matched poles within a median 6–7 cm; F1 at 1 m 0.73.
+- [x] **3D evaluation** (exp 21, `eval_3d.py`): point-mask AP 35.1 for the class-gated box fusion (27.29; the 27.66 pipeline not yet scored in 3D); matched poles within a median 6–7 cm; F1 at 1 m 0.73.
 - [x] **TTPLA** (exp 22, `build_ttpla.py`, `ttpla_eval.py`): stock head 36.15, recipe 35.42 (−0.74; cables −1.8).
 - [x] **RF-DETR 1488²** (exp 22): +0.7 at seed 0 for 2× latency; 1248² stays.
 - [x] **Reproducibility**: pinned environments, one job list per experiment, `experiments/score.sh`, 3–5 seeds, paired bootstrap.
@@ -62,9 +62,9 @@ What the paper on the model side of PoleSight needs, what is done and what is le
 
 ### P1: needed for any version (short conference paper upward)
 
-- [ ] **Agree the framing with co-authors**: the model paper reports that the IVCNZ mask numbers (Ultralytics grid) are about 2× too high on this data. State it as a finding about the standard protocol, with both numbers side by side.
-- [x] **IVCNZ table on the native scorer** (exp 20, `ivcnz_rescore.py`): the m variants retrained with the IVCNZ wrapper reproduce its grid numbers within −0.6 to +0.8; at the native frame they score **2.6–3.9 (pycocotools)**, the grid overstating them 2.1–3.3×. At the native frame YOLO26 is no longer the weakest segmenter (best on intensity, level on range); range still beats intensity.
-- [x] **Metric section** (exp 20, `metrics_eval.py`): mAP50, loose IoU and 1-px-tolerant AP for the main rows, and the label-noise ceiling: **ground truth moved 1 px scores 27.3 mAP50-95**, the level of the best pipeline (26.85). Skeleton-F1 and width-binned AP not added (YAGNI).
+- [ ] **Agree the framing with co-authors**: the model paper reports that the IVCNZ mask numbers (Ultralytics grid) are 2–4.5× too high on this data. State it as a finding about the standard protocol, with both numbers side by side.
+- [x] **IVCNZ table on the native scorer** (exp 20, `ivcnz_rescore.py`): all 15 models retrained with the IVCNZ wrapper reproduce its grid numbers within −1.6 to +1.5 (one seed each, mean +0.1); at the native frame they score **1.7–3.9 (pycocotools)**, the grid overstating them 2.1–4.5×. At the native frame the three families are level, where the grid puts YOLO26 about 2 points behind; range beats intensity in all 15.
+- [x] **Metric section** (exp 20, `metrics_eval.py`): mAP50, loose IoU and 1-px-tolerant AP for the main rows, and the label-noise ceiling: **ground truth moved 1 px scores 27.3 mAP50-95**, the level of the best pipeline (27.66, one refiner seed). Skeleton-F1 and width-binned AP not added (YAGNI).
 - [ ] **vt7 label audit.** Aid done (exp 20, `label_audit.py`): 26 review sheets of vt7 with labels and confident disagreeing detections; vt7 does not stand out by confident unlabeled detections, its problem is missed labelled poles (fence recall 0.40, gantry 0.17 even on the released split). **Open: a person reviews the sheets.** Labels are shared with the dataset, so agree any fix with the co-author, release it as a dataset version, and re-score the affected rows.
 - [x] **Cost table, part 2** (exp 20, `cost_eval.py`): params, GFLOPs, latency, training time (and memory for YOLO) of the main pipeline components.
 - [x] **Figures** (`figures.py` → `figures/`): scoring (grid vs native), oracles, metrics with the label-noise line, route CV per fold, qualitative masks. Layout is draft quality; restyle for the venue's template.
@@ -109,7 +109,7 @@ The remaining gap: prototype oracle ≈ 40 and GT-mask oracle ≈ 59, against �
 ## Known issues to state in the paper
 
 - fp16 AMP produces occasional NaN steps; one 640-px yolo26 `IRG` seed diverges deterministically; bf16 fixes the two-stream fine-tunes.
-- The yolo11 640-px ladder ran on an RTX 4500 Ada, everything else on RTX 6000 Ada; the IVCNZ baselines ran on an RTX 2080 Ti.
+- Every model of this work was trained on RTX 6000 Ada GPUs; the IVCNZ paper's own numbers come from an RTX 2080 Ti at batch 8 for 7 of the 15 models. The exp 20 retrains run at batch 16 and land within −1.6 to +1.5 of the paper's grid numbers; they are the IVCNZ recipe retrained, not the paper's checkpoints ([docs/improvement_ladder.md](docs/improvement_ladder.md)).
 - Absolute mask mAP50-95 is low because 1-px label noise costs ≈ 60–70 points on few-pixel-wide objects; report the tolerant and loose-IoU metrics alongside.
 - Two scorers: native (`fuse_eval.py`, exp 01–11) and pycocotools (exp 12 on), ≈ 0.5 apart on the same masks. All reported scores are computed on GPU; CPU inference of the same checkpoints differs by up to ±0.5 per run.
 - On TTPLA the box-cropped loss runs out of memory at batch 16 on 48 GB (many long cables per frame); batch 8 keeps the optimiser steps.

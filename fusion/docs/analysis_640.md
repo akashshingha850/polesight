@@ -4,6 +4,8 @@ Second-pass analysis of the intensity–range fusion experiments in this folder 
 
 New numbers come from [analyze_extra.py](../analyze_extra.py) → [results/ladder_640/extra_yolo11m-seg_640.json](../results/ladder_640/extra_yolo11m-seg_640.json) and [results/figures/](../results/ladder_640/figures/). That script reuses the same checkpoints, the same Ultralytics validator pieces and the same test frames as `analyze.py`. It asserts that every re-scored run reproduces the cached `analyze.py` score exactly.
 
+> **Note (2 Nov 2026).** The numbers here come from the first training of the ladder on an RTX 4500 Ada. The ladder was later retrained on the RTX 6000 Ada with the same recipe and seeds, so that every result comes from one GPU type; arm means moved by −0.4 to +0.6 points, within seed noise. [../RESULTS.md](../RESULTS.md) has the retrained numbers. The conclusions below hold, and `IRG − RRR` now clears zero on the default scorer as well (+1.26 [+0.15, +2.78]).
+
 ## Summary
 
 1. **Fusion helps, by about 0.5 to 1.2 mask points, and the cause is intensity rather than extra capacity.** Every fused arm beats range-only on mask and box mAP. The duplicated-range controls (`MIDRR`, late `R+R`) do not.

@@ -9,8 +9,8 @@ paginate: true
 **Status update for the project meeting.** Intensity–range fusion and the mask-head bottleneck.
 
 - **Task:** instance masks for 4 pole classes (fence, gantry-sign, light, traffic) in 1024×128 range-view images. 870 train / 109 test frames.
-- **Metric:** mask mAP50-95 scored at the **native 1024×128 frame**. Ultralytics' default scores masks on an imgsz/4 grid and overstates thin-object quality about 2×. The native scorer was cross-checked against pycocotools on the same masks: 0.4–0.7 points apart, identical ranking.
-- **Result:** a second-stage refiner and RF-DETR-Seg box fusion take the best pipeline to **26.85** mask mAP50-95 on the test split (pycocotools), from 4.5 for the original range-only baseline. The YOLO line alone: native mask mAP50-95 went from **3.9 to 18.9** (YOLO11) and **4.5 to 19.4** (YOLO26), 5-seed means: about 4–5× the original 640-px range-only baseline. The gain from the mask-head fix holds on 5 seeds.
+- **Metric:** mask mAP50-95 scored at the **native 1024×128 frame**. Ultralytics' default scores masks on an imgsz/4 grid and overstates thin-object quality 2–4.5×: the 15 IVCNZ baselines, retrained, score 6–11 on that grid and 1.7–3.9 at the native frame. The native scorer was cross-checked against pycocotools on the same masks: 0.4–0.7 points apart, identical ranking.
+- **Result:** a second-stage refiner that also sees the detector's mask, on RF-DETR-Seg box fusion, takes the best pipeline to **27.66** mask mAP50-95 on the test split (pycocotools; one refiner seed), from 4.5 for the original range-only baseline. That is the level of the ground truth itself moved by 1 px (27.3). The YOLO line alone: native mask mAP50-95 went from **3.9 to 18.9** (YOLO11) and **4.5 to 19.4** (YOLO26), 5-seed means: about 4–5× the original 640-px range-only baseline. The gain from the mask-head fix holds on 5 seeds.
 
 ---
 
@@ -131,10 +131,12 @@ Test split, mAP50-95 in points, mean of 3 seeds (5 where marked), masks scored a
 | RF-DETR-Seg Medium 1008² / 1248² (3 seeds) | 22.23 ± 0.43 / **24.17 ± 0.25** | resolution helps, XLarge does not |
 | YOLO26m + refiner (1.9 M-param U-Net on box crops) | **23.62 ± 0.39** | +4.7 on every seed, ≈ 18 ms |
 | RF-DETR 1248² + refiner | 25.81 ± 0.64 | |
-| 3 × 1248² + 3 × 1008² RF-DETR boxes → refiner (chosen on valid) | **26.85** | 6 passes |
+| RF-DETR 1248² + mask-input refiner (sees the detector mask) | **26.46 ± 0.50** | 3 seeds |
+| 3 × 1248² + 3 × 1008² RF-DETR boxes → refiner (chosen on valid) | 26.85 | 6 passes |
+| Same box fusion → mask-input refiner | **27.66** | one refiner seed; label-noise reference 27.3 |
 | RF-DETR + YOLO26m boxes → refiner, top-100 boxes | 26.0 | ≈ 63 ms per frame |
 
-Details: `fusion/RESULTS.md` (experiments 13–17).
+Details: `fusion/RESULTS.md` (experiments 13–17, 22).
 
 ---
 

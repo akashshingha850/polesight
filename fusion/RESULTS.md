@@ -13,7 +13,7 @@ All results of the fusion and mask-head work on PoleSight. The entry point (what
 
 | # | Question | Headline | Section |
 |---|---|---|---|
-| 01 | Does intensity + range fusion beat range alone at 640 px? | Mid fusion +1.19 coarse mask (yolo11); not on yolo26. **Superseded** by native scoring | [640 px ladder](#640-px-ladder-yolo11m-seg), [YOLO26 vs YOLO11](#yolo26m-seg-vs-yolo11m-seg) |
+| 01 | Does intensity + range fusion beat range alone at 640 px? | Mid fusion +1.36 coarse mask (yolo11); not on yolo26. **Superseded** by native scoring | [640 px ladder](#640-px-ladder-yolo11m-seg), [YOLO26 vs YOLO11](#yolo26m-seg-vs-yolo11m-seg) |
 | 02 | How much do resolution and the mask grid matter? | 640 → 1024 px with `mask_ratio` 2: 3.9 → 14.7 native (+10.9) | [Mask scoring, oracles, resolution](#mask-scoring-at-native-resolution-oracles-and-resolution--mask-grid) |
 | 03 | Dice loss; fusion re-measured at 1024 | Early fusion `IRI` 16.62 (+1.89 over range); Dice +0.7 to +1.2 on range only | [Round 2](#round-2-at-1024-px--mask_ratio-2-dice-mask-loss-and-fusion-re-measured) |
 | 04 | `IRI` + Dice; bf16 mid fusion | Dice does not stack with fusion; bf16 fixes mid fusion (+1.5 over its control) | [Round 3](#round-3-at-1024-px--mask_ratio-2-early-fusion--dice-and-bf16-mid-fusion) |
@@ -31,13 +31,15 @@ All results of the fusion and mask-head work on PoleSight. The entry point (what
 | 17 | RF-DETR scale: size or resolution? | Resolution: Medium at 1248² 24.17 ± 0.25; with refiner and fusion 26.85 (27.53 unselected) | [RF-DETR scale](#rf-detr-scale-model-size-vs-input-resolution-experiment-17) |
 | 18 | Mask DINO R50, the last non-YOLO model | 16.11 ± 0.78 (Mask2Former 14.68); 22.96 with the refiner; no gain in box fusion | [Mask DINO](#mask-dino-experiment-18) |
 | 19 | Do RF-DETR and the refiner hold on unseen routes? Range-only control; route-shift diagnosis | Out of fold RF-DETR + refiner 16.35, +1.50 [+0.94, +1.99] over YOLO26 + refiner; a range-only refiner hurts (light poles −6.7); vt7 and fence poles are detection misses; a class-gated refiner gives 16.87 out of fold and **26.23 ± 0.51** on the released split | [Route CV of RF-DETR](#route-grouped-cross-validation-of-rf-detr--refiner-experiment-19) |
-| 20 | Model-paper P1: metrics, cost, label audit, IVCNZ baselines at the native frame | IVCNZ recipe scores 2.6–3.9 (pycocotools; grid overstates 2.1–3.3×); a 1-px shifted ground truth scores 27.3, the level of the best pipeline; vt7 is weak even in-distribution | [Metrics, cost, IVCNZ](#metrics-cost-label-audit-and-the-ivcnz-baselines-at-the-native-frame-experiment-20) |
+| 20 | Model-paper P1: metrics, cost, label audit, IVCNZ baselines at the native frame | IVCNZ recipe scores 1.7–3.9 (pycocotools, all 15 models; grid overstates 2.1–4.5×); a 1-px shifted ground truth scores 27.3, the level of the best pipeline; vt7 is weak even in-distribution | [Metrics, cost, IVCNZ](#metrics-cost-label-audit-and-the-ivcnz-baselines-at-the-native-frame-experiment-20) |
 | 21 | Model-paper P2: second seed of the RF-DETR route CV; refiner gates; 3D evaluation | Route CV seed 1 repeats seed 0 (RF-DETR + refiner +1.43 [+0.88, +2.03] over YOLO26 + refiner); a per-detection gate ties the class gate; the class gate inside box fusion gives 27.29; matched poles are placed within a median 6–7 cm | [Route CV seed 2](#route-cross-validation-second-seed), [Refiner gates](#gating-the-refiner-per-detection), [3D](#3d-evaluation-points-and-pole-positions) |
 | 22 | Model-paper P2/P3: head ablations, the head on RTMDet-Ins, fence oversampling, RF-DETR 1488², a mask-input refiner, TTPLA | Head defaults hold (stride 2, P2 lateral, 32 prototypes); RTMDet-Ins 4.49 → 12.52 with the same head; fence oversampling hurts fence poles; 1488² +0.7 for 2× latency; **a refiner that sees the detector mask: 26.46 single model, 27.66 in box fusion**; the recipe does not transfer to TTPLA (−0.7) | [Head ablations](#head-ablations-part-2), [RTMDet-Ins](#the-head-on-a-second-segmenter-rtmdet-ins-with-stride-2-prototypes), [Mask-input refiner](#a-refiner-that-sees-the-detector-mask), [TTPLA](#a-second-dataset-ttpla) |
+| 23 | Does the channel order of early fusion matter (`[R, I, R]` against `[I, R, I]`)? | No measurable difference: RIR 18.84 ± 0.73 against IRI 19.46 ± 0.23 native, paired −0.65 [−1.60, +0.29] on seeds 0 and 2; IRI kept | [Channel order](#channel-order-iri-or-rir-experiment-23) |
+| 24 | Is the 27.66 pipeline stable across refiner seeds? | 27.92 ± 0.23 over three refiner seeds (27.66, 28.09, 28.02); single RF-DETR + refiner 26.65 ± 0.48 | [Three refiner seeds](#three-refiner-seeds-experiment-24) |
 
 ## Findings that survived
 
-1. **Measure at the native frame.** Ultralytics' default mask grid overstates thin-object mask quality about 2× and mis-ranks settings.
+1. **Measure at the native frame.** Ultralytics' default mask grid overstates thin-object mask quality 2–4.5× and mis-ranks settings.
 2. **Mask resolution, not detection and not fusion, sets the score.** Native width and a finer mask grid gave +11; the stride-2 P2 head with full-resolution targets +2.5 to +2.9; a second-stage refiner +4.7. The same head lifts RTMDet-Ins from 4.5 to 12.5 (experiment 22), so the diagnosis is not YOLO-specific. It is specific to very short frames: on TTPLA (576 rows) the recipe does not help.
 3. **Intensity helps specific classes robustly.** For detection masks the overall gain is small and not significant once the mask head is fixed. For `fence_pole` it is +1.6 to +1.8 on unseen routes (YOLO26) and +3.9 (RF-DETR). The crop refiner needs intensity: without it, light-pole masks lose 7 to 12 points and the pipeline loses 3.2 to 3.8 on unseen routes (experiment 19).
 4. **Route shift is the largest open gap.** Held-out routes score ≈ 10–11 against 16–19 on the released split (YOLO26), and 16.35 against 25.81 for the best RF-DETR + refiner pipeline. The model ranking holds out of fold (experiment 19).
@@ -111,25 +113,25 @@ Both renderings are pixel-registered (one spherical projection), so channels are
 
 | Arm | Mask mAP50-95 | Box mAP50-95 | Params | Inference |
 |---|---:|---:|---:|---:|
-| `III` intensity only | 9.56 ± 0.12 | 23.55 ± 1.28 | 22.4 M | 1.1 ms |
-| `RRR` range only (best single modality) | 10.21 ± 0.48 | 26.31 ± 0.42 | 22.4 M | 1.1 ms |
-| `IRI` early fusion | 10.41 ± 0.24 | 28.64 ± 0.40 | 22.4 M | 1.0 ms |
-| `IRG` early fusion + range gradient | 10.94 ± 0.55 | 28.52 ± 0.81 | 22.4 M | 1.0 ms |
-| late WBF `I+R` | 10.96 ± 0.17 | 28.51 ± 0.78 | 2 × 22.4 M | 2 models |
-| late WBF `R+R` (control) | 10.41 ± 0.24 | 27.65 ± 0.25 | 2 × 22.4 M | 2 models |
-| **`MIDIR` two-stream mid fusion** | **11.40 ± 0.45** | 28.32 ± 0.54 | 34.3 M | 1.6 ms |
-| `MIDRR` mid fusion control (range twice) | 10.34 ± 0.09 | 27.19 ± 0.73 | 34.3 M | 1.5 ms |
+| `III` intensity only | 9.83 ± 0.33 | 23.32 ± 0.62 | 22.4 M | 1.1 ms |
+| `RRR` range only (best single modality) | 10.03 ± 0.27 | 26.55 ± 0.68 | 22.4 M | 1.1 ms |
+| `IRI` early fusion | 10.64 ± 0.68 | 27.53 ± 0.71 | 22.4 M | 1.0 ms |
+| `IRG` early fusion + range gradient | 11.29 ± 0.50 | 28.08 ± 0.70 | 22.4 M | 1.0 ms |
+| late WBF `I+R` | 10.65 ± 0.43 | 28.20 ± 0.66 | 2 × 22.4 M | 2 models |
+| late WBF `R+R` (control) | 10.02 ± 0.08 | 27.49 ± 0.27 | 2 × 22.4 M | 2 models |
+| **`MIDIR` two-stream mid fusion** | **11.39 ± 0.42** | 28.03 ± 0.76 | 34.3 M | 1.6 ms |
+| `MIDRR` mid fusion control (range twice) | 10.61 ± 0.38 | 26.41 ± 0.29 | 34.3 M | 1.5 ms |
 
-Inference time is the Ultralytics validator's per-image model time on an RTX 4500 Ada at batch 16.
+Inference time is the Ultralytics validator's per-image model time at batch 16, measured on an RTX 4500 Ada in the first round of these runs (same architectures).
 
 ### Findings
 
-1. **Mid fusion is the only arm with a mask gain that holds up.** `MIDIR − RRR` = **+1.19 [+0.47, +1.87]** and `MIDIR − MIDRR` = **+1.05 [+0.44, +1.82]**, higher at all three seeds (11.04, 11.25, 11.90 against 10.45, 10.30, 10.28 for the control). The control matters: the fused model has 1.5× the parameters and 150 epochs of training, and `MIDRR − RRR` is +0.13 [−0.54, +0.75], so extra capacity and epochs alone do not produce it. It costs about 1.5× the inference time of the single model.
-2. **Early and late fusion do not show a mask gain over range alone.** `IRI − RRR` +0.20 [−0.72, +1.34], `IRG − RRR` +0.73 [−0.23, +1.92], late WBF `I+R − RRR` +0.75 [−0.18, +1.61]. All intervals include zero. `MIDIR` is not significantly better than late WBF (+0.44 [−0.29, +1.11]) or `IRG` (+0.46 [−0.59, +1.36]), so the evidence ranks mid fusion first but does not separate it from these.
-3. **Box mAP improves with any fusion, about +2 points over range** (`IRI` +2.33 [+0.90, +3.87], `MIDIR` +2.01 [+0.81, +3.21]), also for the single-model early fusion that costs nothing at inference. Part of the late-fusion box gain is ensembling: two range models already give +1.34.
-4. **The modalities complement each other on `fence_pole`, where range alone is weakest.** `fence_pole` mask AP: intensity 11.4, range 8.4. `MIDIR` reaches 12.5 (Δ vs range +4.09 [+2.12, +6.12]) and late WBF 11.7 (+3.28 [+0.96, +6.09]). `MIDIR` also gains on `light_pole` (+1.15 [+0.20, +2.16]) and is flat on `gantry_sign_pole` and `traffic_pole`. This agrees with the per-class reversal in [results/result.md](../results/result.md).
-5. **Per-class modality weights tuned on validation did not help** (mask Δ vs range 0.00, box +0.58): 109 validation frames are too few, as `fusion.md` warned.
-6. **Two modalities that share their returns still carry something extra.** The same-modality ensembles (`I+I`, `R+R`) gain 0.0–0.2 mask points, while the mid-fusion `MIDIR − MIDRR` gap is +1.05, so the gain is not an ensembling or capacity effect.
+1. **Mid fusion and early fusion with the range gradient give the mask gains that hold up.** `MIDIR − RRR` = **+1.36 [+0.42, +2.26]** and `MIDIR − MIDRR` = **+0.78 [+0.10, +1.73]**, higher at all three seeds (11.37, 11.82, 10.98 against 10.48, 11.03, 10.30 for the control). The control matters: the fused model has 1.5× the parameters and 150 epochs of training, and `MIDRR − RRR` is +0.57 [+0.02, +1.14], so about 40% of the mid-fusion gain is extra capacity and epochs. `IRG − RRR` = **+1.26 [+0.15, +2.78]** from a single model at no extra inference cost. Mid fusion costs about 1.5× the inference time of the single model.
+2. **Plain early fusion and late fusion do not show a mask gain over range alone.** `IRI − RRR` +0.60 [−0.25, +1.77], late WBF `I+R − RRR` +0.62 [−0.35, +1.76]. Both intervals include zero. `MIDIR` is not significantly better than late WBF (+0.74 [−0.13, +1.53]) or `IRG` (+0.10 [−1.01, +1.06]), so the evidence does not separate mid fusion from `IRG`.
+3. **Box mAP improves with fusion, by +1 to +1.7 points over range** (`MIDIR` +1.48 [+0.27, +2.78], late WBF +1.65 [+0.54, +2.87], `IRG` +1.53 [+0.35, +2.80]; `IRI` +0.98 [−0.40, +2.31] does not exclude 0). Part of the late-fusion box gain is ensembling: two range models already give +0.94.
+4. **The modalities complement each other on `fence_pole`, where range alone is weakest.** `fence_pole` mask AP: intensity 12.1, range 7.0. Every fusion arm recovers most of it: `MIDIR` 11.5 (Δ vs range +4.49 [+1.82, +6.88]), late WBF 11.0 (+4.00 [+0.67, +7.50]), `IRI` (+3.71 [+1.33, +7.53]), `IRG` (+3.86 [+0.91, +8.74]). The other classes are flat within their intervals. This agrees with the per-class reversal in [results/result.md](../results/result.md).
+5. **Per-class modality weights tuned on validation did not help** (mask Δ vs range +0.38 [−0.25, +1.04], below plain WBF): 109 validation frames are too few, as `fusion.md` warned.
+6. **Two modalities that share their returns still carry something extra.** The same-modality ensembles (`I+I`, `R+R`) change mask by −0.1 to +0.3 points, while `MIDIR − MIDRR` is +0.78, so the gain is not only an ensembling or capacity effect.
 
 ### How far to trust this
 
@@ -145,36 +147,36 @@ The whole ladder was re-run with `yolo26m-seg` (Ultralytics 8.4.19, COCO checkpo
 
 | Arm | Mask, YOLO11 | Mask, YOLO26 | Box, YOLO11 | Box, YOLO26 |
 |---|---:|---:|---:|---:|
-| III | 9.56 ± 0.12 | 7.29 ± 0.62 | 23.55 ± 1.28 | 24.96 ± 1.92 |
-| RRR | 10.21 ± 0.48 | 9.03 ± 0.38 | 26.31 ± 0.42 | 29.26 ± 0.65 |
-| IRI | 10.41 ± 0.24 | 8.66 ± 0.09 | 28.64 ± 0.40 | 29.38 ± 0.33 |
-| IRG | 10.94 ± 0.55 | 8.72 ± 0.48 (2 seeds) | 28.52 ± 0.81 | 31.28 ± 0.69 (2 seeds) |
-| MIDIR | 11.40 ± 0.45 | 9.28 ± 0.26 | 28.32 ± 0.54 | 31.26 ± 1.62 |
-| MIDRR | 10.34 ± 0.09 | 9.01 ± 0.24 | 27.19 ± 0.73 | 29.27 ± 0.50 |
-| late-wbf I+R | 10.96 ± 0.17 | 8.57 ± 0.04 | 28.51 ± 0.78 | 31.02 ± 1.23 |
-| late-nms I+R | 10.69 ± 0.44 | 8.96 ± 0.26 | 27.29 ± 0.75 | 30.08 ± 0.89 |
+| III | 9.83 ± 0.33 | 7.29 ± 0.62 | 23.32 ± 0.62 | 24.96 ± 1.92 |
+| RRR | 10.03 ± 0.27 | 9.03 ± 0.38 | 26.55 ± 0.68 | 29.26 ± 0.65 |
+| IRI | 10.64 ± 0.68 | 8.66 ± 0.09 | 27.53 ± 0.71 | 29.38 ± 0.33 |
+| IRG | 11.29 ± 0.50 | 8.72 ± 0.48 (2 seeds) | 28.08 ± 0.70 | 31.28 ± 0.69 (2 seeds) |
+| MIDIR | 11.39 ± 0.42 | 9.28 ± 0.26 | 28.03 ± 0.76 | 31.26 ± 1.62 |
+| MIDRR | 10.61 ± 0.38 | 9.01 ± 0.24 | 26.41 ± 0.29 | 29.27 ± 0.50 |
+| late-wbf I+R | 10.65 ± 0.43 | 8.57 ± 0.04 | 28.20 ± 0.66 | 31.02 ± 1.23 |
+| late-nms I+R | 10.77 ± 0.49 | 8.96 ± 0.26 | 26.81 ± 0.67 | 30.08 ± 0.89 |
 
 Fusion gains, paired within each model (seed-mean Δ, 95% bootstrap CI over test frames):
 
 | A − B | Mask, YOLO11 | Mask, YOLO26 | Box, YOLO11 | Box, YOLO26 |
 |---|---|---|---|---|
-| MIDIR − RRR | +1.19 [+0.47, +1.87] | +0.25 [−0.66, +1.00] | +2.01 [+0.81, +3.21] | +2.00 [+0.88, +3.05] |
-| MIDIR − MIDRR | +1.05 [+0.44, +1.82] | +0.27 [−0.49, +0.91] | +1.13 [+0.18, +2.25] | +1.98 [+0.94, +3.24] |
-| IRI − RRR | +0.20 [−0.72, +1.34] | −0.37 [−1.42, +1.11] | +2.33 [+0.90, +3.87] | +0.12 [−1.41, +1.80] |
-| late-wbf I+R − RRR | +0.75 [−0.18, +1.61] | −0.46 [−1.22, +0.41] | +2.20 [+1.01, +3.26] | +1.76 [+0.63, +2.70] |
-| RRR − III | +0.65 [−0.83, +2.03] | +1.73 [+0.39, +3.07] | +2.76 [+0.57, +5.07] | +4.30 [+2.02, +6.81] |
+| MIDIR − RRR | +1.36 [+0.42, +2.26] | +0.25 [−0.66, +1.00] | +1.48 [+0.27, +2.78] | +2.00 [+0.88, +3.05] |
+| MIDIR − MIDRR | +0.78 [+0.10, +1.73] | +0.27 [−0.49, +0.91] | +1.62 [+0.69, +2.81] | +1.98 [+0.94, +3.24] |
+| IRI − RRR | +0.60 [−0.25, +1.77] | −0.37 [−1.42, +1.11] | +0.98 [−0.40, +2.31] | +0.12 [−1.41, +1.80] |
+| late-wbf I+R − RRR | +0.62 [−0.35, +1.76] | −0.46 [−1.22, +0.41] | +1.65 [+0.54, +2.87] | +1.76 [+0.63, +2.70] |
+| RRR − III | +0.21 [−1.36, +1.63] | +1.73 [+0.39, +3.07] | +3.23 [+1.04, +5.52] | +4.30 [+2.02, +6.81] |
 
 ### Findings
 
-1. **YOLO26 boxes are better and its masks are worse.** On every arm YOLO26 scores 0.7–3.0 points higher on box mAP50-95 and 1.2–2.4 points lower on mask mAP50-95. The mask gap matches the earlier stock-loading baselines (`yolo26m-seg` 9.30 vs `yolo11m-seg` 10.70 on range, [results/result.md](../results/result.md)). It is consistent with a weaker mask branch for thin objects, but the cause was not isolated.
-2. **Mid fusion still adds intensity information to boxes.** `MIDIR − MIDRR` is +1.98 box (CI excludes 0), larger than on YOLO11. The architecture, parameter count and budget are matched, so the gain is attributable to the intensity stream.
-3. **The mask gain from fusion does not transfer.** No YOLO26 fusion arm beats `RRR` on mask with a CI excluding 0. Early fusion (`IRI`) and late WBF are slightly below range-only. The YOLO11 headline (`MIDIR` +1.19 mask) is therefore model-dependent.
-4. **The intensity-only model is much weaker on YOLO26.** `III` drops 2.3 mask points against YOLO11. `fence_pole`, the one class where intensity led on YOLO11, falls from 11.43 to 4.39 (range: 8.42 → 5.09). With less for intensity to contribute on masks, fusion has less to gain.
+1. **YOLO26 boxes are better and its masks are worse.** On every arm YOLO26 scores 1.6–3.3 points higher on box mAP50-95 and 1.0–2.6 points lower on mask mAP50-95. The mask gap matches the earlier stock-loading baselines (`yolo26m-seg` 9.30 vs `yolo11m-seg` 10.70 on range, [results/result.md](../results/result.md)). It is consistent with a weaker mask branch for thin objects, but the cause was not isolated.
+2. **Mid fusion still adds intensity information to boxes.** `MIDIR − MIDRR` is +1.98 box (CI excludes 0), as on YOLO11 (+1.62). The architecture, parameter count and budget are matched, so the gain is attributable to the intensity stream.
+3. **The mask gain from fusion does not transfer.** No YOLO26 fusion arm beats `RRR` on mask with a CI excluding 0. Early fusion (`IRI`) and late WBF are slightly below range-only. The YOLO11 headline (`MIDIR` +1.36 mask) is therefore model-dependent.
+4. **The intensity-only model is much weaker on YOLO26.** `III` drops 2.5 mask points against YOLO11. `fence_pole`, the one class where intensity led on YOLO11, falls from 12.06 to 4.39 (range: 6.98 → 5.09). With less for intensity to contribute on masks, fusion has less to gain.
 
 ### Caveats specific to this comparison
 
 - **IRG seed 2 diverged on YOLO26.** Loss went NaN at epoch 25 under AMP and stayed NaN. The divergence was deterministic: two identical runs failed at the same epoch, while the other 17 YOLO26 runs were clean. An fp32 (`amp=False`) rerun of the same seed trained cleanly (mask 8.78, box 30.92), which confirms an fp16 overflow. That run changes the recipe, so it is not in the table. IRG is reported over seeds 0–1, and `analyze.py` was run with `--layouts III RRR IRI` so that every other arm keeps three seeds. The failed run trees are in `fusion/logs/failed/` (git-ignored).
-- **The cross-model columns are not paired per frame.** The YOLO11 checkpoints were not available on the machine that ran YOLO26, and the YOLO11 numbers were produced on a different GPU (RTX 4500 Ada vs RTX 6000 Ada). Read cross-model differences against the seed std. The within-model fusion gains are paired.
+- **The cross-model columns are not paired per frame.** `compare_models.py` reads each family's summary, not per-frame scores. Read cross-model differences against the seed std. The within-model fusion gains are paired.
 - One scale (`m`) per family, and 640 px only.
 
 ## Mask scoring at native resolution, oracles, and resolution × mask grid
@@ -221,7 +223,6 @@ Native mask AP50 rises from 16.8 to 48.6 (yolo11) and from 19.4 to 46.2 (yolo26)
 - Ultralytics halves the batch on a first-epoch OOM, which would silently change the recipe. `train_fused.py` now disables that, so the run fails instead.
 - The first yolo26 1024/mr2 attempts OOMed next to a 640 job and were rerun alone. The failed trees are in `fusion/logs/failed/`.
 - `mask_ratio 1` at 1024 px was about 2.5 s/iteration (about 4 h per run) and was dropped.
-- The yolo11 640-px baseline was retrained on this machine: 10.03 coarse, vs 10.21 on the RTX 4500 Ada.
 
 ## Round 2 at 1024 px / mask_ratio 2: Dice mask loss, and fusion re-measured
 
@@ -1053,22 +1054,46 @@ From [results/baselines/cost.md](results/baselines/cost.md) (`cost_eval.py`; GFL
 
 ### IVCNZ baselines at the native frame
 
-The IVCNZ checkpoints were not kept, so the m variant of each family was retrained with the IVCNZ wrapper and recipe (`scripts/train.py`, `fusion/configs/ivcnz_m_*.yaml`: stock Ultralytics defaults, 640 px, seed 0, the released 16-bit renderings; `experiments/20_ivcnz_rescore.py`) and scored three ways on the same detections ([results/ivcnz/ivcnz_native.md](results/ivcnz/ivcnz_native.md), `ivcnz_rescore.py`):
+The IVCNZ checkpoints were not kept, so all 15 models (n/s/m/l/x of YOLOv8, YOLO11 and YOLO26) were retrained with the IVCNZ wrapper and recipe (`scripts/train.py`, `fusion/configs/ivcnz_{intensity,range}.yaml`: stock Ultralytics defaults, 640 px, batch 16, seed 0, the released 16-bit renderings; `experiments/20_ivcnz_rescore.py`) and scored three ways on the same detections ([results/ivcnz/ivcnz_native.md](results/ivcnz/ivcnz_native.md), `ivcnz_rescore.py`):
 
 | Rendering | Model | Paper (grid) | Retrained (grid) | Native | pycocotools | Grid / native | Box mAP50-95 |
 |---|---|---:|---:|---:|---:|---:|---:|
+| intensity | yolov8n-seg | 8.09 | 9.23 | 2.05 | 2.04 | 4.51× | 19.39 |
+| intensity | yolov8s-seg | 9.16 | 9.92 | 2.25 | 2.17 | 4.40× | 20.68 |
 | intensity | yolov8m-seg | 10.08 | 9.67 | 3.00 | 2.85 | 3.22× | 22.91 |
+| intensity | yolov8l-seg | 10.43 | 9.41 | 2.77 | 2.55 | 3.40× | 23.32 |
+| intensity | yolov8x-seg | 10.30 | 9.79 | 2.87 | 2.68 | 3.41× | 23.03 |
+| intensity | yolo11n-seg | 8.54 | 8.09 | 2.18 | 2.12 | 3.71× | 20.65 |
+| intensity | yolo11s-seg | 8.79 | 10.17 | 2.68 | 2.61 | 3.80× | 22.22 |
 | intensity | yolo11m-seg | 9.31 | 9.07 | 2.74 | 2.57 | 3.31× | 23.02 |
+| intensity | yolo11l-seg | 9.75 | 9.95 | 3.10 | 2.97 | 3.21× | 23.73 |
+| intensity | yolo11x-seg | 8.63 | 10.09 | 3.12 | 2.98 | 3.23× | 22.41 |
+| intensity | yolo26n-seg | 7.82 | 6.21 | 1.76 | 1.72 | 3.52× | 17.76 |
+| intensity | yolo26s-seg | 8.37 | 7.39 | 2.98 | 2.88 | 2.48× | 23.89 |
 | intensity | yolo26m-seg | 8.16 | 8.49 | 3.61 | 3.44 | 2.35× | 26.06 |
+| intensity | yolo26l-seg | 7.93 | 8.52 | 3.37 | 3.17 | 2.53× | 25.11 |
+| intensity | yolo26x-seg | 8.08 | 7.57 | 1.96 | 1.95 | 3.85× | 20.65 |
+| range | yolov8n-seg | 10.26 | 11.34 | 3.66 | 3.58 | 3.10× | 24.83 |
+| range | yolov8s-seg | 10.10 | 11.34 | 3.34 | 3.18 | 3.39× | 25.11 |
 | range | yolov8m-seg | 10.55 | 11.23 | 4.04 | 3.85 | 2.78× | 26.88 |
+| range | yolov8l-seg | 10.79 | 10.50 | 3.80 | 3.61 | 2.76× | 26.51 |
+| range | yolov8x-seg | 10.65 | 10.87 | 3.89 | 3.64 | 2.79× | 26.67 |
+| range | yolo11n-seg | 11.16 | 11.08 | 3.34 | 3.30 | 3.32× | 23.27 |
+| range | yolo11s-seg | 11.11 | 11.42 | 3.88 | 3.78 | 2.94× | 26.26 |
 | range | yolo11m-seg | 10.70 | 11.48 | 3.89 | 3.65 | 2.95× | 27.51 |
+| range | yolo11l-seg | 11.93 | 11.41 | 3.64 | 3.43 | 3.13× | 27.45 |
+| range | yolo11x-seg | 10.97 | 10.62 | 3.52 | 3.38 | 3.02× | 25.80 |
+| range | yolo26n-seg | 8.62 | 8.44 | 3.44 | 3.40 | 2.45× | 24.56 |
+| range | yolo26s-seg | 9.49 | 9.90 | 4.01 | 3.87 | 2.47× | 27.60 |
 | range | yolo26m-seg | 9.30 | 8.66 | 4.05 | 3.80 | 2.14× | 29.06 |
+| range | yolo26l-seg | 9.10 | 8.64 | 3.89 | 3.72 | 2.22× | 29.34 |
+| range | yolo26x-seg | 7.96 | 8.70 | 2.83 | 2.70 | 3.07× | 22.61 |
 
-1. **The retraining reproduces the IVCNZ numbers on their own grid** within −0.6 to +0.8 (different GPU: RTX 6000 Ada instead of RTX 2080 Ti; same seed and wrapper).
-2. **On the native frame the IVCNZ recipe scores 2.6 to 3.9 mask mAP50-95 (pycocotools; 2.7 to 4.1 on the native scorer), not 8 to 11.** The Ultralytics grid overstates these models 2.1× to 3.3×. The paper's best mask value (11.93, YOLO11-l, range) is on the same grid; at these ratios it corresponds to roughly 4 at the native frame.
-3. **The grid also changes conclusions inside the IVCNZ table.** On the grid, YOLOv8 and YOLO11 beat YOLO26 on masks; at the native frame YOLO26 is best on intensity (3.44 vs 2.57–2.85) and level on range (3.80 vs 3.65–3.85). The IVCNZ statement that YOLO26 "detects better but segments worse" does not hold at the native frame for the m variants.
-4. **Range still beats intensity** for all three families (native +0.4 to +1.2), as the IVCNZ paper found.
-5. Against these, the best pipeline of this work (26.85, box fusion + refiner; 26.23 single RF-DETR + gated refiner) is about 7× the IVCNZ-recipe score on the same scorer.
+1. **The retraining reproduces the IVCNZ numbers on their own grid** within −1.6 to +1.5 (m variants −0.6 to +0.8), as expected for one seed of each: the IVCNZ runs used an RTX 2080 Ti and, for 7 of the 15 models, a smaller batch (8 for YOLOv8-l/x, YOLO11-l/x and YOLO26-m/l; 4 for YOLO26-x; IVCNZ Table II), while every retrain ran at batch 16. They are retrained models of the same recipe, not the paper's checkpoints; YOLO26m-seg, range, scores 8.66 on the grid against the paper's 9.30. The retrained models score no higher on average (mean +0.10 against the paper).
+2. **On the native frame the IVCNZ recipe scores 1.7 to 3.9 mask mAP50-95 (pycocotools; 1.8 to 4.1 on the native scorer), not 6 to 11.** The Ultralytics grid overstates these models 2.1× to 4.5×, most for the n and s variants on intensity. The paper's best mask value (11.93, YOLO11-l, range) is on the same grid; the retrained YOLO11-l scores 3.43 at the native frame (pycocotools).
+3. **The grid also changes conclusions inside the IVCNZ table.** On the grid, YOLO26 trails YOLOv8 and YOLO11 by about 2 points on both renderings (family means 7.6 vs 9.5–9.6 on intensity, 8.9 vs 11.0–11.2 on range). At the native frame the three families are level (2.6–2.8 on intensity, 3.6–3.8 on range), and YOLO26m is the best intensity model. The IVCNZ statement that YOLO26 "detects better but segments worse" does not hold at the native frame.
+4. **Range beats intensity for all 15 models** (native +0.4 to +1.7; also on the grid), against 14 of 15 in the IVCNZ records.
+5. Against these, the best pipeline of this work (27.66, box fusion + mask-input refiner; 26.23 single RF-DETR + gated refiner) is about 7× the best IVCNZ-recipe score on the same scorer (3.87, YOLO26-s, range).
 
 ## P2/P3 of the model paper: refiner gates, 3D evaluation, head ablations, transfer (experiments 21–22)
 
@@ -1232,6 +1257,22 @@ Test, pycocotools mask mAP50-95, the same detections in every column:
 3. **In box fusion it gives 27.66, the new best**, +0.37 over the class-gated fusion. The fused detector masks are the extra input; no member was retrained. This is above the label-noise reference of 27.32 (experiment 20).
 4. **Caveats.** One refiner seed, and the out-of-fold detectors are seed 0 only. The 3D table above still uses the class-gated fusion.
 
+#### Three refiner seeds (experiment 24)
+
+Seeds 1 and 2 of the same refiner ([experiments/24_mask_input_refiner_seeds.py](experiments/24_mask_input_refiner_seeds.py); score.sh 24: [refiner_gate_r1248_mi_s1](results/refiner/refiner_gate_r1248_mi_s1.md), [_s2](results/refiner/refiner_gate_r1248_mi_s2.md), [fusion_gate_q3_rf3_mi_s1](results/box_fusion/fusion_gate_q3_rf3_mi_s1.md), [_s2](results/box_fusion/fusion_gate_q3_rf3_mi_s2.md)). Test, pycocotools mask mAP50-95, refine all:
+
+| Refiner seed | RF-DETR 1248², mean of 3 detector seeds | Box fusion |
+|---|---:|---:|
+| 0 (experiment 22) | 26.46 ± 0.50 | 27.66 |
+| 1 | 26.68 ± 0.54 | 28.09 |
+| 2 | 26.82 ± 0.53 | 28.02 |
+| **Mean ± sd over refiner seeds** | **26.65 ± 0.48** (9 detector × refiner pairs) | **27.92 ± 0.23** |
+
+1. **The best pipeline is 27.92 ± 0.23 over three refiner seeds.** Seed 0, reported first, was the lowest of the three. All three are above the label-noise reference of 27.32.
+2. **Refiner seed matters less than detector seed.** The refiner-seed means spread by 0.18 (sd), the detector seeds by about 0.5.
+3. Valid again chooses to refine all four classes, except on one detector seed with refiner seed 1 (gantry-sign poles left unrefined); the "refine all" column is the pipeline as designed.
+4. **Still open.** The out-of-fold detectors are seed 0 only, the pipeline is not route-cross-validated, and the 3D table uses the class-gated fusion.
+
 ### A second dataset: TTPLA
 
 [results/ttpla/ttpla.md](results/ttpla/ttpla.md) (`build_ttpla.py`, `ttpla_eval.py`). TTPLA (Abdelfattah et al., ACCV 2020; Apache-2.0) is aerial RGB of power lines and towers: 1,234 images in the authors' split (905 / 109 / 220), resized to 1024×576. Classes: cable, tower_lattice, tower_tucohy, tower_wooden (void regions dropped, as the authors' preparation does). Cables are about 3 px thick at this size and fill about 5% of their box, the thin-instance case of PoleSight. yolo26m-seg at 1024 px, same training settings as PoleSight. Two arms, 3 seeds each: the stock head at mask_ratio 2 (the stronger stock setting on PoleSight) and the PoleSight recipe. Test (220 images), pycocotools on native 1024×576 masks.
@@ -1249,3 +1290,22 @@ Test, pycocotools mask mAP50-95, the same detections in every column:
    - **The box-cropped loss samples 48×48 points inside each ground-truth box.** A pole's box is small, so on PoleSight that grid is finer than a pixel. A cable's box can span most of the frame, so each grid cell covers about 20 px, and the 3-px cable is averaged away in the loss target.
    - Part 2 above found that on PoleSight the stock loss on full-resolution targets does as well as the box crop. So the natural next arm on TTPLA is the stride-2 head with the stock loss. It was not run.
 4. **Training cost.** The recipe took 4.6–4.7 h per seed against 1.2 h for the stock head, and at batch 16 it ran out of memory at epoch 67 on two of three seeds. Seeds 0 and 2 were rerun at batch 8 (`experiments/22b_ttpla_batch8.py`; same optimiser steps), and seed 1 is the batch-16 run.
+
+## Channel order: IRI or RIR (experiment 23)
+
+The early-fusion input `[I, R, I]` fills the third slot of the COCO-pretrained 3-channel stem with intensity, so range, the stronger single modality, gets one slot of three. `[R, I, R]` is the control: same encoding, same information, range in two slots. Both layouts read the same in BGR and RGB. Best YOLO26m-seg recipe (1024 px, `mask_ratio` 1, stride-2 P2 head, box-cropped loss), 3 seeds, paired with the `IRI` and `RRR` runs of experiment 09 ([experiments/23_rir_channel_order.py](experiments/23_rir_channel_order.py); score.sh 23: [results/mask_head/channel_order_yolo26m-seg.md](results/mask_head/channel_order_yolo26m-seg.md), [results/mask_head/coco_channel_order.md](results/mask_head/coco_channel_order.md)).
+
+`RIR` seed 1 collapsed under fp16 AMP (NaN from epoch 19 on; kept in `logs/failed/fp16_collapsed_*`) and was rerun in bf16, as the collapsed runs of experiments 10–12 and 22b. `oracle_eval.py` cannot substitute a renamed seed, so the paired comparison uses seeds 0 and 2 and all three seeds are scored per run.
+
+| Layout | Native mask, 3 seeds | pycocotools, 3 seeds | Per seed (native) |
+|---|---:|---:|---|
+| `IRI` [I, R, I] | **19.46 ± 0.23** | 18.96 | 19.71, 19.26, 19.41 |
+| `RIR` [R, I, R] | 18.84 ± 0.73 | 18.38 | 19.63, 18.69 (bf16), 18.19 |
+| `RRR` range only | 18.78 ± 0.17 | 18.23 | 18.75, 18.63, 18.96 |
+
+Paired over the test frames, seeds 0 and 2: `RIR − IRI` = −0.65 [−1.60, +0.29]; `RRR − IRI` = −0.70 [−2.26, +0.82].
+
+1. **The channel order makes no measurable difference.** `RIR` is 0.62 below `IRI` on the seed means and the paired interval includes 0. Giving range two slots does not help; `IRI` stays the default.
+2. **`RIR` sits at the level of range only** (18.84 against 18.78) and has the largest seed spread. Per class it keeps part of intensity's fence-pole gain (7.69 against 5.28 for `RRR` and 8.73 for `IRI`, seeds 0 and 2) but loses on traffic poles (21.20 against 23.78).
+3. For the paper: "the third channel repeats intensity to reuse the pretrained three-channel stem; swapping the order (`RIR`) makes no measurable difference."
+

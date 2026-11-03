@@ -3,8 +3,8 @@
 
 The IVCNZ paper (Table II) scores masks with Ultralytics' validator, which compares masks on an imgsz/4 grid (160x20
 for a 1024x128 frame at 640 px) with the ground-truth polygons rasterised onto that grid. Its checkpoints were not
-kept, so ``fusion/experiments/20_ivcnz_rescore.py`` retrains the m variant of each family with the paper's wrapper
-and recipe (``scripts/train.py``, ``fusion/configs/ivcnz_m_*.yaml``). Each checkpoint is scored on the test split
+kept, so ``fusion/experiments/20_ivcnz_rescore.py`` retrains all 15 models with the paper's wrapper and recipe
+(``scripts/train.py``, ``fusion/configs/ivcnz_*.yaml``). Each checkpoint is scored on the test split
 three ways, on the same detections:
 
     grid         Ultralytics' validator as in the paper (``fuse_eval.evaluate``, native=False)
@@ -31,7 +31,7 @@ import coco_native as cn  # noqa: E402
 import fuse_eval as fe  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-MODELS = ("yolov8m-seg", "yolo11m-seg", "yolo26m-seg")
+MODELS = tuple(f"{fam}{v}-seg" for fam in ("yolov8", "yolo11", "yolo26") for v in "nsmlx")
 MODALITIES = {"intensity": ("data/data.yaml", "intensity_filtered", "results/intesity_filtered"),
               "range": ("data/data_range_filtered.yaml", "range_filtered", "results/results_range_filtered")}
 
@@ -68,7 +68,7 @@ def main() -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.with_suffix(".json").write_text(json.dumps(rows, indent=2) + "\n")
     L = ["# IVCNZ baselines at the native frame", "",
-         "m variants retrained with the IVCNZ recipe (seed 0, 640 px); test mask mAP50-95 in points. *Paper* is the IVCNZ "
+         "All 15 models retrained with the IVCNZ recipe (seed 0, 640 px, batch 16; the paper used 8 or 4 for 7 of them); test mask mAP50-95 in points. *Paper* is the IVCNZ "
          "evaluation record; *grid* is the retrained checkpoint on the same Ultralytics grid; *native* and *pycocotools* "
          "score the same detections at the 1024×128 frame. YOLO26: one-to-one head. See `fusion/ivcnz_rescore.py`.", "",
          "| Rendering | Model | Paper (grid) | Retrained (grid) | Native | pycocotools | Grid / native | Box mAP50-95 |",

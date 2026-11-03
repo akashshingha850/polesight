@@ -14,6 +14,7 @@ Layouts written (channel order is the order stored in the PNG, i.e. BGR to cv2):
     III   [I, I, I]        single-modality control, same encoding as the fused rows
     RRR   [R, R, R]        single-modality control, same encoding as the fused rows
     IRI   [I, R, I]        E1: early fusion, plain
+    RIR   [R, I, R]        control for IRI: range in two of the three pretrained slots
     IRG   [I, R, dR/dcol]  E2: early fusion + horizontal range gradient (pole edges)
 
 Encodings (constants are measured on the *train* split only, saved to
@@ -53,6 +54,7 @@ LAYOUTS = {
     "III": "[I, I, I] intensity only, same encoding as the fused layouts",
     "RRR": "[R, R, R] range only, same encoding as the fused layouts",
     "IRI": "[I, R, I] early fusion, plain",
+    "RIR": "[R, I, R] early fusion, range in two slots (control for IRI)",
     "IRG": "[I, R, dR/dcol] early fusion + horizontal range gradient",
 }
 SKY_I = 65535
@@ -119,6 +121,7 @@ def encode(i: np.ndarray, r: np.ndarray, enc: dict) -> dict[str, np.ndarray]:
         "III": np.dstack([ie, ie, ie]),
         "RRR": np.dstack([re, re, re]),
         "IRI": np.dstack([ie, re, ie]),
+        "RIR": np.dstack([re, ie, re]),
         "IRG": np.dstack([ie, re, ge]),
     }
 

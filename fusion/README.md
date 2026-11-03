@@ -89,7 +89,7 @@ The code is split into shared modules (data, models, losses, scoring) and thin c
 | | `ttpla_eval.py` | TTPLA: stock head vs the recipe under several scorers → `results/ttpla/ttpla.*` |
 | | `route_diagnostics.py` | Route-shift diagnosis: input statistics per route, recall per fold and class → `results/diagnostics/route_shift.*` |
 | | `metrics_eval.py` | The main pipelines under mAP50-95, mAP50, loose IoU (0.25:0.50) and 1-px-tolerant AP, and the 1-px label-noise ceiling → `results/metrics/metrics.*` |
-| | `ivcnz_rescore.py` | The IVCNZ 2026 baselines (m variants retrained, experiment 20) on the Ultralytics grid, native and pycocotools → `results/ivcnz/ivcnz_native.*` |
+| | `ivcnz_rescore.py` | The IVCNZ 2026 baselines (all 15 models retrained, experiment 20) on the Ultralytics grid, native and pycocotools → `results/ivcnz/ivcnz_native.*` |
 | | `cost_eval.py` | Parameters, GFLOPs, latency, training time and memory of the main pipelines → `results/baselines/cost.*` |
 | | `label_audit.py` | Label audit aid: confident out-of-fold detections that disagree with the labels, per route, and review sheets → `results/diagnostics/label_audit*` |
 | | `figures.py` | Figures for the paper from the result files → `fusion/figures/` |
@@ -211,13 +211,19 @@ python fusion/run_queue.py fusion/experiments/15_mask_refiner.py --gpus 0   # se
 python fusion/run_queue.py fusion/experiments/17_rfdetr_scale.py            # RF-DETR-Seg XLarge 1008 and Medium 1248
 python fusion/run_queue.py fusion/experiments/18_maskdino.py                # Mask DINO R50, 3 seeds
 python fusion/run_queue.py fusion/experiments/19_route_cv_rfdetr.py         # route CV: RF-DETR 1248 + refiner, IRI and RRR
-python fusion/run_queue.py fusion/experiments/20_ivcnz_rescore.py           # IVCNZ m baselines, retrained for native scoring
+python fusion/run_queue.py fusion/experiments/20_ivcnz_rescore.py           # IVCNZ baselines (15 models), retrained for native scoring
+python fusion/run_queue.py fusion/experiments/21_route_cv_seed1_and_heads.py # RF-DETR route CV seed 1; head without P2 lateral
+$PY fusion/build_oof_splits.py && $PY fusion/build_ttpla.py                 # out-of-fold folds; TTPLA
+python fusion/run_queue.py fusion/experiments/22_heads_transfer_and_fence.py # head ablations, RTMDet-Ins head, fence oversampling, 1488², TTPLA, mask-input refiner
+python fusion/run_queue.py fusion/experiments/22b_ttpla_batch8.py           # reruns: TTPLA at batch 8, nm64 seed 2 in bf16
+python fusion/run_queue.py fusion/experiments/23_rir_channel_order.py      # RIR against IRI (needs build_fusion_data.py)
+python fusion/run_queue.py fusion/experiments/24_mask_input_refiner_seeds.py  # mask-input refiner, seeds 1-2
 bash fusion/experiments/score.sh                                            # all tables (or: score.sh 07)
 python fusion/run_queue.py fusion/experiments/07_box_crop_yolo11.py --list  # print a job list
 ```
 
 **Determinism and known deviations.**
-- Every run uses `deterministic=True` and the seed, so a rerun on the same GPU type reproduces it. The yolo11 640-px ladder was run on an RTX 4500 Ada: the range-only baseline retrained here scores 10.03 coarse against 10.21.
+- Every run uses `deterministic=True` and the seed, so a rerun on the same GPU type reproduces it. All runs were trained on RTX 6000 Ada GPUs.
 - Training uses fp16 AMP except where an arm says `-bf16`. A few runs hit fp16 NaN steps that Ultralytics recovered from; the runs that were affected are named in their [RESULTS.md](RESULTS.md) sections. Because training is deterministic, a NaN reproduces exactly: yolo26 `IRG` seed 2 at 640 px diverges at epoch 25 every time.
 - `train_fused.py` and `train_mid.py` refuse to let Ultralytics halve the batch on OOM (`no_batch_shrink`), so a run that does not fit fails instead of silently changing the recipe.
 - `fusion/data`, `fusion/runs`, `fusion/runs_mmdet`, `fusion/runs_rfdetr`, `fusion/runs_refiner`, `fusion/runs_maskdino`, `fusion/third_party`, `fusion/cache` and `fusion/logs` are git-ignored. `results/` holds every reported number.
@@ -227,8 +233,8 @@ python fusion/run_queue.py fusion/experiments/07_box_crop_yolo11.py --list  # pr
 ## Limitations
 
 - **109 test frames.** Per-class results rest on 78–95 instances and carry wide intervals; seed spread is 0.3–0.5 mask points, so differences under about 0.5 are not resolved.
-- **One dataset.** All results are on PoleSight; nothing tests another sensor or dataset (ROADMAP step 4).
-- **Unseen routes.** Out-of-fold scores are about 10–11; the released-split numbers overstate generalisation to new routes. The refiner and the RF-DETR / box-fusion pipelines were not route-cross-validated.
+- **One LiDAR dataset.** The method is developed on PoleSight only. The one other dataset, TTPLA (camera, 576-row frames), does not gain from the recipe (−0.7, [exp 22](RESULTS.md#a-second-dataset-ttpla)).
+- **Unseen routes.** Out of fold, YOLO26 scores about 10–11 and RF-DETR + class-gated refiner 16.87 / 16.73 (seeds 0 / 1); the released-split numbers overstate generalisation to new routes. Box fusion and the mask-input refiner were not route-cross-validated.
 - **Selection.** Combinations in experiments 16–17 were chosen on the validation split before test was scored; the best raw test number (27.53) was not selected that way and is labelled.
 - **Absolute level.** 1-px label noise alone costs about 60–70 mask points on few-pixel-wide objects, so ≈ 19–27 is low in absolute terms; tolerant-IoU metrics are in [RESULTS.md](RESULTS.md#step-1-diagnostics-where-the-mask-points-go-existing-checkpoints-no-training).
 - **Fusion architectures.** Only channel packing, late fusion and one two-stream design were run; no 4-channel stem and no geometry-prior attention.
