@@ -260,5 +260,8 @@ run 25 $PY fusion/oracle_eval.py --model yolo26m-seg --modes native --cells RRR@
 run 25 $PY fusion/oracle_eval.py --model yolo26m-seg --modes native --cells RRR-mr2@1024 IRI-mr2@1024 $S25 --tag ladder_steps/step3_s1bf16
 run 25 $PY fusion/oracle_eval.py --model yolo26m-seg --modes native --cells RRR@640 RRR-mr2@1024 $S25 --tag ladder_steps/steps12_s1bf16
 
-# 26  The ladder under the IVCNZ mask scorer: native, each run's validator, and the paper's 160x20 grid (no training)
+# 26  The ladder under the IVCNZ mask scorer: native, the validator on each run's own grid, and the paper's 160x20 grid (no training)
 run 26 $PY fusion/grid_ladder_eval.py
+
+# 27  Audit of the grid scorer: a 1-px move on every test pole, perfect masks on each grid, and the ground-truth path of eval.json (no training)
+run 27 $PY fusion/scorer_audit.py

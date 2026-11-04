@@ -24,7 +24,7 @@ What the paper on the model side of PoleSight needs, what is done and what is le
 
 | # | Claim | Evidence | Status |
 |---|---|---|---|
-| 1 | **Score thin-object masks at the native frame.** Ultralytics' grid overstates 640-px models 2–4.5×, understates the final recipe about 3× and reverses the ladder (native 4.53 → 19.46, grid 9.03 → 4.66 to 6.61); the native scorer agrees with pycocotools | exp 02, 20, 26, `check_native_coco.py` | Done, including the IVCNZ table at the native frame (exp 20) |
+| 1 | **Score thin-object masks at the native frame.** Ultralytics' grid overstates 640-px models 2–4.5×, understates the final recipe about 4× on the paper's fixed grid (native 4.53 → 19.46, grid 9.03 → 4.66) and scores a perfect mask 5.6 to 27.2 depending on resampling; the native scorer agrees with pycocotools | exp 02, 20, 26, 27, `check_native_coco.py` | Done, including the IVCNZ table at the native frame (exp 20) |
 | 2 | **Mask resolution, not detection, sets the score.** Oracles: perfect masks on the same detections score ≈ 59; stride 2 vs 4 grid 47 vs 15 | exp 02, step 1 diagnostics | Done; figure `figures/oracles` |
 | 3 | **Method: a stride-2 P2 prototype head with a box-cropped full-resolution loss (+2.2 to +2.9, two families), and a crop refiner (+4.7 YOLO, +1.6 to +2.9 RF-DETR), gated per class on valid** | exp 06–09, 15, 17, 19, 21–22 | Done, with head ablations part 2 and the mask-input refiner (exp 22), which makes the class gate unnecessary |
 | 4 | **Intensity helps fence poles and the refiner, not detection overall** | exp 09–11, 19 | Done |

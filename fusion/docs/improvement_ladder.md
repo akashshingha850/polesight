@@ -27,7 +27,7 @@ The IVCNZ checkpoints were not kept. Experiment 20 retrained all 15 with the IVC
 
 What can be claimed:
 - On the same checkpoints, the grid gives 2.1–4.5× the native score across all 15 models (1.7–3.9 native, pycocotools), and it changes the ranking of the families (on the grid YOLO26 trails by about 2 points; at the native frame the three are level).
-- The ladder cannot be reported on the paper's scorer (experiment 26): native 4.53 → 19.46, but the validator 9.03 → 6.61 and the paper's fixed 160 × 20 grid 9.03 → 4.66 (resampled logits). The grid overstates the 640-px models and understates the final one, so it cannot rank them. The link to the paper is the retrained recipe, not a score of the final model on the grid.
+- The ladder cannot be reported on the paper's scorer (experiment 26): native 4.53 → 19.46, but the paper's fixed 160 × 20 grid 9.03 → 4.66 (resampled logits). The grid overstates the 640-px models and understates the final one, and a perfect mask scores 5.6 to 27.2 on it depending on resampling (experiment 27), so it cannot rank them. The link to the paper is the retrained recipe, not a score of the final model on the grid.
 - The retrained models are not the paper's checkpoints: grid scores differ by −1.6 to +1.5 (mean +0.1), as expected from one seed each, a different GPU and a different batch for 7 models. Say "the IVCNZ recipe, retrained", never "the IVCNZ model, re-scored".
 
 ## 3. The YOLO26m-seg line: one change at a time

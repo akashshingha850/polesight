@@ -6,7 +6,8 @@ prototype stride, so it is 160x20 cells for the paper's 640-px models and finer 
 ladder is therefore scored three ways, on the same checkpoints and the test split:
 
     native     masks at the original 1024x128 frame (``fuse_eval.py``, the scorer of the figures; from oracle_eval.py)
-    validator  each run's own validator score (``eval.json``), whose grid follows the run's input size and head
+    validator  Ultralytics' validator on each run's own grid, which follows its input size and head (6.4, 4 or 2 px per cell),
+               ground truth drawn on that grid. Not ``eval.json``: that dropped ``mask_ratio``, see ``scorer_audit.py``
     paper grid every run on the paper's own grid: 160x20 cells (168x24 with the rect padding), ground truth rasterised by
                the 640-px loader at mask_ratio 4, Ultralytics' matching. The only column with one grid for all runs.
 
@@ -100,9 +101,9 @@ class PaperGridValidator(fe.FusedValidator):
         return pb
 
 
-def validator(data, imgsz: int) -> PaperGridValidator:
-    v = PaperGridValidator(args=dict(data=str(data), split="test", imgsz=imgsz, batch=16, half=False, plots=False, task="segment",
-                                     rect=True, workers=0, conf=0.001, iou=0.7, max_det=300, device="0", verbose=False))
+def validator(data, imgsz: int, cls=PaperGridValidator, mask_ratio: int = 4):
+    v = cls(args=dict(data=str(data), split="test", imgsz=imgsz, batch=16, half=False, plots=False, task="segment", rect=True,
+                      workers=0, conf=0.001, iou=0.7, max_det=300, device="0", verbose=False, mask_ratio=mask_ratio))
     v.data = check_det_dataset(str(data))
     return v
 
@@ -130,9 +131,32 @@ def paper_grid_score(arm: str, imgsz: int, seed: int, mode: str, force: bool = F
     return fe.score({k: list(x) for k, x in v.metrics.stats.items()}, v.names)["mask_map"] * 100
 
 
-def validator_score(arm: str, imgsz: int, seed: int) -> float:
+def proto_stride(arm: str) -> int:
+    """Prototype stride of a ladder arm: the mask grid of the validator, in input pixels."""
+    return 2 if "p2" in arm else 4
+
+
+def eval_json_score(arm: str, imgsz: int, seed: int) -> float:
     run = f"{MODEL}_{SWAP.get((arm, seed), arm)}_{imgsz}_s{seed}"
     return json.loads((an.RUNS / run / "eval.json").read_text())["mask"]["mAP50-95"] * 100
+
+
+def validator_score(arm: str, imgsz: int, seed: int, gt_ratio: int | None = None) -> float:
+    """Mask mAP50-95 on the run's own grid. ``gt_ratio`` is the loader's ``mask_ratio``; by default the ground truth is drawn on
+    that grid, otherwise it is resampled onto it by ``p2_seg.StrideAwareSegValidator._prepare_batch``."""
+    data = an.DATA / oe.dataset(arm) / "data.yaml"
+    model = AutoBackend(str(an.best_pt(MODEL, SWAP.get((arm, seed), arm), imgsz, seed)), device=select_device("0"), fp16=False)
+    model.eval()
+    v = validator(data, imgsz, fe.FusedValidator, gt_ratio or proto_stride(arm))
+    v.fuse, v.class_w, v.native, v.oracle, v.pad, v.tol = None, None, False, None, 0.0, 0
+    v.flips, v.device, v.stride, v.training, v.seen = [False], model.device, model.stride, False, 0
+    v.dataloader = v.get_dataloader(v.data["test"], 16)
+    v.init_metrics(model)
+    with torch.no_grad():
+        for a in v.dataloader:
+            a = v.preprocess(a)
+            v.update_metrics(v.postprocess([model(a["img"])]), a)
+    return fe.score({k: list(x) for k, x in v.metrics.stats.items()}, v.names)["mask_map"] * 100
 
 
 def native_score(arm: str, imgsz: int, seed: int) -> float:
@@ -161,7 +185,7 @@ def main() -> None:
     lines = [f"# The ladder under the IVCNZ mask scorer: {MODEL}", "",
              "Test split, seeds 0-2, mask mAP50-95 (mean ± std). `paper grid` is the 160x20 grid for every run; `logit` and "
              "`touch` are the two ways to bring a finer prediction onto it. See `fusion/grid_ladder_eval.py`.", "",
-             "| Cell | Native | Validator (`eval.json`) | Paper grid, logit | Paper grid, touch |", "|---|---:|---:|---:|---:|"]
+             "| Cell | Native | Validator, own grid | Paper grid, logit | Paper grid, touch |", "|---|---:|---:|---:|---:|"]
     for cell, r in rows.items():
         vals = [f"{st.mean(r[k]):.2f} ± {st.stdev(r[k]):.2f}" for k in ("native", "validator", "paper_grid_logit", "paper_grid_touch")]
         lines.append(f"| {cell} | " + " | ".join(vals) + " |")

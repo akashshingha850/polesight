@@ -37,11 +37,12 @@ All results of the fusion and mask-head work on PoleSight. The entry point (what
 | 23 | Does the channel order of early fusion matter (`[R, I, R]` against `[I, R, I]`)? | No measurable difference: RIR 18.84 ± 0.73 against IRI 19.46 ± 0.23 native, paired −0.65 [−1.60, +0.29] on seeds 0 and 2; IRI kept | [Channel order](#channel-order-iri-or-rir-experiment-23) |
 | 24 | Is the 27.66 pipeline stable across refiner seeds? | 27.92 ± 0.23 over three refiner seeds (27.66, 28.09, 28.02); single RF-DETR + refiner 26.65 ± 0.48 | [Three refiner seeds](#three-refiner-seeds-experiment-24) |
 | 25 | Rerun of the collapsed fp16 seed in the YOLO26 ladder (`RRR-mr2@1024`, seed 1) | bf16 seed 1: 14.87 (fp16: 11.90). Ladder step 2 +3.12 [+2.18, +4.06] (was +2.13); early fusion +1.00 [−0.13, +2.50], n.s. (was +1.99) | [Ladder rerun](#rerun-of-the-collapsed-ladder-seed-experiment-25) |
-| 26 | Can the ladder be compared with the IVCNZ paper on its own scorer? | No: native 4.53 → 19.46, but the validator 9.03 → 6.61 and the paper's 160×20 grid 9.03 → 4.66. The grid cannot rank these models, so the native frame stays the scorer | [Ladder on the IVCNZ scorer](#the-ladder-under-the-ivcnz-mask-scorer-experiment-26) |
+| 26 | Can the ladder be compared with the IVCNZ paper on its own scorer? | No: native 4.53 → 19.46, but the paper's 160×20 grid 9.03 → 4.66. The grid cannot rank these models, so the native frame stays the scorer. Validator column corrected by experiment 27 | [Ladder on the IVCNZ scorer](#the-ladder-under-the-ivcnz-mask-scorer-experiment-26) |
+| 27 | Audit of the grid scorer: does the evidence of experiment 26 hold? | The `eval.json` scores of stride-2 runs are wrong (8.41 and 6.61; 17.82 and 14.80 on matching ground truth), because `mask_ratio` was dropped. The conclusion holds on the fixed grid: a perfect mask scores 5.6 to 27.2 there, depending only on resampling. Moved 1 px, 57% of poles pass IoU 0.75 on the grid, 17% native | [Scorer audit](#audit-of-the-grid-scorer-experiment-27) |
 
 ## Findings that survived
 
-1. **Measure at the native frame.** Ultralytics' mask grid is unreliable for thin objects. It overstates the 640-px models 2–4.5×, understates the final recipe about 3× (6.61 against 19.46) and reverses the ladder (experiment 26).
+1. **Measure at the native frame.** Ultralytics' mask grid is unreliable for thin objects. It overstates the 640-px models 2–4.5×, understates the final recipe about 4× on the paper's fixed grid (4.66 against 19.46), scores a perfect mask anywhere from 5.6 to 27.2 on that grid, and gives one checkpoint 6.6 to 14.8 depending only on how the ground truth reaches its grid (experiments 26 and 27).
 2. **Mask resolution, not detection and not fusion, sets the score.** Native width and a finer mask grid gave +11; the stride-2 P2 head with full-resolution targets +2.5 to +2.9; a second-stage refiner +4.7. The same head lifts RTMDet-Ins from 4.5 to 12.5 (experiment 22), so the diagnosis is not YOLO-specific. It is specific to very short frames: on TTPLA (576 rows) the recipe does not help.
 3. **Intensity helps specific classes robustly.** For detection masks the overall gain is small and not significant once the mask head is fixed. For `fence_pole` it is +1.6 to +1.8 on unseen routes (YOLO26) and +3.9 (RF-DETR). The crop refiner needs intensity: without it, light-pole masks lose 7 to 12 points and the pipeline loses 3.2 to 3.8 on unseen routes (experiment 19).
 4. **Route shift is the largest open gap.** Held-out routes score ≈ 10–11 against 16–19 on the released split (YOLO26), and 16.35 against 25.81 for the best RF-DETR + refiner pipeline. The model ranking holds out of fold (experiment 19).
@@ -383,7 +384,7 @@ D4 (the YOLO26 semantic head) and the trained refiners (steps 5–7) come after.
 
 [p2_seg.py](p2_seg.py) replaces the YOLO11 `Proto` with `ProtoP2`. The stock COCO-pretrained P3 path (stride 8 → 4) is kept. A 1×1 lateral from backbone layer 2 (P2, stride 4) is added, then a 2× transposed conv and 3×3 + 1×1 convs produce 32 prototypes at **stride 2**. That is +0.36 M parameters and 153.6 vs 112.9 GFLOPs at 1024×160. `s2` is the control: the same stride-2 head without the P2 lateral.
 
-Ultralytics' validator hard-codes a prototype stride of 4. `StrideAwareSegValidator` takes the stride from the batch, so training-time validation (and `best.pt` selection) and the post-training `val()` score stride-2 masks correctly. `fuse_eval.FusedValidator` now builds on it; every earlier coarse, native and late-fusion score reproduces exactly.
+Ultralytics' validator hard-codes a prototype stride of 4. `StrideAwareSegValidator` takes the stride from the batch, so training-time validation (and `best.pt` selection) and the post-training `val()` score stride-2 masks correctly (correction: the post-training `val()` ran with the default `mask_ratio`, so its stride-2 scores are wrong; see [experiment 27](#audit-of-the-grid-scorer-experiment-27)). `fuse_eval.FusedValidator` now builds on it; every earlier coarse, native and late-fusion score reproduces exactly.
 
 Setup: yolo11m-seg, `IRI`, 1024 px, `mask_ratio=2`, stock BCE, 3 seeds, native scoring. Results are in [results/mask_head/p2head_yolo11m-seg.md](results/mask_head/p2head_yolo11m-seg.md) and [results/mask_head/p2head_vs_s2_yolo11m-seg.md](results/mask_head/p2head_vs_s2_yolo11m-seg.md).
 
@@ -1327,7 +1328,7 @@ Seed 1 of yolo26m-seg `RRR-mr2@1024` (experiment 02) had an fp16 NaN epoch and s
 
 ## The ladder under the IVCNZ mask scorer (experiment 26)
 
-Could the ladder be reported on the IVCNZ paper's own scorer, so that it compares with the paper directly? No training: the same checkpoints, the test split, 3 seeds, scored three ways by [grid_ladder_eval.py](grid_ladder_eval.py) (score.sh 26: [results/ladder_steps/grid_ladder_yolo26m-seg.md](results/ladder_steps/grid_ladder_yolo26m-seg.md)). `Validator` is each run's own `eval.json`, whose grid follows its input size and prototype stride. `Paper grid` is one grid for every run: the paper's 160×20 cells, with the ground truth rasterised by the 640-px loader.
+Could the ladder be reported on the IVCNZ paper's own scorer, so that it compares with the paper directly? No training: the same checkpoints, the test split, 3 seeds, scored three ways by [grid_ladder_eval.py](grid_ladder_eval.py) (score.sh 26: [results/ladder_steps/grid_ladder_yolo26m-seg.md](results/ladder_steps/grid_ladder_yolo26m-seg.md)). `Validator` is Ultralytics' validator on each run's own grid, which follows its input size and prototype stride, with the ground truth drawn on that grid. As first run, this column read `eval.json`; [experiment 27](#audit-of-the-grid-scorer-experiment-27) found that wrong for stride-2 runs (8.41 and 6.61), and the table and findings below are corrected. `Paper grid` is one grid for every run: the paper's 160×20 cells, with the ground truth rasterised by the 640-px loader.
 
 | YOLO26m-seg, mask mAP50-95 | Native | Validator | Paper grid |
 |---|---:|---:|---:|
@@ -1335,11 +1336,41 @@ Could the ladder be reported on the IVCNZ paper's own scorer, so that it compare
 | 1: 1024 px | 12.47 ± 0.67 | 13.03 ± 0.31 | 5.20 ± 0.22 |
 | 2: `mask_ratio` 2 | 15.60 ± 0.64 | 11.67 ± 0.56 | 7.01 ± 0.44 |
 | 3: `IRI` | 16.60 ± 0.43 | 10.93 ± 0.33 | 6.64 ± 0.24 |
-| 4: stride-2 head | 18.24 ± 0.19 | 8.41 ± 0.18 | 6.70 ± 0.65 |
-| 5: `mask_ratio` 1, box-cropped loss | **19.46 ± 0.23** | **6.61 ± 0.26** | **4.66 ± 0.43** |
+| 4: stride-2 head | 18.24 ± 0.19 | 17.82 ± 0.30 | 6.70 ± 0.65 |
+| 5: `mask_ratio` 1, box-cropped loss | **19.46 ± 0.23** | **14.80 ± 0.87** | **4.66 ± 0.43** |
 
-1. **The paper's scorer cannot rank these models.** From the starting point to the final recipe the native score rises 4.3× while both grid scores fall. On the grid, mask quality that is better at the native frame scores lower. This is not a comparison the method loses: a grid cell is 6.4 px wide on poles 2–4 px wide, the ground truth is the polygon drawn onto those cells, and a model trained on that grid learns the same blocks.
-2. **The claim is "unreliable", not only "overstates".** The grid overstates the 640-px models 2.1–4.5× (experiment 20) and understates the final recipe about 3×.
+1. **The paper's scorer cannot rank these models.** From the starting point to the final recipe the native score rises 4.3× while the paper-grid score halves. On that one fixed grid, mask quality that is better at the native frame does not score higher. The validator column is no single ruler: its cell is 6.4, 4 or 2 px by run. This is not a comparison the method loses: a grid cell is 6.4 px wide on poles 2–4 px wide, the ground truth is the polygon drawn onto those cells, and a model trained on that grid learns the same blocks.
+2. **The claim is "unreliable", not only "overstates".** The grid overstates the 640-px models 2.1–4.5× (experiment 20) and understates the final recipe about 4× (4.66 against 19.46) on the fixed grid; on the final recipe's own 2-px grid the gap is 1.3×.
 3. **The direct link to the paper is the retrained recipe:** 9.30 (paper, grid) → 8.66 (retrained, grid) → 4.05 (same checkpoint, native), experiment 20. The ladder starts from that recipe on the native scorer; no comparison across scorers is made.
 4. **Caveat on the paper-grid column.** A prediction finer than the grid has no defined path to it, so it has to be resampled. Resampling the prototype logits gives the column above; filling every touched cell gives 2.5 to 3.0 at the steps after the first. The 640-px row needs no resampling and reproduces `eval.json` seed by seed; forced through the resampling it gives 8.41, so the path is aligned and costs about 0.6. The 27.92 pipeline has no Ultralytics validator path and is not scored here.
 
+
+## Audit of the grid scorer (experiment 27)
+
+Does the evidence of experiment 26 hold, and is the 1-px example representative? No training: [scorer_audit.py](scorer_audit.py) (score.sh 27: [results/ladder_steps/scorer_audit.md](results/ladder_steps/scorer_audit.md)), test split.
+
+**`eval.json` of stride-2 runs is wrong.** `YOLO(best).val()` keeps only `imgsz`, `data`, `task` and `single_cls` from the checkpoint, so the post-training validation of `train_fused.py` ran with the default `mask_ratio` 4 whatever the run trained with. A stride-2 model then predicts on a 2-px grid against 4-px ground truth resampled up onto it. Setting `mask_ratio` to 4 reproduces `eval.json` seed by seed.
+
+| YOLO26m-seg, mask mAP50-95, same checkpoint | Cell | `eval.json` | Training `mask_ratio` | Drawn on own grid |
+|---|---:|---:|---:|---:|
+| Starting point: `RRR`, 640 px | 6.4 px | 9.03 ± 0.38 | 9.03 ± 0.38 | 9.03 ± 0.38 |
+| 1: 1024 px | 4 px | 13.03 ± 0.31 | 13.03 ± 0.31 | 13.03 ± 0.31 |
+| 2: `mask_ratio` 2 | 4 px | 11.67 ± 0.56 | 6.99 ± 0.42 | 11.67 ± 0.56 |
+| 3: `IRI` | 4 px | 10.93 ± 0.33 | 6.85 ± 0.27 | 10.93 ± 0.33 |
+| 4: stride-2 head | 2 px | **8.41 ± 0.18** | 17.82 ± 0.30 | **17.82 ± 0.30** |
+| 5: `mask_ratio` 1, box-cropped loss | 2 px | **6.61 ± 0.26** | 12.31 ± 0.32 | **14.80 ± 0.87** |
+
+**A perfect mask cannot be ranked on the paper's grid.** The native ground truth as the prediction, carried onto each grid and scored with pycocotools against that grid's ground truth:
+
+| Grid | Bilinear | Area | Touch |
+|---|---:|---:|---:|
+| 6.4 px, the paper's | 27.17 | 10.34 | 5.59 |
+| 4 px | 27.92 | 61.64 | 13.93 |
+| 2 px | 26.66 | 98.99 | 70.18 |
+
+**Every test pole moved 1 px (611 instances).** 57.0% pass IoU 0.75 on the paper's grid against 17.2% at the native frame (light poles: 51.3% against 5.7%). The mean IoU is 0.711 against 0.607.
+
+1. **The conclusion of experiment 26 stands, on different evidence.** The fixed-grid column is not affected: it takes its ground truth from a 640-px loader. A model with no error scores 5.6 to 27.2 on that grid, depending only on resampling, around the 9.03 of the starting point.
+2. **The claim is "unreliable", not "better masks score lower".** On each run's own grid the final recipe scores 14.80, above the starting point's 9.03. The validator's cell changes along the ladder, so that column is not a ranking either. One checkpoint moves between 6.61 and 14.80 by how the ground truth reaches the grid.
+3. **The grid hides error, and the native frame is strict.** Both follow from the same 1-px result. On poles this thin most of mAP50-95 is decided by a pixel, which is why the label-noise reference (27.3) is reported next to the native scores.
+4. **Not affected:** native and pycocotools scores, and `best.pt` selection, which uses the trainer's own `mask_ratio`. **Affected and not rerun:** `coarse` columns of stride-2 arms in the `oracle_eval.py` tables, and the stride-2 `Grid mask` of [results/ttpla/ttpla.md](results/ttpla/ttpla.md) (31.19).
