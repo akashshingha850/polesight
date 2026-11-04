@@ -252,3 +252,10 @@ for s in 1 2; do
   run 24 $PY fusion/gate_eval.py --refiner fusion/runs_refiner/refiner_w32_st3000-mi_s$s --tag refiner/refiner_gate_r1248_mi_s$s
   run 24 $PY fusion/fusion_gate_eval.py --refiner fusion/runs_refiner/refiner_w32_st3000-mi_s$s --tag box_fusion/fusion_gate_q3_rf3_mi_s$s
 done
+
+# 25  bf16 rerun of the collapsed fp16 seed 1 of yolo26m-seg RRR-mr2 @ 1024 (experiments/25_rrr_mr2_seed1_bf16.py);
+# ladder steps 2 and 3 of docs/improvement_ladder.md re-scored with it in place of the fp16 run
+S25="--swap RRR-mr2@1024:1=RRR-mr2-bf16"
+run 25 $PY fusion/oracle_eval.py --model yolo26m-seg --modes native --cells RRR@1024 RRR-mr2@1024 $S25 --tag ladder_steps/step2_s1bf16
+run 25 $PY fusion/oracle_eval.py --model yolo26m-seg --modes native --cells RRR-mr2@1024 IRI-mr2@1024 $S25 --tag ladder_steps/step3_s1bf16
+run 25 $PY fusion/oracle_eval.py --model yolo26m-seg --modes native --cells RRR@640 RRR-mr2@1024 $S25 --tag ladder_steps/steps12_s1bf16

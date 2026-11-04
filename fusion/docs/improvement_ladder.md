@@ -38,19 +38,19 @@ Same model family as IVCNZ, native-frame scorer, 3 seeds per cell, seed-mean Δ 
 | — | IVCNZ recipe retrained (1 seed; 16-bit stock loading, HSV jitter on) | — | 4.05 | — |
 | 0 | Starting point of this work: range only, 640 px, stock head, `mask_ratio` 4; packed 8-bit range, no HSV jitter, 3 seeds | `RRR@640` | 4.53 ± 0.32 | +0.48 (unpaired, not a claim) |
 | 1 | **Native input resolution**: 1024 px instead of 640 (scale 1.0 instead of 0.625) | `RRR@1024` | 12.47 ± 0.67 | **+7.94 [+6.64, +9.58]** |
-| 2 | **Finer mask target**: `mask_ratio` 2 instead of 4 | `RRR-mr2@1024` | 14.61 ± 2.35 † | **+2.13 [+1.36, +3.00]** |
-| 3 | Early fusion: `[I, R, I]` instead of `[R, R, R]` | `IRI-mr2@1024` | 16.60 ± 0.43 | +1.99 [+0.73, +3.61] †; seeds 0, 2 only: +0.87 [−0.46, +2.36] |
+| 2 | **Finer mask target**: `mask_ratio` 2 instead of 4 | `RRR-mr2@1024` | 15.60 ± 0.64 † | **+3.12 [+2.18, +4.06]** |
+| 3 | Early fusion: `[I, R, I]` instead of `[R, R, R]` | `IRI-mr2@1024` | 16.60 ± 0.43 | +1.00 [−0.13, +2.50], n.s.; fence poles 4.18 → 7.62 |
 | 4 | **Stride-2 prototype head** with a P2 lateral | `IRI-mr2-p2@1024` | 18.24 ± 0.19 | **+1.64 [+0.77, +2.28]** |
 | 5 | **Full-resolution mask targets** (`mask_ratio` 1), fitted in memory by the box-cropped loss | `IRI-mr1-p2-bc@1024` | 19.46 ± 0.23 | **+1.22 [+0.30, +2.18]** |
 
-† One `RRR-mr2` seed had an fp16 NaN epoch (11.90 against 15.84 and 16.08), which inflates row 3.
+† Seed 1 is the bf16 rerun (experiment 25, 14.87). The fp16 run had a NaN epoch and scored 11.90, which put row 2 at 14.61 ± 2.35, +2.13 [+1.36, +3.00], and row 3 at +1.99 [+0.73, +3.61]. Scored with `oracle_eval.py --swap` ([../results/ladder_steps/](../results/ladder_steps/) `*_s1bf16`).
 
 Checks on the rows:
 - **Rows 4 + 5 on 5 seeds:** best recipe − stock head (both `IRI`) = **+2.74 [+1.71, +3.43]** (YOLO11: +2.16 [+1.08, +3.34]); 19.43 ± 0.31 native, 18.94 ± 0.31 pycocotools.
 - **Row 3 at the final recipe, 5 seeds:** `IRI − RRR` = +0.80 [−0.46, +2.02], not significant overall; fence poles +3.7 (4.64 → 8.31). Intensity is a per-class result, not a step of the cumulative gain.
 - **Row 5 is the targets, not the loss:** the stock loss on the same full-resolution targets scores level (+0.13, one seed, batch 8; experiment 22). The box-cropped loss halves the memory, which is what lets batch 16 fit.
 - **The head transfers:** the same stride-2 head lifts RTMDet-Ins-m from 4.49 to 12.52 (experiment 22).
-- Rows 1 + 2 together: +10.08 [+8.67, +11.75]; rows 1–5 together: 4.53 → 19.46, 4.3× on the same scorer.
+- Rows 1 + 2 together: +11.07 [+9.34, +12.96]; rows 1–5 together: 4.53 → 19.46, 4.3× on the same scorer.
 
 ## 4. The best system: a second stage, a stronger detector, box fusion
 
@@ -85,4 +85,4 @@ The figure follows the pipeline order in panel (b), so the best system is decomp
 
 Draft caption:
 
-> **Fig. 1.** (a) The YOLO26m-seg instance segmenter with the changes of this work (numbered). (b) The second stage. (c) Mask mAP50-95 on the 109 test frames; each segment is the difference to the bar before it. Top: one change at a time on YOLO26m-seg, native-frame scorer, 3 seeds, paired bootstrap 95% CIs: (1) +7.94 [6.64, 9.58], (2) +2.13 [1.36, 3.00], (3) +1.99 [0.73, 3.61], inflated by one seed with an fp16 NaN epoch (+0.87 [−0.46, 2.36] without it; +0.80 [−0.46, 2.02] at the final recipe, 5 seeds), (4) +1.64 [0.77, 2.28], (5) +1.22 [0.30, 2.18]. Pipeline 2 (page 2), pycocotools (about 0.5 below the native scorer on the same masks): (2) is six models against one, (3) is paired on the same detections, 3 refiner seeds. Each pipeline numbers its own steps. The IVCNZ recipe retrained scores 4.05 on the native scorer and 3.80 with pycocotools; the IVCNZ paper's 9.30 for the same model uses Ultralytics' imgsz/4 mask grid and is not comparable.
+> **Fig. 1.** (a) The YOLO26m-seg instance segmenter with the changes of this work (numbered). (b) The second stage. (c) Mask mAP50-95 on the 109 test frames; each segment is the difference to the bar before it. Top: one change at a time on YOLO26m-seg, native-frame scorer, 3 seeds, paired bootstrap 95% CIs: (1) +7.94 [6.64, 9.58], (2) +3.12 [2.18, 4.06], (3) +1.00 [−0.13, 2.50], not significant (fence poles +3.4; +0.80 [−0.46, 2.02] at the final recipe, 5 seeds), (4) +1.64 [0.77, 2.28], (5) +1.22 [0.30, 2.18]. Pipeline 2 (page 2), pycocotools (about 0.5 below the native scorer on the same masks): (2) is six models against one, (3) is paired on the same detections, 3 refiner seeds. Each pipeline numbers its own steps. The IVCNZ recipe retrained scores 4.05 on the native scorer and 3.80 with pycocotools; the IVCNZ paper's 9.30 for the same model uses Ultralytics' imgsz/4 mask grid and is not comparable.

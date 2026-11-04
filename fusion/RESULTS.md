@@ -36,6 +36,7 @@ All results of the fusion and mask-head work on PoleSight. The entry point (what
 | 22 | Model-paper P2/P3: head ablations, the head on RTMDet-Ins, fence oversampling, RF-DETR 1488², a mask-input refiner, TTPLA | Head defaults hold (stride 2, P2 lateral, 32 prototypes); RTMDet-Ins 4.49 → 12.52 with the same head; fence oversampling hurts fence poles; 1488² +0.7 for 2× latency; **a refiner that sees the detector mask: 26.46 single model, 27.66 in box fusion**; the recipe does not transfer to TTPLA (−0.7) | [Head ablations](#head-ablations-part-2), [RTMDet-Ins](#the-head-on-a-second-segmenter-rtmdet-ins-with-stride-2-prototypes), [Mask-input refiner](#a-refiner-that-sees-the-detector-mask), [TTPLA](#a-second-dataset-ttpla) |
 | 23 | Does the channel order of early fusion matter (`[R, I, R]` against `[I, R, I]`)? | No measurable difference: RIR 18.84 ± 0.73 against IRI 19.46 ± 0.23 native, paired −0.65 [−1.60, +0.29] on seeds 0 and 2; IRI kept | [Channel order](#channel-order-iri-or-rir-experiment-23) |
 | 24 | Is the 27.66 pipeline stable across refiner seeds? | 27.92 ± 0.23 over three refiner seeds (27.66, 28.09, 28.02); single RF-DETR + refiner 26.65 ± 0.48 | [Three refiner seeds](#three-refiner-seeds-experiment-24) |
+| 25 | Rerun of the collapsed fp16 seed in the YOLO26 ladder (`RRR-mr2@1024`, seed 1) | bf16 seed 1: 14.87 (fp16: 11.90). Ladder step 2 +3.12 [+2.18, +4.06] (was +2.13); early fusion +1.00 [−0.13, +2.50], n.s. (was +1.99) | [Ladder rerun](#rerun-of-the-collapsed-ladder-seed-experiment-25) |
 
 ## Findings that survived
 
@@ -314,7 +315,7 @@ Native mask mAP50-95, 1024 px, `mask_ratio=2`, 3 seeds:
 | late-wbf R+R (control) | 15.78 ± 0.32 | 16.09 ± 0.62 |
 | late-wbf I+R, class-aware | 16.33 ± 0.40 | 16.93 ± 0.59 |
 
-† **yolo26 RRR seed 1 hit a NaN epoch** (fp16 AMP, recovered by Ultralytics) and scores 11.90, against 15.84 and 16.08 for seeds 0 and 2. Deltas against yolo26 RRR are inflated by that seed, e.g. IRI − RRR = +1.99 [+0.73, +3.61]. Over seeds 0 and 2 only, IRI − RRR is +0.88 (unpaired seed means). The matched controls below are not affected.
+† **yolo26 RRR seed 1 hit a NaN epoch** (fp16 AMP, recovered by Ultralytics) and scores 11.90, against 15.84 and 16.08 for seeds 0 and 2. Deltas against yolo26 RRR are inflated by that seed, e.g. IRI − RRR = +1.99 [+0.73, +3.61]. Over seeds 0 and 2 only, IRI − RRR is +0.88 (unpaired seed means). The matched controls below are not affected. **Superseded by [experiment 25](#rerun-of-the-collapsed-ladder-seed-experiment-25):** with seed 1 rerun in bf16, RRR is 15.60 ± 0.64 and IRI − RRR +1.00 [−0.13, +2.50], n.s.
 
 Paired comparisons that isolate the intensity modality (seed-mean Δ, 95% CI):
 
@@ -493,7 +494,7 @@ Per-class native mask at the best recipe, RRR → IRI:
 1. **The mask-head result survives 5 seeds on both families: +2.2 and +2.7 native mask points** over the stock head, with CIs well clear of 0. With seeds 3 and 4 added, yolo11's best cell is 18.88 (seed 4 is the lowest at 18.14) and yolo26's is 19.43. The 3-seed estimates (19.13, 19.46) are within 0.25 of the 5-seed ones.
 2. **Once the mask head is fixed, intensity's overall contribution is no longer significant.**
    - Measured with the same head, loss and budget, IRI − RRR is +0.56 (yolo11) and +0.80 (yolo26). Both CIs include 0.
-   - At the stock head the same comparison was +1.89 / +1.99, significant on 3 seeds.
+   - At the stock head the same comparison was +1.89 / +1.99, significant on 3 seeds. The yolo26 value was inflated by a collapsed seed; rerun in bf16 it is +1.00 [−0.13, +2.50], n.s. ([experiment 25](#rerun-of-the-collapsed-ladder-seed-experiment-25)).
    - **Range only with the fixed head already beats stock-head early fusion** (+1.6 / +1.9).
    - The intensity channel still clearly helps **`fence_pole`** (+2.6 / +3.7 points), the class where range is weakest. On the other classes it is within noise.
 3. **The native metric agrees with pycocotools on identical masks.** pycocotools is 0.39–0.69 lower on every run (COCO matches greedily in score order; Ultralytics by IoU). The ranking is identical, and best − stock is +2.51 vs +2.59 (yolo11) and +2.73 vs +2.67 (yolo26).
@@ -1308,4 +1309,18 @@ Paired over the test frames, seeds 0 and 2: `RIR − IRI` = −0.65 [−1.60, +0
 1. **The channel order makes no measurable difference.** `RIR` is 0.62 below `IRI` on the seed means and the paired interval includes 0. Giving range two slots does not help; `IRI` stays the default.
 2. **`RIR` sits at the level of range only** (18.84 against 18.78) and has the largest seed spread. Per class it keeps part of intensity's fence-pole gain (7.69 against 5.28 for `RRR` and 8.73 for `IRI`, seeds 0 and 2) but loses on traffic poles (21.20 against 23.78).
 3. For the paper: "the third channel repeats intensity to reuse the pretrained three-channel stem; swapping the order (`RIR`) makes no measurable difference."
+
+## Rerun of the collapsed ladder seed (experiment 25)
+
+Seed 1 of yolo26m-seg `RRR-mr2@1024` (experiment 02) had an fp16 NaN epoch and scored 11.90 native, against 15.84 and 16.08 for seeds 0 and 2. It enters ladder steps 2 and 3 of [docs/improvement_ladder.md](docs/improvement_ladder.md) and the `RRR` cell of figure page 3. Rerun in bf16 ([experiments/25_rrr_mr2_seed1_bf16.py](experiments/25_rrr_mr2_seed1_bf16.py)), no NaN steps. Scored with the new `oracle_eval.py --swap`, which takes one seed of a cell from a renamed run, so the paired comparison keeps all three seeds (score.sh 25: [results/ladder_steps/](results/ladder_steps/) `step2_s1bf16`, `step3_s1bf16`, `steps12_s1bf16`).
+
+| Native mask, yolo26m-seg, 3 seeds | fp16 seed 1 | bf16 seed 1 |
+|---|---:|---:|
+| `RRR-mr2@1024` | 14.61 ± 2.35 (seed 1: 11.90) | **15.60 ± 0.64** (seed 1: 14.87) |
+| Step 2: `RRR-mr2` − `RRR`, both 1024 | +2.13 [+1.36, +3.00] | **+3.12 [+2.18, +4.06]** |
+| Step 3: `IRI-mr2` − `RRR-mr2` | +1.99 [+0.73, +3.61] | **+1.00 [−0.13, +2.50]** |
+| Steps 1 + 2: `RRR-mr2@1024` − `RRR@640` | +10.08 [+8.67, +11.75] | **+11.07 [+9.34, +12.96]** |
+
+1. **The finer mask target is worth more than measured before** (+3.1, not +2.1), and steps 1–2 together, resolution and mask grid, give +11.1 of the 14.9-point ladder.
+2. **Early fusion at the stock head is not significant overall** (+1.00, CI includes 0), as at the final recipe (+0.80, 5 seeds, experiment 09). Fence poles gain +3.4 (4.18 → 7.62), the same per-class pattern. The earlier +1.99 was the collapsed seed.
 

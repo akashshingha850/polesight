@@ -67,20 +67,24 @@ def main() -> None:
     ap.add_argument("--ref", help="cell the native paired deltas are taken against (default: first cell)")
     ap.add_argument("--tag", default="oracle")
     ap.add_argument("--draws", type=int, default=300)
+    ap.add_argument("--swap", nargs="+", default=[], metavar="ARM@SZ:SEED=ARM2",
+                    help="score seed SEED of cell ARM@SZ from run ARM2 instead (e.g. a bf16 rerun of a collapsed seed)")
     a = ap.parse_args()
     cells = [(c.split("@")[0], int(c.split("@")[1])) for c in a.cells]
     ref = a.ref or a.cells[0]
+    swap = {(k.split(":")[0], int(k.split(":")[1])): v for k, v in (x.split("=") for x in a.swap)}
+    run_arm = lambda arm, sz, s: swap.get((f"{arm}@{sz}", s), arm)
 
     res, stats = {}, {}
     for arm, sz in cells:
         cell = f"{arm}@{sz}"
-        missing = [s for s in a.seeds if not an.best_pt(a.model, arm, sz, s).exists()]
+        missing = [s for s in a.seeds if not an.best_pt(a.model, run_arm(arm, sz, s), sz, s).exists()]
         if missing:
             print(f"[skip] {cell}: no checkpoint for seeds {missing}")
             continue
         res[cell] = {}
         for mode in a.modes:
-            runs = [run_cell(a.model, arm, sz, s, mode) for s in a.seeds]
+            runs = [run_cell(a.model, run_arm(arm, sz, s), sz, s, mode) for s in a.seeds]
             if mode == "native":
                 stats[cell] = runs
             res[cell][mode] = {
@@ -107,7 +111,7 @@ def main() -> None:
                 comps.append({"a": cell, "b": ref, **an.delta_ci(boot[cell], boot[ref], 0, point[cell], point[ref]),
                               "box": an.delta_ci(boot[cell], boot[ref], 5, point[cell], point[ref])})
 
-    out = {"model": a.model, "seeds": a.seeds, "ref": ref, "cells": res, "native_comparisons": comps,
+    out = {"model": a.model, "seeds": a.seeds, "swaps": a.swap, "ref": ref, "cells": res, "native_comparisons": comps,
            "bootstrap_draws": a.draws}
     stem = an.OUT / f"{a.tag}_{a.model}"  # --tag may carry a subfolder, e.g. mask_head/p2head
     stem.parent.mkdir(parents=True, exist_ok=True)
