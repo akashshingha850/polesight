@@ -15,6 +15,7 @@ Everything here is written before or alongside the experiments. Where a later re
 7. [ppt.md](ppt.md): Marp slides of the status for project meetings (numbers as of experiment 22: best 27.66; RESULTS.md has the current ones).
 8. [improvement_ladder.md](improvement_ladder.md): how the gain over the IVCNZ baseline decomposes, one controlled change per row, and what Figure 1 may claim.
 9. [paper_readiness.md](paper_readiness.md): readiness review of 2 Nov 2026 (contributions and novelty, architecture changes, venues, timeline, open items); source material for slides.
+10. [cross_dataset_candidates.md](cross_dataset_candidates.md): literature search for a second LiDAR dataset with pole labels (sensor, classes, instance labels, what is unverified).
 
 ## Fusion literature notes ([research_notes/](research_notes/))
 
