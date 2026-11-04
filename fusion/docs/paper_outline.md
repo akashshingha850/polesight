@@ -4,7 +4,7 @@ Draft outline for the model-side follow-up to the IVCNZ 2026 PoleSight paper. Ea
 
 **Working title.** *Thin poles, coarse masks: scoring and segmenting roadside poles in LiDAR range images* (alternative: *Mask resolution, not detection, limits pole instance segmentation in LiDAR range images*).
 
-**One-sentence claim.** On PoleSight, the standard YOLO mask scoring overstates thin-pole masks 2–4.5× and hides that mask resolution, not detection, is the bottleneck; a stride-2 prototype head and a crop refiner that sees the detector's mask raise mask mAP50-95 from about 4 to 27.7, beyond the 27.3 that the ground truth itself scores when moved by one pixel; the ranking holds on unseen routes (two seeds).
+**One-sentence claim.** On PoleSight, the standard YOLO mask scoring is unreliable for thin poles (it overstates 640-px models 2–4.5×, understates the final model about 3× and reverses the ranking) and hides that mask resolution, not detection, is the bottleneck; a stride-2 prototype head and a crop refiner that sees the detector's mask raise mask mAP50-95 from about 4 to 27.7, beyond the 27.3 that the ground truth itself scores when moved by one pixel; the ranking holds on unseen routes (two seeds).
 
 ## 1. Introduction
 

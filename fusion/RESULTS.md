@@ -37,10 +37,11 @@ All results of the fusion and mask-head work on PoleSight. The entry point (what
 | 23 | Does the channel order of early fusion matter (`[R, I, R]` against `[I, R, I]`)? | No measurable difference: RIR 18.84 ± 0.73 against IRI 19.46 ± 0.23 native, paired −0.65 [−1.60, +0.29] on seeds 0 and 2; IRI kept | [Channel order](#channel-order-iri-or-rir-experiment-23) |
 | 24 | Is the 27.66 pipeline stable across refiner seeds? | 27.92 ± 0.23 over three refiner seeds (27.66, 28.09, 28.02); single RF-DETR + refiner 26.65 ± 0.48 | [Three refiner seeds](#three-refiner-seeds-experiment-24) |
 | 25 | Rerun of the collapsed fp16 seed in the YOLO26 ladder (`RRR-mr2@1024`, seed 1) | bf16 seed 1: 14.87 (fp16: 11.90). Ladder step 2 +3.12 [+2.18, +4.06] (was +2.13); early fusion +1.00 [−0.13, +2.50], n.s. (was +1.99) | [Ladder rerun](#rerun-of-the-collapsed-ladder-seed-experiment-25) |
+| 26 | Can the ladder be compared with the IVCNZ paper on its own scorer? | No: native 4.53 → 19.46, but the validator 9.03 → 6.61 and the paper's 160×20 grid 9.03 → 4.66. The grid cannot rank these models, so the native frame stays the scorer | [Ladder on the IVCNZ scorer](#the-ladder-under-the-ivcnz-mask-scorer-experiment-26) |
 
 ## Findings that survived
 
-1. **Measure at the native frame.** Ultralytics' default mask grid overstates thin-object mask quality 2–4.5× and mis-ranks settings.
+1. **Measure at the native frame.** Ultralytics' mask grid is unreliable for thin objects. It overstates the 640-px models 2–4.5×, understates the final recipe about 3× (6.61 against 19.46) and reverses the ladder (experiment 26).
 2. **Mask resolution, not detection and not fusion, sets the score.** Native width and a finer mask grid gave +11; the stride-2 P2 head with full-resolution targets +2.5 to +2.9; a second-stage refiner +4.7. The same head lifts RTMDet-Ins from 4.5 to 12.5 (experiment 22), so the diagnosis is not YOLO-specific. It is specific to very short frames: on TTPLA (576 rows) the recipe does not help.
 3. **Intensity helps specific classes robustly.** For detection masks the overall gain is small and not significant once the mask head is fixed. For `fence_pole` it is +1.6 to +1.8 on unseen routes (YOLO26) and +3.9 (RF-DETR). The crop refiner needs intensity: without it, light-pole masks lose 7 to 12 points and the pipeline loses 3.2 to 3.8 on unseen routes (experiment 19).
 4. **Route shift is the largest open gap.** Held-out routes score ≈ 10–11 against 16–19 on the released split (YOLO26), and 16.35 against 25.81 for the best RF-DETR + refiner pipeline. The model ranking holds out of fold (experiment 19).
@@ -1323,4 +1324,22 @@ Seed 1 of yolo26m-seg `RRR-mr2@1024` (experiment 02) had an fp16 NaN epoch and s
 
 1. **The finer mask target is worth more than measured before** (+3.1, not +2.1), and steps 1–2 together, resolution and mask grid, give +11.1 of the 14.9-point ladder.
 2. **Early fusion at the stock head is not significant overall** (+1.00, CI includes 0), as at the final recipe (+0.80, 5 seeds, experiment 09). Fence poles gain +3.4 (4.18 → 7.62), the same per-class pattern. The earlier +1.99 was the collapsed seed.
+
+## The ladder under the IVCNZ mask scorer (experiment 26)
+
+Could the ladder be reported on the IVCNZ paper's own scorer, so that it compares with the paper directly? No training: the same checkpoints, the test split, 3 seeds, scored three ways by [grid_ladder_eval.py](grid_ladder_eval.py) (score.sh 26: [results/ladder_steps/grid_ladder_yolo26m-seg.md](results/ladder_steps/grid_ladder_yolo26m-seg.md)). `Validator` is each run's own `eval.json`, whose grid follows its input size and prototype stride. `Paper grid` is one grid for every run: the paper's 160×20 cells, with the ground truth rasterised by the 640-px loader.
+
+| YOLO26m-seg, mask mAP50-95 | Native | Validator | Paper grid |
+|---|---:|---:|---:|
+| Starting point: `RRR`, 640 px | 4.53 ± 0.32 | 9.03 ± 0.38 | 9.03 ± 0.38 |
+| 1: 1024 px | 12.47 ± 0.67 | 13.03 ± 0.31 | 5.20 ± 0.22 |
+| 2: `mask_ratio` 2 | 15.60 ± 0.64 | 11.67 ± 0.56 | 7.01 ± 0.44 |
+| 3: `IRI` | 16.60 ± 0.43 | 10.93 ± 0.33 | 6.64 ± 0.24 |
+| 4: stride-2 head | 18.24 ± 0.19 | 8.41 ± 0.18 | 6.70 ± 0.65 |
+| 5: `mask_ratio` 1, box-cropped loss | **19.46 ± 0.23** | **6.61 ± 0.26** | **4.66 ± 0.43** |
+
+1. **The paper's scorer cannot rank these models.** From the starting point to the final recipe the native score rises 4.3× while both grid scores fall. On the grid, mask quality that is better at the native frame scores lower. This is not a comparison the method loses: a grid cell is 6.4 px wide on poles 2–4 px wide, the ground truth is the polygon drawn onto those cells, and a model trained on that grid learns the same blocks.
+2. **The claim is "unreliable", not only "overstates".** The grid overstates the 640-px models 2.1–4.5× (experiment 20) and understates the final recipe about 3×.
+3. **The direct link to the paper is the retrained recipe:** 9.30 (paper, grid) → 8.66 (retrained, grid) → 4.05 (same checkpoint, native), experiment 20. The ladder starts from that recipe on the native scorer; no comparison across scorers is made.
+4. **Caveat on the paper-grid column.** A prediction finer than the grid has no defined path to it, so it has to be resampled. Resampling the prototype logits gives the column above; filling every touched cell gives 2.5 to 3.0 at the steps after the first. The 640-px row needs no resampling and reproduces `eval.json` seed by seed; forced through the resampling it gives 8.41, so the path is aligned and costs about 0.6. The 27.92 pipeline has no Ultralytics validator path and is not scored here.
 
