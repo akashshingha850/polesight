@@ -66,20 +66,27 @@ Objections to expect:
 
 ## Venues
 
-| Venue | Next deadline | Length | Fit |
-|---|---|---|---|
-| IEEE JSTARS / T-ITS / ISPRS JPRS | rolling | journal | Plan A; JPRS wants a stronger 3D and mapping story |
-| IEEE IV 2027 | 15 Nov 2026 (est.) | 6+2 p. | Good, too close |
-| IGARSS 2027 | ~10 Jan 2027 (est.) | 4 p. | Short version: scoring + head |
-| ISPRS Geospatial Week 2027 | late 2026 – early 2027 (est.) | 8 p. Annals | Strong domain fit |
-| ICIP 2027 | Feb–Mar 2027 (est.) | 4+1 p. | Compact version |
-| ITSC / IROS 2027 | 1 Mar 2027 | 6+2 p. | Good; IROS needs the localisation angle |
-| CVPR 2027 workshops | ~Mar 2027 (est.) | 8 p. | Driving / 3D workshops |
-| BMVC 2027 | ~May 2027 (est.) | 9 p. | If evaluation and method lead |
-| RA-L (→ ICRA 2027) | 31 Dec 2026 | 6+2 p. | Only with a localisation framing |
-| WACV 2027, ICPR 2026, DICTA 2026 | closed | | |
+Journals (rolling submission), in order of preference:
 
-Recommendation: the long version for IEEE JSTARS or T-ITS (≈ 3–4 weeks). For a conference first, a 4-page version around claims 1–3 for IGARSS or ICIP.
+| # | Journal | Length | Domain fit | Ready with the current work? | What moves it up |
+|---|---|---|---|---|---|
+| 1 | **IEEE JSTARS** | No page limit on the current author page; abstract 150–250 words. Flat APC US $1800 (fully open access) | High: applied remote sensing, LiDAR and mobile mapping, method plus benchmark papers | Yes; expect minor–major revision | Refiner seeds, vt7 audit, release upload |
+| 2 | **IEEE T-ITS** | Regular paper 10 pages; up to 6 extra pages at US $175 each, charged after acceptance | Medium: scope is transportation operations; infrastructure papers must show an operational impact | Yes, if framed around pole-based localisation and roadside asset inventory (localisation median 6–7 cm, 3D point AP) | A localisation or map-update experiment; cite Dong et al. (RAS 2023) prominently |
+| 3 | **ISPRS JPRS** | No limit found for research papers (only Perspective articles: 4,000 words); confirm in the Guide for Authors | High: photogrammetry, laser scanning, 3D mapping | No; likely major revision or reject-resubmit | A second LiDAR dataset with a positive result, and a stronger 3D and mapping story |
+
+Conferences with a paper deadline from 1 Jan 2027, in deadline order (checked 4 Dec 2026):
+
+| Paper deadline | Venue | Length | Fit |
+|---|---|---|---|
+| 10–11 Jan | IGARSS 2027, Reykjavík, 11–16 Jul | 4 p. + refs | Short version: scoring + head |
+| 1 Mar (est.) | IEEE ITSC 2027, Boston, 21–24 Sep | 6+2 p. | Good |
+| 1 Mar | IROS 2027, Florence, 26 Sep – 1 Oct | 6+2 p. | Needs the localisation angle |
+| ~Mar (est.) | CVPR 2027 workshops | 8 p. | Driving / 3D workshops |
+| ~15 Apr (est.; call opened 1 Dec 2026) | ISPRS Geospatial Week 2027 | 8 p. Annals | Strong domain fit |
+| ~May (est.) | BMVC 2027 | 9 p. | If evaluation and method lead |
+| not announced (2026 was 4 Feb) | ICIP 2027, Singapore, 29 Nov – 3 Dec | 4+1 p. | Compact version |
+
+Recommendation: the long version for IEEE JSTARS, with T-ITS as the fallback after a localisation reframing; keep JPRS for when a second dataset is in. For a conference first, a 4-page version around claims 1–3 for IGARSS or ICIP, or an 8-page version for ISPRS Geospatial Week.
 
 ## Timeline
 
