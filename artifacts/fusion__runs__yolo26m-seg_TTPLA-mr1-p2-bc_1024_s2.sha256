@@ -1,0 +1,4 @@
+4a3002fb8642c366ed6c5314a45a7df225e20c9b6f128c6dbb9e57b12579c1a4  fusion/runs/yolo26m-seg_TTPLA-mr1-p2-bc_1024_s2/eval.json
+5d5d1b7ad5d74191dc37cd0ebbf6d755f16d50aec220141c9f0ac4bf826432c4  fusion/runs/yolo26m-seg_TTPLA-mr1-p2-bc_1024_s2/train/args.yaml
+4607d966df759f002c10b962470cb0cca01ec4e3014185a1ee97be71b0f99630  fusion/runs/yolo26m-seg_TTPLA-mr1-p2-bc_1024_s2/train/results.csv
+a81f5f9a77e58aead90422c8bab895a5008f9e483a0d33a9b373f85701bffed0  fusion/runs/yolo26m-seg_TTPLA-mr1-p2-bc_1024_s2/train/weights/best.pt

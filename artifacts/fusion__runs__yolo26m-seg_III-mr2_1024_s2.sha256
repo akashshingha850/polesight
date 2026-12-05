@@ -1,0 +1,4 @@
+210961673823352ea587a56ace641e7dcc6e6cec99c9e4103c8d290ffb886449  fusion/runs/yolo26m-seg_III-mr2_1024_s2/eval.json
+1fdee10fefb9ea2433bb0155d4aab5db02da8c6de09662c121532ae51e1342de  fusion/runs/yolo26m-seg_III-mr2_1024_s2/train/args.yaml
+b0e65f17ade75b2148c4dfb633574b603690ba80f07f2c4f25515dd86565ade5  fusion/runs/yolo26m-seg_III-mr2_1024_s2/train/results.csv
+8a1a45e238ac2828a637a817d64f273e294b4e4875fa93e5ca04d56255f4e180  fusion/runs/yolo26m-seg_III-mr2_1024_s2/train/weights/best.pt

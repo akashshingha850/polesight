@@ -1,0 +1,4 @@
+cc324ba74db3256d07b5fccc82eacafc3e2bc0bf3a4cb734385f74a9ec5cec5d  fusion/runs/yolo26m-seg_MIDIR_640_s2/eval.json
+c48b709f626e677de3f5eb84e0aacbbd374c7dd60e0404906722e62edf5fc931  fusion/runs/yolo26m-seg_MIDIR_640_s2/train/args.yaml
+c374985fe40ed2800315f6e077b269d549c4498a0e94c928ce87703bd531dd25  fusion/runs/yolo26m-seg_MIDIR_640_s2/train/results.csv
+0bbaf6f07d7f2b43a165db3f7dda5e9d6d0006824e55518f5502f6305a1e879d  fusion/runs/yolo26m-seg_MIDIR_640_s2/train/weights/best.pt

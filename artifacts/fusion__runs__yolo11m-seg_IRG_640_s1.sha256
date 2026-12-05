@@ -1,0 +1,4 @@
+951b06ad554f20490d39f5a228ec8c9b60ab72da21f539e64c4f8cedb59e1110  fusion/runs/yolo11m-seg_IRG_640_s1/eval.json
+c91a8b8b08f83f08cda4520dd5af58cf4ba5457bb25b7ad0fe5119cc8f4350f2  fusion/runs/yolo11m-seg_IRG_640_s1/train/args.yaml
+4b4693bc8181cb0cca1b88068d510e7deb76def92a1245cdb6fa807cc2f1d6e1  fusion/runs/yolo11m-seg_IRG_640_s1/train/results.csv
+90667833769657b010b03f57bc61dbaf2a97c299ebac620675ccd553fc3f1d7c  fusion/runs/yolo11m-seg_IRG_640_s1/train/weights/best.pt

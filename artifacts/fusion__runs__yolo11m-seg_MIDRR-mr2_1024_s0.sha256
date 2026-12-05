@@ -1,0 +1,4 @@
+0b204a2744ae8c13b2f108a2ff1344760f2a1b497de77783ecb8086bfb53b88d  fusion/runs/yolo11m-seg_MIDRR-mr2_1024_s0/eval.json
+69a0ece55423d4d60aadc8ec3bf7b4894b599a3e47d1140a08e1cf8d5aac4dfa  fusion/runs/yolo11m-seg_MIDRR-mr2_1024_s0/train/args.yaml
+0a1618c9fa4446f790d984c2d1e6f5c8346a29e41ef7d7f201d2542b56eb24b1  fusion/runs/yolo11m-seg_MIDRR-mr2_1024_s0/train/results.csv
+347674b477ac5a1498f5955662c91b6708e8fc42cd561d935a8e5c2238f4652d  fusion/runs/yolo11m-seg_MIDRR-mr2_1024_s0/train/weights/best.pt

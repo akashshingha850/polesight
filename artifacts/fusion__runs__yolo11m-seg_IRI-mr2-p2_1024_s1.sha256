@@ -1,0 +1,4 @@
+685b9721ec3ef6cafcd2838d561a1462b45962b1e781a6ea24831bb981363473  fusion/runs/yolo11m-seg_IRI-mr2-p2_1024_s1/eval.json
+0d9b9b5eed5b57ef131fcbb62e9809b548010595a81c3c8a8660c85b9639a4ba  fusion/runs/yolo11m-seg_IRI-mr2-p2_1024_s1/train/args.yaml
+cd7e2f77a2f03e25093f85d1e824d72427b63e50ac27c50e7f587de2f8fc83a5  fusion/runs/yolo11m-seg_IRI-mr2-p2_1024_s1/train/results.csv
+620cf5d255690666aaef99dd6533a3c449f07b1288530c1006f0d89ccc64bbad  fusion/runs/yolo11m-seg_IRI-mr2-p2_1024_s1/train/weights/best.pt

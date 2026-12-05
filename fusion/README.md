@@ -46,7 +46,7 @@ Row 9's 26.85 was chosen on valid among box-fusion combinations (one with the YO
 | [docs/README.md](docs/README.md) | Index of the plans, literature reviews, research notes and the 640-px analysis |
 | [experiments/](experiments/) | The job list of each experiment; `experiments/score.sh` holds every scoring command |
 | [results/](results/) | Every reported table (`.md`) with its numbers (`.json`), in subfolders: `ladder_640/` (exp 01), `resolution_dice/` (02–05), `diagnostics/`, `mask_head/` (06–09), `route_cv/` (10–11), `baselines/` (12–14), `refiner/` (15, 21–22), `box_fusion/` (16–17, 21–22), `metrics/` and `ivcnz/` (20–21), `ttpla/` (22); figures in [figures/](figures/) |
-| [release/](release/) | Model card; `pack.py` packs the public archive (nothing is uploaded); `sync.py` syncs every checkpoint behind the tables through zips on the GitHub release `artifacts` (see [Checkpoints](#checkpoints)) |
+| [release/](release/) | Model card; `pack.py` packs the public archive (nothing is uploaded); `sync.sh` syncs every run folder behind the tables through zips on the GitHub release `artifacts` (see [Checkpoints](#checkpoints)) |
 
 The recipe of the best single model:
 
@@ -140,14 +140,18 @@ The COCO checkpoints (`yolo11m-seg.pt`, `yolo26m-seg.pt`) and `sam2.1_b.pt` (dia
 
 ### Checkpoints
 
-Trained weights are not in git. Every checkpoint behind the tables is a zip asset on the GitHub release `artifacts`, stored at its repository path, so a pull restores the run folders that `experiments/score.sh` reads (with their `eval.json`, so training scripts skip those runs). Pushing and pulling use the GitHub CLI (`gh auth login` once).
+Trained weights are not in git. Every run folder behind the tables is a zip asset on the GitHub release `artifacts`: one set per folder, listed in [`../artifacts/sets.txt`](../artifacts/sets.txt), with the checksums of its files committed next to it (`artifacts/<set>.sha256`). A set holds the folder's git-ignored files at their repository paths: checkpoints, `eval*.json`, detection files (`*_dets.json`, `*_boxes.json`), training logs and plots. A pull therefore restores what `experiments/score.sh` reads, and training scripts skip finished runs because their `eval.json` comes back too. `unzip` keeps the file times, which `cost_eval.py` reads. The tool is [`../scripts/gh-release-sync.sh`](../scripts/gh-release-sync.sh) ([gist](https://gist.github.com/akashshingha850/ce5ec2659de8594d2a229c2cc2103896)), wrapped by `release/sync.sh`, which never uploads resume states (`last.pt`) or RF-DETR's EMA duplicate. It needs the GitHub CLI (`gh auth login` once).
 
 ```bash
-$PY fusion/release/sync.py list            # groups and sizes on this machine
-$PY fusion/release/sync.py pull weights    # 1 GB: YOLO26 best recipe, RF-DETR 1248²/1008² ×3, both refiners
-$PY fusion/release/sync.py pull            # all 17 GB: + yolo, rfdetr, mmdet, maskdino, refiner, ivcnz, audit
-$PY fusion/release/sync.py push [group]    # after training: re-zip and upload (replaces that group's zips)
+fusion/release/sync.sh status                                   # per set: here? on the release? checksums ok?
+fusion/release/sync.sh pull fusion/runs_rfdetr/rfdetr_seg_medium-sq-r1248_IRI_s0   # one run folder
+fusion/release/sync.sh pull --all                               # all ~22 GB
+fusion/release/sync.sh verify                                   # local files against the checksums, no network
+# after training: add the run folder to artifacts/sets.txt, then
+fusion/release/sync.sh push --new && git add artifacts && git commit -m "Checksums of new run folders"
 ```
+
+The best pipeline needs about 1 GB: the nine sets named at the top of `artifacts/sets.txt`. The repository is public, so the release is public too.
 
 Only best checkpoints are kept: resume states (`last.pt`, `last.ckpt`, `checkpoint_N.ckpt`, `epoch_N.pth`) were deleted after the runs finished.
 
