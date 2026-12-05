@@ -6,9 +6,9 @@ Everything here is written before or alongside the experiments. Where a later re
 
 ## Reading order
 
-1. [fusion.md](fusion.md): the original fusion plan (quick brief, 2026-10-04): what we have, the fusion levels, the evaluation protocol.
+1. [fusion.md](fusion.md): **start here for fusion.** A guide to intensity–range fusion: concepts with primary references, where each level is in the code, what was measured, and a reading path (rewritten 5 Dec 2026; the original brief of 4 Oct is in the git history).
 2. [fusion_sota.md](fusion_sota.md): critique of that plan and a ranked list of methods, with implementation notes for Ultralytics 8.4.19.
-3. [literature_review.md](literature_review.md): evidence-ranked review: fix the resolution first, then stack channels early.
+3. [literature_review.md](literature_review.md): evidence-ranked review: fix the resolution first, then stack channels early. Its last section (Dec 2026) checks each recommendation against experiments 01–27 and adds later work (2025–26), including prior work on P2 prototype heads and newer refiners.
 4. [analysis_640.md](analysis_640.md): second-pass analysis of the 640-px yolo11 ladder (why fusion helped, where the poles are missed). **Superseded for numbers** by native-resolution results in RESULTS.md, but its diagnostics (recall by size, route confound) still explain the data.
 5. [mask_head/](mask_head/): the pivot from fusion to the mask head.
 6. [paper_outline.md](paper_outline.md): outline of the model paper, each section mapped to its evidence, with what a short and a long version keep.
