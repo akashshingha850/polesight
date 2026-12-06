@@ -1,6 +1,6 @@
-# Sets synced to the GitHub release "artifacts" by fusion/release/sync.sh (scripts/gh-release-sync.sh):
+# Sets synced to the GitHub release "artifacts" by fusion/release/sync.py (scripts/gh-release-sync.sh):
 # one zip per run folder, holding its git-ignored files (checkpoints, eval files, detections, logs, plots).
-# Add a line for every new run folder, then: fusion/release/sync.sh push --new
+# fusion/release/sync.py finds new run folders, appends them here and uploads them; entries are never removed.
 #
 # The best pipeline (box fusion + mask-input refiner, ~1 GB) needs only these; pull them first:
 #   fusion/runs/yolo26m-seg_IRI-mr1-p2-bc_1024_s0  fusion/runs_refiner/refiner_w32_st3000-mi_s0

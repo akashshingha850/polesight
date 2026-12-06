@@ -78,7 +78,7 @@ What the paper on the model side of PoleSight needs, what is done and what is le
 - [x] **The head beyond YOLO**: RTMDet-Ins with stride-2 prototypes (exp 22).
 - [x] **Refiner follow-ups**: per-detection gate, gating inside box fusion, the detector mask as refiner input (exp 21–22).
 - [x] **Route-shift remedy without new data**: fence-pole oversampling (exp 22), negative. Data-side remedies (more routes) depend on the co-author's RangeGen work.
-- [ ] **Release.** Model card and packing script ready ([release/MODEL_CARD.md](release/MODEL_CARD.md), `release/pack.py` → `release/out/`). The card covers the mask-input refiner (27.66 pipeline); `pack.py` has built the 991 MB package in `release/out/` (git-ignored, with SHA256SUMS). Open: the upload (e.g. Zenodo), which is the authors' step. Separately, `release/sync.sh` keeps every run folder behind the tables (about 22 GB, one zip per folder, checksums in `artifacts/`) on the GitHub release `artifacts`; see [README.md](README.md#checkpoints).
+- [ ] **Release.** Model card and packing script ready ([release/MODEL_CARD.md](release/MODEL_CARD.md), `release/pack.py` → `release/out/`). The card covers the mask-input refiner (27.66 pipeline); `pack.py` has built the 991 MB package in `release/out/` (git-ignored, with SHA256SUMS). Open: the upload (e.g. Zenodo), which is the authors' step. Separately, `release/sync.py` keeps every run folder behind the tables (about 22 GB, one zip per folder, checksums in `artifacts/`) on the GitHub release `artifacts`; see [README.md](README.md#checkpoints).
 
 ### P3: only for a top journal (ISPRS, TGRS, RA-L) or a main CV venue
 

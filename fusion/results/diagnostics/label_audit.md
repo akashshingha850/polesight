@@ -12,4 +12,4 @@ Route-CV RF-DETR-Seg 1248² (seed 0) on its held-out routes; detections of score
 | vt7 | 207 | 1313 | 39.6 | 8.2 |
 | x200go | 132 | 1007 | 109.1 | 28.0 |
 
-Review sheets for vt7: `results/diagnostics/label_audit_vt7/sheet_NN.png` (not in git: `fusion/release/sync.sh pull fusion/results/diagnostics/label_audit_vt7`, or regenerate with `label_audit.py`), 8 frames each, most disagreements first (70 of 207 frames flagged). Green: label outline; blue: matched detection; orange: partial (detection box); red: unlabeled (detection box). Intensity channel, rows doubled.
+Review sheets for vt7: `results/diagnostics/label_audit_vt7/sheet_NN.png` (not in git: `fusion/release/sync.py pull fusion/results/diagnostics/label_audit_vt7`, or regenerate with `label_audit.py`), 8 frames each, most disagreements first (70 of 207 frames flagged). Green: label outline; blue: matched detection; orange: partial (detection box); red: unlabeled (detection box). Intensity channel, rows doubled.

@@ -1,153 +1,132 @@
 #!/usr/bin/env python3
-"""Sync the trained checkpoints and other large untracked artifacts through zips on a GitHub release.
+"""Keep every run folder on the GitHub release ``artifacts``, uploading only what the release lacks.
 
-Git tracks code, data and results; the weights behind every results table live as zip assets on the release
-``artifacts`` of this repository. Each zip holds files at their repository paths, so ``pull`` puts them back where the
-scoring scripts expect them (``score.sh`` then runs without retraining, and training scripts skip finished runs because
-their ``eval.json`` comes back too). Zips are split below GitHub's 2 GiB asset limit.
+    python fusion/release/sync.py [push]       # find the run folders, upload the ones that are new or changed
+    python fusion/release/sync.py push -n      # only list what would be uploaded
+    python fusion/release/sync.py status       # per set: files here? on the release? checksums match?
+    python fusion/release/sync.py pull SET...  # or pull --all: download, unzip in place, verify the checksums
+    python fusion/release/sync.py push SET...  # upload these folders whatever their state
+    python fusion/release/sync.py verify       # local files against the committed checksums, no network
 
-    python fusion/release/sync.py list                   # groups, file counts and sizes on this machine
-    python fusion/release/sync.py pack [group ...]       # build zips + SHA256SUMS in fusion/release/zips/
-    python fusion/release/sync.py push [group ...]       # pack, then upload (needs `gh auth login`)
-    python fusion/release/sync.py pull [group ...]       # download, verify, unzip into the repository
+A set is one run folder (``RUNS`` below) and is one zip asset (split above 1.9 GB) holding the folder's git-ignored
+files at their repository paths. The upload itself, and status, pull and verify, are done by
+``scripts/gh-release-sync.sh`` (gist ce5ec2659de8594d2a229c2cc2103896); this script decides what to push:
 
-With no group, all groups. ``weights`` alone (about 1 GB) is enough for the best pipeline and the main tables.
-``pack.py`` is separate: it builds the renamed public archive for Zenodo.
+* new: a folder with files here and no asset on the release. It is also appended to ``artifacts/sets.txt``, the list
+  that ``status`` and ``pull --all`` read, so a fresh clone can find it. Entries are never removed from that list.
+* changed: a folder on the release whose files here differ (added, or different sha256) from the checksums written
+  at its last upload, ``artifacts/<set>.sha256``. A folder that lacks some of those files here is left alone, so a
+  partial checkout never shrinks the release copy; push it by name to do that.
+* skipped: a folder with a file written in the last ``QUIET_MIN`` minutes, which is assumed to be still training.
+
+Resume states (``last.pt``) and RF-DETR's EMA duplicate are never uploaded: every table uses ``best.pt`` or
+``checkpoint_best_total.pth``. After a push, commit ``artifacts/``. Needs the GitHub CLI (``gh auth login`` once).
 """
 
 from __future__ import annotations
 
-import argparse
 import hashlib
 import os
+import re
 import subprocess
+import sys
 import time
-import zipfile
 from pathlib import Path
 
-from pack import FILES
-
 ROOT = Path(__file__).resolve().parents[2]
-ZIPS = ROOT / "fusion/release/zips"
+TOOL = ROOT / "scripts/gh-release-sync.sh"
+SETS = ROOT / "artifacts/sets.txt"
 TAG = "artifacts"
-PART = 1_900_000_000  # bytes per zip, below GitHub's 2 GiB asset limit
-META = ("eval*.json", "args.yaml", "results.csv", "metrics.csv", "training_config.json", "train.json")
-
-WEIGHTS = sorted(p.relative_to(ROOT).as_posix() for p in FILES.values() if "/runs" in p.as_posix())
-GROUPS = {  # name -> glob patterns relative to the repository root; files already in "weights" are left out of the rest
-    "weights": WEIGHTS,
-    "yolo": ["fusion/runs/*/train/weights/best.pt", *(f"fusion/runs/*/{m}" for m in META),
-             *(f"fusion/runs/*/train/{m}" for m in META)],
-    "rfdetr": ["fusion/runs_rfdetr/*/checkpoint_best_total.pth", *(f"fusion/runs_rfdetr/*/{m}" for m in META)],
-    "mmdet": ["fusion/runs_mmdet/*/best_coco_segm_mAP_epoch_*.pth", "fusion/runs_mmdet/*/*.py",
-              *(f"fusion/runs_mmdet/*/{m}" for m in META)],
-    "maskdino": ["fusion/runs_maskdino/*/model_best.pth", *(f"fusion/runs_maskdino/*/{m}" for m in META)],
-    "refiner": ["fusion/runs_refiner/*/best.pt", *(f"fusion/runs_refiner/*/{m}" for m in META)],
-    "ivcnz": ["fusion/runs_ivcnz/*/*/*/weights/best.pt", "fusion/runs_ivcnz/*/*/eval.json"],
-    "audit": ["fusion/results/diagnostics/label_audit_vt7/*.png"],
-}
+RUNS = ["fusion/runs/*", "fusion/runs_rfdetr/*", "fusion/runs_mmdet/*", "fusion/runs_maskdino/*",
+        "fusion/runs_refiner/*", "fusion/runs_ivcnz/*/*", "fusion/results/diagnostics/label_audit_vt7"]
+EXCLUDE = r"/last\.pt$|/checkpoint_best_ema\.pth$"
+QUIET_MIN = 30
+os.environ.setdefault("SYNC_EXCLUDE", EXCLUDE)
 
 
-def files(group: str) -> list[Path]:
-    found = {p for pat in GROUPS[group] for p in ROOT.glob(pat) if p.is_file()}
-    if group != "weights":
-        found -= {ROOT / w for w in WEIGHTS}
-    return sorted(found)
+def run(*cmd: str) -> str:
+    return subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True, text=True).stdout
 
 
-def parts(group: str) -> list[list[Path]]:
-    out, size = [[]], 0
-    for p in files(group):
-        if out[-1] and size + p.stat().st_size > PART:
-            out, size = out + [[]], 0
-        out[-1].append(p)
-        size += p.stat().st_size
+def asset(s: str) -> str:
+    return s.replace("/", "__")  # the tool's asset and checksum name: fusion/runs/x -> fusion__runs__x
+
+
+def local_files() -> dict[str, list[str]]:
+    """Set -> its git-ignored files, the same list the tool zips."""
+    ex = re.compile(os.environ["SYNC_EXCLUDE"]) if os.environ["SYNC_EXCLUDE"] else None
+    sets = sorted({p.relative_to(ROOT).as_posix() for g in RUNS for p in ROOT.glob(g) if p.is_dir()}, key=len)
+    out: dict[str, list[str]] = {}
+    for f in run("git", "ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--", "fusion").split("\0"):
+        if not f or (ex and ex.search(f)):
+            continue
+        s = next((s for s in reversed(sets) if f.startswith(s + "/")), None)  # longest match: runs_ivcnz/a/b
+        if s:
+            out.setdefault(s, []).append(f)
     return out
 
 
-def sha256(p: Path) -> str:
+def sha256(f: str) -> str:
     h = hashlib.sha256()
-    with open(p, "rb") as f:
-        while b := f.read(1 << 24):
+    with open(ROOT / f, "rb") as fh:
+        while b := fh.read(1 << 24):
             h.update(b)
     return h.hexdigest()
 
 
-def gh(*args: str) -> None:
-    subprocess.run(["gh", *args], cwd=ROOT, check=True)
+def changed(s: str, files: list[str]) -> str | None:
+    """Why the release copy of s is out of date, or None."""
+    sums = ROOT / "artifacts" / f"{asset(s)}.sha256"
+    if not sums.exists():
+        return "no checksums committed"
+    old = dict(line.split("  ", 1)[::-1] for line in sums.read_text().splitlines() if line)
+    if missing := set(old) - set(files):
+        print(f"  {s}: {len(missing)} uploaded file(s) are not here; left alone (push it by name to replace)")
+        return None
+    if added := set(files) - set(old):
+        return f"{len(added)} new file(s)"
+    if diff := [f for f in files if sha256(f) != old[f]]:
+        return f"{len(diff)} file(s) changed"
+    return None
 
 
-def pack(groups: list[str]) -> list[Path]:
-    ZIPS.mkdir(parents=True, exist_ok=True)
-    built = []
-    for g in groups:
-        for old in ZIPS.glob(f"{g}-*.zip"):
-            old.unlink()
-        for i, chunk in enumerate(parts(g), 1):
-            z = ZIPS / f"{g}-{i}.zip"
-            with zipfile.ZipFile(z, "w") as zf:
-                for p in chunk:  # checkpoints barely compress; store them, deflate the text
-                    kind = zipfile.ZIP_STORED if p.suffix in {".pt", ".pth", ".png"} else zipfile.ZIP_DEFLATED
-                    zf.write(p, p.relative_to(ROOT).as_posix(), compress_type=kind)
-            print(f"{z.name}: {len(chunk)} files, {z.stat().st_size / 1e9:.2f} GB")
-            built.append(z)
-    sums = ZIPS / "SHA256SUMS"
-    lines = dict(line.split("  ")[::-1] for line in sums.read_text().splitlines()) if sums.exists() else {}
-    lines = {n: s for n, s in lines.items() if (ZIPS / n).exists()} | {z.name: sha256(z) for z in built}
-    sums.write_text("".join(f"{s}  {n}\n" for n, s in sorted(lines.items())))
-    return built
-
-
-def push(groups: list[str]) -> None:
-    built = pack(groups)
-    if subprocess.run(["gh", "release", "view", TAG], cwd=ROOT, capture_output=True).returncode:
-        gh("release", "create", TAG, "--prerelease", "--title", "Checkpoints and large artifacts",
-           "--notes", "Zips of untracked checkpoints at their repository paths. Restore with "
-                      "`python fusion/release/sync.py pull`.")
-    up = subprocess.run(["gh", "release", "view", TAG, "--json", "assets", "-q", '.assets[] | "\\(.name) \\(.size)"'],
-                        cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
-    up = dict(zip(up[::2], map(int, up[1::2])))
-    for z in [*built, ZIPS / "SHA256SUMS"]:  # one at a time with retries: parallel uploads of 2 GB files time out (HTTP 408)
-        if z.name != "SHA256SUMS" and up.get(z.name) == z.stat().st_size:
-            print(f"{z.name}: already uploaded")  # same name and size; zips are rebuilt byte-identically from unchanged files
+def push(dry: bool) -> None:
+    names = set(run("gh", "release", "view", TAG, "--json", "assets", "-q", ".assets[].name").split())
+    listed = [l.strip().rstrip("/") for l in SETS.read_text().splitlines() if l.strip() and not l.startswith("#")]
+    quiet = time.time() - QUIET_MIN * 60
+    todo, new = [], []
+    for s, files in sorted(local_files().items()):
+        on_release = any(re.fullmatch(re.escape(asset(s)) + r"\.zip(\.[a-z]+)?", n) for n in names)
+        why = changed(s, files) if on_release else "not on the release"
+        if not why:
             continue
-        for attempt in range(5):
-            if not subprocess.run(["gh", "release", "upload", TAG, "--clobber", str(z)], cwd=ROOT).returncode:
-                print(f"{z.name}: uploaded")
-                break
-        else:
-            raise SystemExit(f"{z.name}: upload failed 5 times; run push again to resume")
-
-
-def pull(groups: list[str]) -> None:
-    ZIPS.mkdir(parents=True, exist_ok=True)
-    gh("release", "download", TAG, "--dir", str(ZIPS), "--clobber", "--pattern", "SHA256SUMS",
-       *(a for g in groups for a in ("--pattern", f"{g}-*.zip")))
-    sums = dict(line.split("  ")[::-1] for line in (ZIPS / "SHA256SUMS").read_text().splitlines())
-    for g in groups:
-        for z in sorted(ZIPS.glob(f"{g}-*.zip")):
-            if sha256(z) != sums.get(z.name):
-                raise SystemExit(f"{z.name}: checksum mismatch, download again")
-            with zipfile.ZipFile(z) as zf:
-                for info in zf.infolist():  # keep the original mtimes: cost_eval.py times runs from them
-                    zf.extract(info, ROOT)
-                    t = time.mktime((*info.date_time, 0, 0, -1))
-                    os.utime(ROOT / info.filename, (t, t))
-            print(f"{z.name}: restored")
+        if max((ROOT / f).stat().st_mtime for f in files) > quiet:
+            print(f"  {s}: written in the last {QUIET_MIN} min, skipped as still running")
+            continue
+        print(f"  {s}: {why}")
+        todo.append(s)
+        new += [s] if s not in listed else []
+    if not todo:
+        print("[sync] the release has everything here")
+        return
+    if dry:
+        print(f"[sync] would upload {len(todo)} set(s)")
+        return
+    if new:
+        with open(SETS, "a") as fh:
+            fh.write("".join(f"{s}\n" for s in new))
+    subprocess.run([str(TOOL), "push", *todo], cwd=ROOT, check=True)
+    print("[sync] done; commit the checksums: git add artifacts && git commit -m 'Sync run folders'")
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["list", "pack", "push", "pull"])
-    ap.add_argument("groups", nargs="*", choices=[[], *GROUPS], metavar="group", help=f"any of {', '.join(GROUPS)}")
-    a = ap.parse_args()
-    groups = a.groups or list(GROUPS)
-    if a.cmd == "list":
-        for g in groups:
-            fs, ps = files(g), parts(g)
-            print(f"{g:9s} {len(fs):5d} files {sum(p.stat().st_size for p in fs) / 1e9:6.2f} GB  {len(ps)} zip(s)")
-    else:
-        {"pack": pack, "push": push, "pull": pull}[a.cmd](groups)
+    args = sys.argv[1:]
+    if args in ([], ["push"], ["push", "-n"]):
+        push(dry="-n" in args)
+    elif args[0] in ("-h", "--help"):
+        print(__doc__)
+    else:  # status, pull, verify, push SET...: straight to the tool
+        os.execv(str(TOOL), [str(TOOL), *args])
 
 
 if __name__ == "__main__":
